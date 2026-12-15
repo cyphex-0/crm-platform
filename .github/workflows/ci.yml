@@ -1,0 +1,123 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, Typecheck, Tests, Build & E2E Smoke
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: bizpilot
+          POSTGRES_PASSWORD: bizpilot
+          POSTGRES_DB: bizpilot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U bizpilot -d bizpilot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://bizpilot:bizpilot@localhost:5432/bizpilot?schema=public
+      REDIS_REQUIRED: "true"
+      REDIS_URL: redis://localhost:6379
+      REDIS_KEY_PREFIX: "bizpilot:"
+      RUN_MODE: all
+      PORT: "4000"
+      API_PUBLIC_URL: http://localhost:4000
+      WEB_PUBLIC_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      NEXT_PUBLIC_SOCKET_URL: http://localhost:4000
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
+      JWT_ACCESS_SECRET: ci_access_secret_at_least_32_bytes_long
+      JWT_REFRESH_SECRET: ci_refresh_secret_at_least_32_bytes_long
+      WEBHOOK_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      S3_ENDPOINT: http://localhost:9000
+      S3_REGION: us-east-1
+      S3_BUCKET: bizpilot-assets
+      S3_ACCESS_KEY_ID: bizpilot_minio
+      S3_SECRET_ACCESS_KEY: bizpilot_minio_secret
+      EMAIL_PROVIDER: smtp
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      EMAIL_FROM_NAME: BizPilot CI
+      EMAIL_FROM_ADDRESS: ci@bizpilot.local
+      AI_PROVIDER: disabled
+      CRON_ENABLED: "false"
+      METRICS_BEARER_TOKEN: ci_metrics_token_at_least_32_bytes_long
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Enable Corepack & setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client & deploy migrations
+        run: |
+          pnpm db:generate
+          pnpm db:deploy
+
+      - name: Check formatting, lint & typecheck
+        run: |
+          pnpm format:check
+          pnpm turbo lint
+          pnpm turbo typecheck
+
+      - name: Run unit & database/API integration tests
+        run: |
+          pnpm turbo test
+          pnpm turbo test:integration
+
+      - name: Build production bundles
+        run: pnpm turbo build
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E smoke test
+        run: |
+          pnpm --filter @bizpilot/api start &
+          API_PID=$!
+          pnpm --filter @bizpilot/web start &
+          WEB_PID=$!
+          trap "kill $API_PID $WEB_PID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:4000/health/ready >/dev/null && curl -sf http://localhost:3000 >/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          pnpm test:e2e
