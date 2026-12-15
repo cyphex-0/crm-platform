@@ -1,0 +1,142 @@
+import type { UserRole } from "../contracts/enums.js";
+import { ForbiddenError } from "../errors/app-error.js";
+
+export const Permission = {
+  ORG_SETTINGS_READ: "ORG_SETTINGS_READ",
+  ORG_SETTINGS_MANAGE: "ORG_SETTINGS_MANAGE",
+  USERS_READ: "USERS_READ",
+  USERS_MANAGE: "USERS_MANAGE",
+  AUDIT_LOG_READ: "AUDIT_LOG_READ",
+  RECYCLE_BIN_READ: "RECYCLE_BIN_READ",
+  RECYCLE_BIN_RESTORE: "RECYCLE_BIN_RESTORE",
+  RECYCLE_BIN_PURGE: "RECYCLE_BIN_PURGE",
+
+  LEADS_READ: "LEADS_READ",
+  LEADS_WRITE: "LEADS_WRITE",
+  LEADS_DELETE: "LEADS_DELETE",
+  LEADS_IMPORT: "LEADS_IMPORT",
+  LEADS_EXPORT: "LEADS_EXPORT",
+  LEADS_CONVERT: "LEADS_CONVERT",
+  LEADS_REASSIGN: "LEADS_REASSIGN",
+
+  CONTACTS_READ: "CONTACTS_READ",
+  CONTACTS_WRITE: "CONTACTS_WRITE",
+  CONTACTS_DELETE: "CONTACTS_DELETE",
+  COMPANIES_READ: "COMPANIES_READ",
+  COMPANIES_WRITE: "COMPANIES_WRITE",
+  COMPANIES_DELETE: "COMPANIES_DELETE",
+  ACTIVITIES_WRITE: "ACTIVITIES_WRITE",
+  ACTIVITIES_DELETE: "ACTIVITIES_DELETE",
+  ATTACHMENTS_WRITE: "ATTACHMENTS_WRITE",
+  ATTACHMENTS_DELETE: "ATTACHMENTS_DELETE",
+
+  DEALS_READ: "DEALS_READ",
+  DEALS_WRITE: "DEALS_WRITE",
+  DEALS_MOVE: "DEALS_MOVE",
+  DEALS_DELETE: "DEALS_DELETE",
+  DEALS_REOPEN: "DEALS_REOPEN",
+
+  TASKS_READ: "TASKS_READ",
+  TASKS_WRITE: "TASKS_WRITE",
+  TASKS_DELETE: "TASKS_DELETE",
+  ROUTING_READ: "ROUTING_READ",
+  ROUTING_MANAGE: "ROUTING_MANAGE",
+  QUOTAS_READ: "QUOTAS_READ",
+  QUOTAS_MANAGE: "QUOTAS_MANAGE",
+
+  CATALOG_READ: "CATALOG_READ",
+  CATALOG_MANAGE: "CATALOG_MANAGE",
+  QUOTATIONS_READ: "QUOTATIONS_READ",
+  QUOTATIONS_WRITE: "QUOTATIONS_WRITE",
+  QUOTATIONS_OVERRIDE_DISCOUNT: "QUOTATIONS_OVERRIDE_DISCOUNT",
+  QUOTATIONS_DELETE: "QUOTATIONS_DELETE",
+  WEBFORMS_READ: "WEBFORMS_READ",
+  WEBFORMS_MANAGE: "WEBFORMS_MANAGE",
+
+  SCORING_READ: "SCORING_READ",
+  SCORING_MANAGE: "SCORING_MANAGE",
+  AI_USE: "AI_USE",
+
+  EMAIL_TEMPLATES_READ: "EMAIL_TEMPLATES_READ",
+  EMAIL_TEMPLATES_WRITE: "EMAIL_TEMPLATES_WRITE",
+  EMAIL_TEMPLATES_DELETE: "EMAIL_TEMPLATES_DELETE",
+  RENEWALS_MANAGE: "RENEWALS_MANAGE",
+  ANALYTICS_READ: "ANALYTICS_READ",
+  REPORTS_EXPORT: "REPORTS_EXPORT",
+  SAVED_VIEWS_SHARE: "SAVED_VIEWS_SHARE",
+} as const;
+
+export type PermissionType = (typeof Permission)[keyof typeof Permission];
+
+const ALL_PERMISSIONS = Object.values(Permission);
+
+const REP_PERMISSIONS: readonly PermissionType[] = [
+  Permission.ORG_SETTINGS_READ,
+  Permission.USERS_READ,
+  Permission.LEADS_READ,
+  Permission.LEADS_WRITE,
+  Permission.LEADS_IMPORT,
+  Permission.LEADS_CONVERT,
+  Permission.CONTACTS_READ,
+  Permission.CONTACTS_WRITE,
+  Permission.COMPANIES_READ,
+  Permission.COMPANIES_WRITE,
+  Permission.ACTIVITIES_WRITE,
+  Permission.ATTACHMENTS_WRITE,
+  Permission.DEALS_READ,
+  Permission.DEALS_WRITE,
+  Permission.DEALS_MOVE,
+  Permission.TASKS_READ,
+  Permission.TASKS_WRITE,
+  Permission.QUOTAS_READ,
+  Permission.CATALOG_READ,
+  Permission.QUOTATIONS_READ,
+  Permission.QUOTATIONS_WRITE,
+  Permission.SCORING_READ,
+  Permission.AI_USE,
+  Permission.EMAIL_TEMPLATES_READ,
+  Permission.RENEWALS_MANAGE,
+];
+
+const MANAGER_PERMISSIONS: readonly PermissionType[] = [
+  ...REP_PERMISSIONS,
+  Permission.LEADS_DELETE,
+  Permission.LEADS_EXPORT,
+  Permission.LEADS_REASSIGN,
+  Permission.CONTACTS_DELETE,
+  Permission.COMPANIES_DELETE,
+  Permission.ACTIVITIES_DELETE,
+  Permission.ATTACHMENTS_DELETE,
+  Permission.DEALS_DELETE,
+  Permission.DEALS_REOPEN,
+  Permission.TASKS_DELETE,
+  Permission.ROUTING_READ,
+  Permission.ROUTING_MANAGE,
+  Permission.QUOTAS_MANAGE,
+  Permission.QUOTATIONS_OVERRIDE_DISCOUNT,
+  Permission.QUOTATIONS_DELETE,
+  Permission.EMAIL_TEMPLATES_WRITE,
+  Permission.EMAIL_TEMPLATES_DELETE,
+  Permission.ANALYTICS_READ,
+  Permission.REPORTS_EXPORT,
+  Permission.SAVED_VIEWS_SHARE,
+];
+
+export const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PermissionType>> = {
+  ADMIN: new Set<PermissionType>(ALL_PERMISSIONS),
+  MANAGER: new Set<PermissionType>(MANAGER_PERMISSIONS),
+  REP: new Set<PermissionType>(REP_PERMISSIONS),
+};
+
+export function hasPermission(role: UserRole, permission: PermissionType): boolean {
+  return ROLE_PERMISSIONS[role].has(permission);
+}
+
+export function assertPermission(role: UserRole, permission: PermissionType): void {
+  if (!hasPermission(role, permission)) {
+    throw new ForbiddenError(`Role ${role} lacks required permission: ${permission}`, {
+      role,
+      permission,
+    });
+  }
+}
