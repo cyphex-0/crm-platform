@@ -6,3 +6,5 @@ coverage
 pnpm-lock.yaml
 project.md
 implementation_plan.md
+.agent
+.agents
