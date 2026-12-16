@@ -116,6 +116,15 @@ export const ENTITY_TYPES = [
   "EMAIL_TEMPLATE",
 ] as const;
 export type EntityType = (typeof ENTITY_TYPES)[number];
+export type RecycleBinEntityType = EntityType;
+
+export const JOB_EXECUTION_STATUSES = [
+  "RUNNING",
+  "SUCCEEDED",
+  "FAILED",
+  "SKIPPED_LOCK_HELD",
+] as const;
+export type JobExecutionStatus = (typeof JOB_EXECUTION_STATUSES)[number];
 
 export const SEQUENCE_TYPES = ["QUOTATION"] as const;
 export type SequenceType = (typeof SEQUENCE_TYPES)[number];
