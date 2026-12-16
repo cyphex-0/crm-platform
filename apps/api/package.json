@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "graphql:schema": "tsx src/graphql/print-schema.ts",
     "start": "node dist/index.js"
   },
   "dependencies": {

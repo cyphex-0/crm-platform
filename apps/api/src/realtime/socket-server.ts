@@ -1,4 +1,5 @@
 import type { Server as HttpServer } from "node:http";
+import type { BizPilotPrismaClient } from "@bizpilot/database";
 import {
   orgPipelineRoom,
   orgUserRoom,
@@ -11,21 +12,23 @@ import { Server as SocketIOServer } from "socket.io";
 import type { AppEnv } from "../config/env.js";
 import type { RedisClient } from "../infrastructure/redis.js";
 import { verifyAccessToken } from "../middleware/auth-context.js";
+import { resolveActiveAuthContext } from "../middleware/rbac-guard.js";
 import type { AuthContext } from "../types/express.d.js";
 
 export interface SocketRuntime {
   io: SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
+  disconnectUserSockets: (organizationId: string, userId: string) => Promise<void>;
   close: () => Promise<void>;
 }
 
 /**
- * Attaches Socket.IO to the Node `http.Server` with JWT handshake authentication.
- * Wires `@socket.io/redis-adapter` when `redis` is configured, and falls back cleanly
- * to Socket.IO's built-in in-memory adapter in single-node mode (`redis === null`).
+ * Attaches Socket.IO to the Node `http.Server` with strict JWT + PostgreSQL active
+ * user/org verification on handshake and `auth:refresh`, plus immediate offboarding disconnect.
  */
 export function createSocketServer(deps: {
   httpServer: HttpServer;
   env: Pick<AppEnv, "CORS_ALLOWED_ORIGINS" | "JWT_ACCESS_SECRET">;
+  prisma: BizPilotPrismaClient;
   redis: RedisClient | null;
   logger: Logger;
 }): SocketRuntime {
@@ -60,14 +63,19 @@ export function createSocketServer(deps: {
       return;
     }
 
-    const auth = await verifyAccessToken(rawToken, deps.env.JWT_ACCESS_SECRET);
-    if (!auth) {
+    const tokenAuth = await verifyAccessToken(rawToken, deps.env.JWT_ACCESS_SECRET);
+    if (!tokenAuth) {
       next(new Error("UNAUTHORIZED"));
       return;
     }
 
-    (socket.data as { auth?: AuthContext }).auth = auth;
-    next();
+    try {
+      const liveAuth = await resolveActiveAuthContext(deps.prisma, tokenAuth);
+      (socket.data as { auth?: AuthContext }).auth = liveAuth;
+      next();
+    } catch {
+      next(new Error("UNAUTHORIZED"));
+    }
   });
 
   io.on("connection", async (socket) => {
@@ -94,12 +102,21 @@ export function createSocketServer(deps: {
         socket.disconnect(true);
         return;
       }
-      (socket.data as { auth?: AuthContext }).auth = updated;
+
+      try {
+        const liveAuth = await resolveActiveAuthContext(deps.prisma, updated);
+        (socket.data as { auth?: AuthContext }).auth = liveAuth;
+      } catch {
+        socket.disconnect(true);
+      }
     });
   });
 
   return {
     io,
+    disconnectUserSockets: async (organizationId: string, userId: string): Promise<void> => {
+      io.in(orgUserRoom(organizationId, userId)).disconnectSockets(true);
+    },
     close: async () => {
       await new Promise<void>((resolve) => {
         io.close(() => resolve());

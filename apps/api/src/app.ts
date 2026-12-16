@@ -12,18 +12,36 @@ import helmet from "helmet";
 import type { Logger } from "pino";
 import { pinoHttp } from "pino-http";
 import type { AppEnv } from "./config/env.js";
-import type { GraphQLContext } from "./graphql/context.js";
+import type { GraphQLContext, GraphQLServices } from "./graphql/context.js";
 import { createDataLoaders } from "./graphql/dataloaders.js";
 import { createDepthComplexityValidationRule } from "./graphql/plugins/complexity.plugin.js";
 import { createGraphQLErrorFormatter } from "./graphql/plugins/error-formatter.js";
 import { buildGraphQLSchema } from "./graphql/schema.js";
+import { createEmailProvider } from "./infrastructure/email/email.factory.js";
+import type { EmailProviderAdapter } from "./infrastructure/email/email.interface.js";
 import type { AppMetrics } from "./infrastructure/metrics.js";
 import type { RedisClient } from "./infrastructure/redis.js";
+import { S3StorageService } from "./infrastructure/storage/s3-storage.service.js";
+import type { StorageProvider } from "./infrastructure/storage/storage.interface.js";
 import { createAuthContextMiddleware } from "./middleware/auth-context.js";
 import { createGlobalErrorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { createRateLimiter } from "./middleware/rate-limit.js";
 import { requestIdMiddleware } from "./middleware/request-id.js";
+import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
+import {
+  RecycleBinRegistry,
+  RecycleBinService,
+} from "./modules/audit-recycle/recycle-bin.service.js";
+import { AuthService } from "./modules/auth/auth.service.js";
+import { OrganizationService } from "./modules/organizations/organization.service.js";
+import { PipelineStageService } from "./modules/organizations/pipeline-stage.service.js";
+import { PortfolioReassignmentRegistry } from "./modules/organizations/portfolio-reassignment.registry.js";
+import { StageDealMigrationRegistry } from "./modules/organizations/stage-deal-migration.registry.js";
+import { UserManagementService } from "./modules/organizations/user-management.service.js";
+import { WorkspaceBootstrapService } from "./modules/organizations/workspace-bootstrap.service.js";
+import { createAuthRouter } from "./rest/auth.routes.js";
 import { createHealthRouter } from "./rest/health.routes.js";
+import { createOrganizationsRouter } from "./rest/organizations.routes.js";
 
 export interface AppDependencies {
   env: AppEnv;
@@ -33,16 +51,83 @@ export interface AppDependencies {
   redis: RedisClient | null;
   httpServer?: HttpServer;
   checkPostgres?: () => Promise<void>;
+  storageProvider?: StorageProvider;
+  emailProvider?: EmailProviderAdapter;
+  disconnectUserSockets?: (organizationId: string, userId: string) => Promise<void>;
+  portfolioReassignmentRegistry?: PortfolioReassignmentRegistry;
+  stageDealMigrationRegistry?: StageDealMigrationRegistry;
+  recycleBinRegistry?: RecycleBinRegistry;
 }
 
 export interface AppRuntime {
   app: Express;
   apolloServer: ApolloServer<GraphQLContext>;
+  services: GraphQLServices;
+  registries: {
+    portfolioReassignmentRegistry: PortfolioReassignmentRegistry;
+    stageDealMigrationRegistry: StageDealMigrationRegistry;
+    recycleBinRegistry: RecycleBinRegistry;
+  };
 }
 
 export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const { env, logger, metrics, prisma, redis } = deps;
   const isProduction = env.NODE_ENV === "production";
+
+  const storageProvider = deps.storageProvider ?? new S3StorageService(env);
+  const emailProvider = deps.emailProvider ?? createEmailProvider(env);
+  const portfolioReassignmentRegistry =
+    deps.portfolioReassignmentRegistry ?? new PortfolioReassignmentRegistry();
+  const stageDealMigrationRegistry =
+    deps.stageDealMigrationRegistry ?? new StageDealMigrationRegistry();
+  const recycleBinRegistry = deps.recycleBinRegistry ?? new RecycleBinRegistry();
+
+  const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
+  const workspaceBootstrapService = new WorkspaceBootstrapService();
+  const authService = new AuthService(
+    prisma,
+    env,
+    workspaceBootstrapService,
+    auditLogService,
+    emailProvider,
+  );
+  const organizationService = new OrganizationService(
+    prisma,
+    env,
+    storageProvider,
+    auditLogService,
+    logger,
+  );
+  const userManagementService = new UserManagementService(
+    prisma,
+    auditLogService,
+    portfolioReassignmentRegistry,
+    env.GRAPHQL_MAX_PAGE_SIZE,
+    deps.disconnectUserSockets,
+  );
+  const pipelineStageService = new PipelineStageService(
+    prisma,
+    auditLogService,
+    stageDealMigrationRegistry,
+  );
+  const recycleBinService = new RecycleBinService(
+    prisma,
+    recycleBinRegistry,
+    auditLogService,
+    env.GRAPHQL_MAX_PAGE_SIZE,
+    (err, entityType, id) => {
+      logger.warn({ err, entityType, id }, "Post-commit Recycle Bin purge cleanup failed");
+    },
+  );
+
+  const services: GraphQLServices = {
+    authService,
+    organizationService,
+    userManagementService,
+    pipelineStageService,
+    auditLogService,
+    recycleBinService,
+  };
 
   const app = express();
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
@@ -51,6 +136,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   app.use(
     helmet({
       contentSecurityPolicy: isProduction ? undefined : false,
+      crossOriginResourcePolicy: { policy: "cross-origin" },
     }),
   );
 
@@ -104,7 +190,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   // 6. Auth context extraction (verifies Bearer JWT when present)
   app.use(createAuthContextMiddleware(env));
 
-  // 7. REST health & metrics probes
+  // 7. REST routes
   const checkPostgres =
     deps.checkPostgres ??
     (async () => {
@@ -117,6 +203,31 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       checkPostgres,
       redis,
       metrics,
+    }),
+  );
+
+  const authRateLimiter = createRateLimiter({
+    windowMs: env.RATE_LIMIT_AUTH_WINDOW_MS,
+    max: env.RATE_LIMIT_AUTH_MAX,
+    prefix: "rl:auth:",
+    redis,
+  });
+
+  app.use(
+    "/api/v1/auth",
+    createAuthRouter({
+      env,
+      authService,
+      authRateLimiter,
+    }),
+  );
+
+  app.use(
+    "/api/v1/organizations",
+    createOrganizationsRouter({
+      env,
+      prisma,
+      organizationService,
     }),
   );
 
@@ -157,12 +268,18 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     expressMiddleware(apolloServer, {
       context: async ({ req }): Promise<GraphQLContext> => ({
         requestId: req.requestId,
+        requestMeta: {
+          ipAddress: req.ip ?? null,
+          userAgent: req.header("user-agent") ?? null,
+          requestId: req.requestId,
+        },
         auth: req.auth,
         prisma,
         loaders: createDataLoaders({
           prisma,
           organizationId: req.auth?.organizationId ?? null,
         }),
+        services,
         env,
         logger,
       }),
@@ -173,5 +290,14 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   app.use(notFoundHandler);
   app.use(createGlobalErrorHandler({ logger, isProduction }));
 
-  return { app, apolloServer };
+  return {
+    app,
+    apolloServer,
+    services,
+    registries: {
+      portfolioReassignmentRegistry,
+      stageDealMigrationRegistry,
+      recycleBinRegistry,
+    },
+  };
 }

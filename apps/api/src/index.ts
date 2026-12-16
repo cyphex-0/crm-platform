@@ -1,4 +1,7 @@
+import { existsSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { Pool, disconnectPrisma, getPrismaClient } from "@bizpilot/database";
 import { createApp } from "./app.js";
 import { parseEnv } from "./config/env.js";
@@ -6,9 +9,41 @@ import { createLogger } from "./infrastructure/logger.js";
 import { createMetrics } from "./infrastructure/metrics.js";
 import { closeRedisClient, createRedisClient } from "./infrastructure/redis.js";
 import { JobScheduler } from "./jobs/scheduler.js";
-import { createSocketServer } from "./realtime/socket-server.js";
+import { createSocketServer, type SocketRuntime } from "./realtime/socket-server.js";
+
+function loadRootEnvIfUnset(): void {
+  if (process.env.NODE_ENV === "test") {
+    return;
+  }
+  const rootEnvPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../.env");
+  if (!existsSync(rootEnvPath)) {
+    return;
+  }
+  for (const rawLine of readFileSync(rootEnvPath, "utf8").split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith("#")) {
+      continue;
+    }
+    const eqIndex = line.indexOf("=");
+    if (eqIndex <= 0) {
+      continue;
+    }
+    const key = line.slice(0, eqIndex).trim();
+    let value = line.slice(eqIndex + 1).trim();
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+    if (process.env[key] === undefined) {
+      process.env[key] = value;
+    }
+  }
+}
 
 async function bootstrap(): Promise<void> {
+  loadRootEnvIfUnset();
   const env = parseEnv();
   const logger = createLogger(env);
   const metrics = createMetrics();
@@ -31,7 +66,7 @@ async function bootstrap(): Promise<void> {
   });
 
   const httpServer = createServer();
-  let socketRuntime: ReturnType<typeof createSocketServer> | null = null;
+  let socketRuntime: SocketRuntime | null = null;
   let apolloServer: Awaited<ReturnType<typeof createApp>>["apolloServer"] | null = null;
 
   if (env.RUN_MODE === "api" || env.RUN_MODE === "all") {
@@ -42,12 +77,18 @@ async function bootstrap(): Promise<void> {
       prisma,
       redis,
       httpServer,
+      disconnectUserSockets: async (organizationId, userId) => {
+        if (socketRuntime) {
+          await socketRuntime.disconnectUserSockets(organizationId, userId);
+        }
+      },
     });
     apolloServer = runtime.apolloServer;
     httpServer.on("request", runtime.app);
     socketRuntime = createSocketServer({
       httpServer,
       env,
+      prisma,
       redis,
       logger,
     });
