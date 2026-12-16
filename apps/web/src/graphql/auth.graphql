@@ -1,0 +1,41 @@
+query Me {
+  me {
+    id
+    organizationId
+    email
+    fullName
+    avatarStorageKey
+    role
+    status
+    isRoutingEligible
+    isAvailableForRouting
+    maxActiveLeads
+    notificationPrefsJson
+    lastLoginAt
+    createdAt
+    updatedAt
+  }
+}
+
+query WorkspaceSummary {
+  me {
+    id
+    organizationId
+    email
+    fullName
+    role
+    status
+    isAvailableForRouting
+    lastLoginAt
+  }
+  organizationProfile {
+    id
+    name
+    slug
+    logoStorageKey
+    hasLogo
+    status
+    createdAt
+    updatedAt
+  }
+}

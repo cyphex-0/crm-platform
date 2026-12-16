@@ -1,0 +1,90 @@
+query OrganizationUsers($filter: OrganizationUsersFilterInput, $pagination: OffsetPaginationInput) {
+  organizationUsers(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      organizationId
+      email
+      fullName
+      role
+      status
+      isRoutingEligible
+      isAvailableForRouting
+      maxActiveLeads
+      lastLoginAt
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+query PendingInvitations {
+  pendingInvitations {
+    id
+    organizationId
+    email
+    role
+    invitedById
+    invitedBy {
+      id
+      fullName
+      email
+    }
+    expiresAt
+    acceptedAt
+    revokedAt
+    createdAt
+  }
+}
+
+mutation InviteUser($input: InviteUserInput!) {
+  inviteUser(input: $input) {
+    id
+    organizationId
+    email
+    role
+    invitedById
+    expiresAt
+    createdAt
+  }
+}
+
+mutation RevokeInvitation($invitationId: UUID!) {
+  revokeInvitation(invitationId: $invitationId) {
+    id
+    revokedAt
+  }
+}
+
+mutation UpdateUserRole($userId: UUID!, $role: UserRole!) {
+  updateUserRole(userId: $userId, role: $role) {
+    id
+    role
+    updatedAt
+  }
+}
+
+mutation DeactivateUser($userId: UUID!, $reassignToUserId: UUID) {
+  deactivateUser(userId: $userId, reassignToUserId: $reassignToUserId) {
+    user {
+      id
+      status
+      isAvailableForRouting
+      updatedAt
+    }
+    reassignedCount
+  }
+}
+
+mutation UpdateMyPreferences($input: UpdateMyPreferencesInput!) {
+  updateMyPreferences(input: $input) {
+    id
+    fullName
+    isAvailableForRouting
+    notificationPrefsJson
+    updatedAt
+  }
+}

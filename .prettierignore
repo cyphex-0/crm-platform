@@ -8,3 +8,4 @@ project.md
 implementation_plan.md
 .agent
 .agents
+apps/web/src/graphql/generated.ts

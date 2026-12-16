@@ -1,0 +1,109 @@
+query OrganizationProfile {
+  organizationProfile {
+    id
+    name
+    slug
+    logoStorageKey
+    hasLogo
+    status
+    createdAt
+    updatedAt
+  }
+}
+
+query OrganizationSettings {
+  organizationProfile {
+    id
+    name
+    slug
+    logoStorageKey
+    hasLogo
+    status
+    updatedAt
+  }
+  organizationSettings {
+    id
+    organizationId
+    defaultCurrency
+    defaultTaxRate
+    timezone
+    defaultPhoneCountry
+    fiscalYearStartMonth
+    staleDealInactivityDays
+    staleDealStageDays
+    taskReminderLeadMinutes
+    renewalAlertLeadDaysJson
+    repVisibilityScope
+    leadScoreHotThreshold
+    leadScoreWarmThreshold
+    activityOutcomeTagsJson
+    rolePoliciesJson {
+      repMaxDiscountPercent
+      managerMaxDiscountPercent
+      repCanReopenClosedDeals
+    }
+    currencyRates {
+      id
+      organizationId
+      currencyCode
+      rateToBase
+      updatedAt
+    }
+    updatedAt
+  }
+}
+
+mutation UpdateOrganizationProfile($input: UpdateOrganizationProfileInput!) {
+  updateOrganizationProfile(input: $input) {
+    id
+    name
+    slug
+    logoStorageKey
+    hasLogo
+    status
+    updatedAt
+  }
+}
+
+mutation UpdateOrganizationSettings($input: UpdateOrganizationSettingsInput!) {
+  updateOrganizationSettings(input: $input) {
+    id
+    organizationId
+    defaultCurrency
+    defaultTaxRate
+    timezone
+    defaultPhoneCountry
+    fiscalYearStartMonth
+    staleDealInactivityDays
+    staleDealStageDays
+    taskReminderLeadMinutes
+    renewalAlertLeadDaysJson
+    repVisibilityScope
+    leadScoreHotThreshold
+    leadScoreWarmThreshold
+    activityOutcomeTagsJson
+    rolePoliciesJson {
+      repMaxDiscountPercent
+      managerMaxDiscountPercent
+      repCanReopenClosedDeals
+    }
+    currencyRates {
+      id
+      organizationId
+      currencyCode
+      rateToBase
+      updatedAt
+    }
+    updatedAt
+  }
+}
+
+mutation UpsertCurrencyRate($input: UpsertCurrencyRateInput!) {
+  upsertCurrencyRate(input: $input) {
+    id
+    organizationId
+    currencyCode
+    rateToBase
+    updatedAt
+  }
+}

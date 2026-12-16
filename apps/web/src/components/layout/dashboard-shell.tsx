@@ -1,0 +1,282 @@
+"use client";
+
+import {
+  Building2,
+  GitBranch,
+  History,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Settings,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { useWorkspaceSummaryQuery } from "../../graphql/generated";
+import { Permission, hasPermission, type PermissionType } from "../../lib/permissions";
+import { useAuth } from "../../providers/auth-provider";
+import { useSocket } from "../../providers/socket-provider";
+import { Badge, Button, SkeletonTable } from "../ui";
+import { OrgLogoImage } from "./org-logo-image";
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  requiredPermission?: PermissionType;
+  exact?: boolean;
+}
+
+const NAV_ITEMS: readonly NavItem[] = [
+  { href: "/dashboard", label: "Workspace", icon: LayoutDashboard, exact: true },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: Settings,
+    requiredPermission: Permission.ORG_SETTINGS_READ,
+    exact: true,
+  },
+  {
+    href: "/settings/users",
+    label: "Team & Users",
+    icon: Users,
+    requiredPermission: Permission.USERS_READ,
+  },
+  {
+    href: "/settings/pipeline",
+    label: "Pipeline & Reasons",
+    icon: GitBranch,
+    requiredPermission: Permission.ORG_SETTINGS_READ,
+  },
+  {
+    href: "/audit-log",
+    label: "Audit Log",
+    icon: History,
+    requiredPermission: Permission.AUDIT_LOG_READ,
+  },
+  {
+    href: "/recycle-bin",
+    label: "Recycle Bin",
+    icon: Trash2,
+    requiredPermission: Permission.RECYCLE_BIN_READ,
+  },
+];
+
+export function DashboardShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const { user, status, logout } = useAuth();
+  const { connected } = useSocket();
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  const { data } = useWorkspaceSummaryQuery({
+    skip: status !== "authenticated",
+    fetchPolicy: "cache-and-network",
+  });
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      router.replace(`/login?redirect=${encodeURIComponent(pathname || "/dashboard")}`);
+    }
+  }, [status, router, pathname]);
+
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen bg-background p-8">
+        <div className="mx-auto max-w-6xl space-y-4">
+          <div className="h-12 w-64 animate-pulse rounded-md bg-muted" />
+          <SkeletonTable rows={4} columns={3} />
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "unauthenticated" || !user) {
+    return null;
+  }
+
+  const activeUser = data?.me ?? user;
+  const org = data?.organizationProfile;
+  const orgName = org?.name ?? "Workspace";
+
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.requiredPermission || hasPermission(activeUser.role, item.requiredPermission),
+  );
+
+  const handleLogout = async () => {
+    await logout();
+    router.replace("/login");
+  };
+
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to main content
+      </a>
+
+      <div className="flex min-h-screen">
+        {/* Desktop Sidebar */}
+        <aside
+          aria-label="Workspace navigation"
+          className="hidden w-64 shrink-0 border-r border-border bg-card lg:flex lg:flex-col"
+        >
+          <div className="flex h-16 items-center gap-3 border-b border-border px-5">
+            <OrgLogoImage
+              organizationName={orgName}
+              hasLogo={Boolean(org?.hasLogo)}
+              cacheKey={org?.logoStorageKey ?? org?.updatedAt ?? null}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold text-foreground">{orgName}</p>
+              <p className="truncate text-xs text-muted-foreground" translate="no">
+                {org?.slug ?? "bizpilot"}
+              </p>
+            </div>
+          </div>
+
+          <nav className="flex-1 space-y-1 p-3">
+            {visibleNavItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.exact
+                ? pathname === item.href
+                : pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                    isActive
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="border-t border-border p-4 text-xs text-muted-foreground">
+            <div className="flex items-center gap-2">
+              <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">BizPilot CRM</span>
+            </div>
+          </div>
+        </aside>
+
+        {/* Mobile Drawer Navigation */}
+        {mobileNavOpen ? (
+          <div className="fixed inset-0 z-40 flex lg:hidden">
+            <div
+              className="fixed inset-0 bg-black/40"
+              onClick={() => setMobileNavOpen(false)}
+              aria-hidden="true"
+            />
+            <aside
+              aria-label="Mobile workspace navigation"
+              className="relative z-50 flex w-64 max-w-[80vw] flex-col border-r border-border bg-card"
+            >
+              <div className="flex h-16 items-center justify-between border-b border-border px-4">
+                <span className="truncate text-sm font-semibold">{orgName}</span>
+                <button
+                  type="button"
+                  aria-label="Close navigation menu"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-md p-1.5 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <nav className="flex-1 space-y-1 p-3">
+                {visibleNavItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileNavOpen(false)}
+                      className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                        isActive
+                          ? "bg-primary/10 text-primary"
+                          : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </nav>
+            </aside>
+          </div>
+        ) : null}
+
+        {/* Main Column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-card px-4 sm:px-6">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                aria-label="Open navigation menu"
+                onClick={() => setMobileNavOpen(true)}
+                className="rounded-md p-2 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
+                <OrgLogoImage
+                  organizationName={orgName}
+                  hasLogo={Boolean(org?.hasLogo)}
+                  cacheKey={org?.logoStorageKey ?? org?.updatedAt ?? null}
+                />
+                <span className="truncate text-sm font-semibold">{orgName}</span>
+              </div>
+              <div className="hidden items-center gap-2 text-xs text-muted-foreground sm:flex">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 rounded-full ${connected ? "bg-success" : "bg-warning"}`}
+                />
+                <span>{connected ? "Realtime connected" : "Realtime standby"}</span>
+              </div>
+            </div>
+
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="hidden min-w-0 text-right sm:block">
+                <p className="truncate text-sm font-medium text-foreground">
+                  {activeUser.fullName}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">{activeUser.email}</p>
+              </div>
+              <Badge variant={activeUser.role === "ADMIN" ? "primary" : "neutral"}>
+                {activeUser.role}
+              </Badge>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void handleLogout()}
+                aria-label="Log out"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Log out</span>
+              </Button>
+            </div>
+          </header>
+
+          <main id="main-content" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
+            {children}
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
