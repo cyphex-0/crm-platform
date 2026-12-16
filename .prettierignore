@@ -6,3 +6,7 @@ coverage
 pnpm-lock.yaml
 project.md
 implementation_plan.md
+.agent
+.agents
+apps/web/src/graphql/generated.ts
+apps/api/src/graphql/schema.graphql

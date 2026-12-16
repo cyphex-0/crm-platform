@@ -1,0 +1,71 @@
+query AuditLogs($filter: AuditLogsFilterInput, $pagination: OffsetPaginationInput) {
+  auditLogs(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      organizationId
+      actorId
+      actor {
+        id
+        fullName
+        email
+        role
+      }
+      actorRole
+      action
+      entityType
+      entityId
+      beforeJson
+      afterJson
+      changedFieldsJson
+      ipAddress
+      userAgent
+      requestId
+      createdAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+query RecycleBinItems($entityType: RecycleBinEntityType!, $pagination: OffsetPaginationInput) {
+  recycleBinItems(entityType: $entityType, pagination: $pagination) {
+    items {
+      id
+      entityType
+      displayName
+      subtitle
+      deletedAt
+      deletedById
+      deletedBy {
+        id
+        fullName
+        email
+      }
+      metadataJson
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+mutation RestoreSoftDeletedRecord($entityType: RecycleBinEntityType!, $id: UUID!) {
+  restoreSoftDeletedRecord(entityType: $entityType, id: $id) {
+    id
+    entityType
+    displayName
+    action
+  }
+}
+
+mutation PurgeSoftDeletedRecord($entityType: RecycleBinEntityType!, $id: UUID!) {
+  purgeSoftDeletedRecord(entityType: $entityType, id: $id) {
+    id
+    entityType
+    displayName
+    action
+  }
+}

@@ -2,7 +2,7 @@
 
 import type { UserRole } from "@bizpilot/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { clearAccessToken, setAccessToken } from "../lib/auth-session";
+import { clearAccessToken, setAccessToken, subscribeAccessToken } from "../lib/auth-session";
 import { publicEnv } from "../lib/env";
 import { apiFetch } from "../lib/rest-client";
 import { disconnectSocket } from "../lib/socket-client";
@@ -80,13 +80,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    const unsubscribe = subscribeAccessToken((token) => {
+      if (token === null) {
+        setUser(null);
+        setStatus("unauthenticated");
+      }
+    });
+
     if (!hasSessionIndicatorCookie()) {
       clearAccessToken();
       setUser(null);
       setStatus("unauthenticated");
-      return;
+      return unsubscribe;
     }
     void silentRefresh();
+    return unsubscribe;
   }, [silentRefresh]);
 
   const setAuthenticatedSession = useCallback(

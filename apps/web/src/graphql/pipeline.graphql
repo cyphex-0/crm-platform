@@ -1,0 +1,89 @@
+query PipelineStages($includeInactive: Boolean = false) {
+  pipelineStages(includeInactive: $includeInactive) {
+    id
+    organizationId
+    name
+    slug
+    order
+    winProbability
+    color
+    isInitialQualified
+    isClosed
+    isWon
+    staleDaysOverride
+    isActive
+    createdAt
+    updatedAt
+  }
+}
+
+query WinLossReasons($type: WinLossType, $includeInactive: Boolean = false) {
+  winLossReasons(type: $type, includeInactive: $includeInactive) {
+    id
+    organizationId
+    type
+    label
+    isActive
+    sortOrder
+    createdAt
+  }
+}
+
+mutation CreatePipelineStage($input: CreatePipelineStageInput!) {
+  createPipelineStage(input: $input) {
+    id
+    name
+    slug
+    order
+    winProbability
+    color
+    isInitialQualified
+    isClosed
+    isWon
+    staleDaysOverride
+    isActive
+  }
+}
+
+mutation UpdatePipelineStage($id: UUID!, $input: UpdatePipelineStageInput!) {
+  updatePipelineStage(id: $id, input: $input) {
+    id
+    name
+    slug
+    order
+    winProbability
+    color
+    isInitialQualified
+    isClosed
+    isWon
+    staleDaysOverride
+    isActive
+  }
+}
+
+mutation ReorderPipelineStages($stageIds: [UUID!]!) {
+  reorderPipelineStages(stageIds: $stageIds) {
+    id
+    order
+  }
+}
+
+mutation DeactivatePipelineStage($stageId: UUID!, $migrateDealsToStageId: UUID) {
+  deactivatePipelineStage(stageId: $stageId, migrateDealsToStageId: $migrateDealsToStageId) {
+    stage {
+      id
+      isActive
+    }
+    migratedDealCount
+  }
+}
+
+mutation UpsertWinLossReason($input: UpsertWinLossReasonInput!) {
+  upsertWinLossReason(input: $input) {
+    id
+    type
+    label
+    isActive
+    sortOrder
+  }
+}

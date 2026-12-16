@@ -1,9 +1,9 @@
 import type { CodegenConfig } from "@graphql-codegen/cli";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const schemaTarget = process.env.GRAPHQL_SCHEMA_PATH ?? "../api/src/graphql/schema.graphql";
 
 const config: CodegenConfig = {
-  schema: `${apiUrl}/graphql`,
+  schema: schemaTarget,
   documents: ["src/graphql/**/*.graphql"],
   ignoreNoDocuments: true,
   generates: {

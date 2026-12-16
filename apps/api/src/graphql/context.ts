@@ -1,14 +1,32 @@
 import type { BizPilotPrismaClient } from "@bizpilot/database";
 import type { Logger } from "pino";
 import type { AppEnv } from "../config/env.js";
+import type { AuditLogService } from "../modules/audit-recycle/audit-log.service.js";
+import type { RecycleBinService } from "../modules/audit-recycle/recycle-bin.service.js";
+import type { AuthService } from "../modules/auth/auth.service.js";
+import type { RequestMeta } from "../modules/common/request-meta.js";
+import type { OrganizationService } from "../modules/organizations/organization.service.js";
+import type { PipelineStageService } from "../modules/organizations/pipeline-stage.service.js";
+import type { UserManagementService } from "../modules/organizations/user-management.service.js";
 import type { AuthContext } from "../types/express.d.js";
 import type { AppDataLoaders } from "./dataloaders.js";
 
+export interface GraphQLServices {
+  authService: AuthService;
+  organizationService: OrganizationService;
+  userManagementService: UserManagementService;
+  pipelineStageService: PipelineStageService;
+  auditLogService: AuditLogService;
+  recycleBinService: RecycleBinService;
+}
+
 export interface GraphQLContext {
   requestId: string;
+  requestMeta: RequestMeta;
   auth: AuthContext | null;
   prisma: BizPilotPrismaClient;
   loaders: AppDataLoaders;
+  services: GraphQLServices;
   env: AppEnv;
   logger: Logger;
 }
