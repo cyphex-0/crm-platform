@@ -119,6 +119,41 @@ export type AuditLogsFilterInput = {
   toDate?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+export type BulkAssignLeadsInput = {
+  leadIds: Array<Scalars['UUID']['input']>;
+  ownerId: Scalars['UUID']['input'];
+};
+
+export type BulkLeadItemResult = {
+  __typename?: 'BulkLeadItemResult';
+  error?: Maybe<Scalars['String']['output']>;
+  leadId: Scalars['UUID']['output'];
+  success: Scalars['Boolean']['output'];
+};
+
+export type BulkLeadOperationResult = {
+  __typename?: 'BulkLeadOperationResult';
+  failed: Scalars['Int']['output'];
+  items: Array<BulkLeadItemResult>;
+  succeeded: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+};
+
+export type BulkSoftDeleteLeadsInput = {
+  leadIds: Array<Scalars['UUID']['input']>;
+};
+
+export type BulkTagLeadsInput = {
+  leadIds: Array<Scalars['UUID']['input']>;
+  mode?: InputMaybe<BulkTagMode>;
+  tags: Array<Scalars['String']['input']>;
+};
+
+export enum BulkTagMode {
+  Add = 'ADD',
+  Remove = 'REMOVE'
+}
+
 export type Company = {
   __typename?: 'Company';
   address?: Maybe<Scalars['String']['output']>;
@@ -199,7 +234,7 @@ export type ConvertLeadToDealInput = {
   currency?: InputMaybe<Scalars['String']['input']>;
   expectedCloseDate?: InputMaybe<Scalars['DateTime']['input']>;
   ownerId?: InputMaybe<Scalars['UUID']['input']>;
-  stageId: Scalars['UUID']['input'];
+  stageId?: InputMaybe<Scalars['UUID']['input']>;
   title?: InputMaybe<Scalars['String']['input']>;
   value?: InputMaybe<Scalars['Decimal']['input']>;
   version?: InputMaybe<Scalars['Int']['input']>;
@@ -275,6 +310,82 @@ export type CreatePipelineStageInput = {
   staleDaysOverride?: InputMaybe<Scalars['Int']['input']>;
   winProbability: Scalars['Decimal']['input'];
 };
+
+export type CrossEntityLeadDuplicateMatch = {
+  __typename?: 'CrossEntityLeadDuplicateMatch';
+  createdAt: Scalars['DateTime']['output'];
+  entityId: Scalars['UUID']['output'];
+  entityType: Scalars['String']['output'];
+  matchType: LeadDuplicateMatchType;
+  matchedNormalizedEmail?: Maybe<Scalars['String']['output']>;
+  matchedNormalizedPhone?: Maybe<Scalars['String']['output']>;
+};
+
+export type CsvImportJob = {
+  __typename?: 'CsvImportJob';
+  createdById?: Maybe<Scalars['UUID']['output']>;
+  createdRows: Scalars['Int']['output'];
+  errorMessage?: Maybe<Scalars['String']['output']>;
+  errorReportStorageKey?: Maybe<Scalars['String']['output']>;
+  failedRows: Scalars['Int']['output'];
+  id: Scalars['UUID']['output'];
+  mergedRows: Scalars['Int']['output'];
+  organizationId: Scalars['UUID']['output'];
+  originalFilename: Scalars['String']['output'];
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  processedRows: Scalars['Int']['output'];
+  rows: Array<CsvImportRow>;
+  skippedRows: Scalars['Int']['output'];
+  status: CsvImportJobStatus;
+  totalPages: Scalars['Int']['output'];
+  totalRowCount: Scalars['Int']['output'];
+  totalRows: Scalars['Int']['output'];
+};
+
+export enum CsvImportJobStatus {
+  Committing = 'COMMITTING',
+  Completed = 'COMPLETED',
+  Failed = 'FAILED',
+  Parsing = 'PARSING',
+  Ready = 'READY',
+  Uploaded = 'UPLOADED'
+}
+
+export enum CsvImportMatchType {
+  Email = 'EMAIL',
+  EmailAndPhone = 'EMAIL_AND_PHONE',
+  None = 'NONE',
+  Phone = 'PHONE'
+}
+
+export enum CsvImportResolution {
+  Insert = 'INSERT',
+  Merge = 'MERGE',
+  Skip = 'SKIP'
+}
+
+export type CsvImportRow = {
+  __typename?: 'CsvImportRow';
+  errorMessage?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  matchType: CsvImportMatchType;
+  matchedContactId?: Maybe<Scalars['UUID']['output']>;
+  matchedLeadId?: Maybe<Scalars['UUID']['output']>;
+  resolution?: Maybe<CsvImportResolution>;
+  rowNumber: Scalars['Int']['output'];
+  status: CsvImportRowStatus;
+};
+
+export enum CsvImportRowStatus {
+  Failed = 'FAILED',
+  Inserted = 'INSERTED',
+  Invalid = 'INVALID',
+  Merged = 'MERGED',
+  Pending = 'PENDING',
+  Ready = 'READY',
+  Skipped = 'SKIPPED'
+}
 
 export type DeactivateStageResult = {
   __typename?: 'DeactivateStageResult';
@@ -376,13 +487,23 @@ export type Lead = {
   organizationId: Scalars['UUID']['output'];
   owner?: Maybe<User>;
   ownerId?: Maybe<Scalars['UUID']['output']>;
+  ownershipHistory: Array<LeadOwnershipHistory>;
   phone?: Maybe<Scalars['String']['output']>;
   score: Scalars['Int']['output'];
   source: LeadSource;
   status: LeadStatus;
+  tags: Array<Scalars['String']['output']>;
   updatedAt: Scalars['DateTime']['output'];
   version: Scalars['Int']['output'];
 };
+
+export enum LeadAssignmentMode {
+  Import = 'IMPORT',
+  Manual = 'MANUAL',
+  ReassignOnDeactivate = 'REASSIGN_ON_DEACTIVATE',
+  RoundRobin = 'ROUND_ROBIN',
+  WorkloadBalance = 'WORKLOAD_BALANCE'
+}
 
 export type LeadConversionResult = {
   __typename?: 'LeadConversionResult';
@@ -441,6 +562,20 @@ export type LeadFilterInput = {
   updatedBefore?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+export type LeadOwnershipHistory = {
+  __typename?: 'LeadOwnershipHistory';
+  assignmentMode: LeadAssignmentMode;
+  changedAt: Scalars['DateTime']['output'];
+  changedBy?: Maybe<User>;
+  changedById?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  leadId: Scalars['UUID']['output'];
+  newOwner?: Maybe<User>;
+  newOwnerId?: Maybe<Scalars['UUID']['output']>;
+  previousOwner?: Maybe<User>;
+  previousOwnerId?: Maybe<Scalars['UUID']['output']>;
+};
+
 export type LeadPage = {
   __typename?: 'LeadPage';
   items: Array<Lead>;
@@ -469,6 +604,9 @@ export enum LeadStatus {
 
 export type Mutation = {
   __typename?: 'Mutation';
+  bulkAssignLeads: BulkLeadOperationResult;
+  bulkSoftDeleteLeads: BulkLeadOperationResult;
+  bulkTagLeads: BulkLeadOperationResult;
   checkLeadDuplicate?: Maybe<LeadDuplicateMatch>;
   convertLeadToDeal: LeadConversionResult;
   createActivity: Activity;
@@ -505,6 +643,21 @@ export type Mutation = {
   updateUserRole: User;
   upsertCurrencyRate: OrganizationCurrencyRate;
   upsertWinLossReason: WinLossReason;
+};
+
+
+export type MutationBulkAssignLeadsArgs = {
+  input: BulkAssignLeadsInput;
+};
+
+
+export type MutationBulkSoftDeleteLeadsArgs = {
+  input: BulkSoftDeleteLeadsInput;
+};
+
+
+export type MutationBulkTagLeadsArgs = {
+  input: BulkTagLeadsInput;
 };
 
 
@@ -812,8 +965,10 @@ export type Query = {
   company?: Maybe<Company>;
   contact?: Maybe<Contact>;
   contacts: ContactPage;
+  csvImportJob: CsvImportJob;
   deal?: Maybe<Deal>;
   deals: DealPage;
+  findLeadDuplicates: Array<CrossEntityLeadDuplicateMatch>;
   health: Scalars['String']['output'];
   lead?: Maybe<Lead>;
   leads: LeadPage;
@@ -868,6 +1023,14 @@ export type QueryContactsArgs = {
 };
 
 
+export type QueryCsvImportJobArgs = {
+  jobId: Scalars['UUID']['input'];
+  page?: InputMaybe<Scalars['Int']['input']>;
+  pageSize?: InputMaybe<Scalars['Int']['input']>;
+  statusFilter?: InputMaybe<CsvImportRowStatus>;
+};
+
+
 export type QueryDealArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -876,6 +1039,12 @@ export type QueryDealArgs = {
 export type QueryDealsArgs = {
   filter?: InputMaybe<DealFilterInput>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryFindLeadDuplicatesArgs = {
+  email?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
 };
 
 
@@ -1229,7 +1398,7 @@ export type LeadByIdQueryVariables = Exact<{
 }>;
 
 
-export type LeadByIdQuery = { __typename?: 'Query', lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, estimatedValue?: string | null, notes?: string | null, ownerId?: string | null, convertedAt?: string | null, convertedCompanyId?: string | null, convertedContactId?: string | null, convertedDealId?: string | null, version: number, createdAt: string, updatedAt: string } | null };
+export type LeadByIdQuery = { __typename?: 'Query', lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, convertedAt?: string | null, convertedCompanyId?: string | null, convertedContactId?: string | null, convertedDealId?: string | null, version: number, createdAt: string, updatedAt: string, ownershipHistory: Array<{ __typename?: 'LeadOwnershipHistory', id: string, leadId: string, previousOwnerId?: string | null, newOwnerId?: string | null, changedById?: string | null, assignmentMode: LeadAssignmentMode, changedAt: string, previousOwner?: { __typename?: 'User', id: string, fullName: string } | null, newOwner?: { __typename?: 'User', id: string, fullName: string } | null, changedBy?: { __typename?: 'User', id: string, fullName: string } | null }> } | null };
 
 export type CreateLeadMutationVariables = Exact<{
   input: CreateLeadInput;
@@ -1261,6 +1430,45 @@ export type CheckLeadDuplicateMutationVariables = Exact<{
 
 
 export type CheckLeadDuplicateMutation = { __typename?: 'Mutation', checkLeadDuplicate?: { __typename?: 'LeadDuplicateMatch', leadId: string, matchType: LeadDuplicateMatchType, matchedNormalizedEmail?: string | null, matchedNormalizedPhone?: string | null } | null };
+
+export type FindLeadDuplicatesQueryVariables = Exact<{
+  email?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type FindLeadDuplicatesQuery = { __typename?: 'Query', findLeadDuplicates: Array<{ __typename?: 'CrossEntityLeadDuplicateMatch', entityType: string, entityId: string, matchType: LeadDuplicateMatchType, matchedNormalizedEmail?: string | null, matchedNormalizedPhone?: string | null }> };
+
+export type CsvImportJobQueryVariables = Exact<{
+  jobId: Scalars['UUID']['input'];
+  statusFilter?: InputMaybe<CsvImportRowStatus>;
+  page?: InputMaybe<Scalars['Int']['input']>;
+  pageSize?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type CsvImportJobQuery = { __typename?: 'Query', csvImportJob: { __typename?: 'CsvImportJob', id: string, status: CsvImportJobStatus, totalRows: number, processedRows: number, createdRows: number, skippedRows: number, mergedRows: number, failedRows: number, errorMessage?: string | null, totalRowCount: number, page: number, pageSize: number, totalPages: number, rows: Array<{ __typename?: 'CsvImportRow', id: string, rowNumber: number, status: CsvImportRowStatus, matchType: CsvImportMatchType, resolution?: CsvImportResolution | null, matchedLeadId?: string | null, matchedContactId?: string | null, errorMessage?: string | null }> } };
+
+export type BulkAssignLeadsMutationVariables = Exact<{
+  input: BulkAssignLeadsInput;
+}>;
+
+
+export type BulkAssignLeadsMutation = { __typename?: 'Mutation', bulkAssignLeads: { __typename?: 'BulkLeadOperationResult', total: number, succeeded: number, failed: number, items: Array<{ __typename?: 'BulkLeadItemResult', leadId: string, success: boolean, error?: string | null }> } };
+
+export type BulkTagLeadsMutationVariables = Exact<{
+  input: BulkTagLeadsInput;
+}>;
+
+
+export type BulkTagLeadsMutation = { __typename?: 'Mutation', bulkTagLeads: { __typename?: 'BulkLeadOperationResult', total: number, succeeded: number, failed: number, items: Array<{ __typename?: 'BulkLeadItemResult', leadId: string, success: boolean, error?: string | null }> } };
+
+export type BulkSoftDeleteLeadsMutationVariables = Exact<{
+  input: BulkSoftDeleteLeadsInput;
+}>;
+
+
+export type BulkSoftDeleteLeadsMutation = { __typename?: 'Mutation', bulkSoftDeleteLeads: { __typename?: 'BulkLeadOperationResult', total: number, succeeded: number, failed: number, items: Array<{ __typename?: 'BulkLeadItemResult', leadId: string, success: boolean, error?: string | null }> } };
 
 export type ConvertLeadToDealMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -2232,6 +2440,28 @@ export const LeadByIdDocument = gql`
     score
     estimatedValue
     notes
+    tags
+    ownershipHistory {
+      id
+      leadId
+      previousOwnerId
+      previousOwner {
+        id
+        fullName
+      }
+      newOwnerId
+      newOwner {
+        id
+        fullName
+      }
+      changedById
+      changedBy {
+        id
+        fullName
+      }
+      assignmentMode
+      changedAt
+    }
     ownerId
     convertedAt
     convertedCompanyId
@@ -2455,6 +2685,247 @@ export function useCheckLeadDuplicateMutation(baseOptions?: Apollo.MutationHookO
 export type CheckLeadDuplicateMutationHookResult = ReturnType<typeof useCheckLeadDuplicateMutation>;
 export type CheckLeadDuplicateMutationResult = Apollo.MutationResult<CheckLeadDuplicateMutation>;
 export type CheckLeadDuplicateMutationOptions = Apollo.BaseMutationOptions<CheckLeadDuplicateMutation, CheckLeadDuplicateMutationVariables>;
+export const FindLeadDuplicatesDocument = gql`
+    query FindLeadDuplicates($email: String, $phone: String) {
+  findLeadDuplicates(email: $email, phone: $phone) {
+    entityType
+    entityId
+    matchType
+    matchedNormalizedEmail
+    matchedNormalizedPhone
+  }
+}
+    `;
+
+/**
+ * __useFindLeadDuplicatesQuery__
+ *
+ * To run a query within a React component, call `useFindLeadDuplicatesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useFindLeadDuplicatesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useFindLeadDuplicatesQuery({
+ *   variables: {
+ *      email: // value for 'email'
+ *      phone: // value for 'phone'
+ *   },
+ * });
+ */
+export function useFindLeadDuplicatesQuery(baseOptions?: Apollo.QueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>(FindLeadDuplicatesDocument, options);
+      }
+export function useFindLeadDuplicatesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>(FindLeadDuplicatesDocument, options);
+        }
+// @ts-ignore
+export function useFindLeadDuplicatesSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>): Apollo.UseSuspenseQueryResult<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>;
+export function useFindLeadDuplicatesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>): Apollo.UseSuspenseQueryResult<FindLeadDuplicatesQuery | undefined, FindLeadDuplicatesQueryVariables>;
+export function useFindLeadDuplicatesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>(FindLeadDuplicatesDocument, options);
+        }
+export type FindLeadDuplicatesQueryHookResult = ReturnType<typeof useFindLeadDuplicatesQuery>;
+export type FindLeadDuplicatesLazyQueryHookResult = ReturnType<typeof useFindLeadDuplicatesLazyQuery>;
+export type FindLeadDuplicatesSuspenseQueryHookResult = ReturnType<typeof useFindLeadDuplicatesSuspenseQuery>;
+export type FindLeadDuplicatesQueryResult = Apollo.QueryResult<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>;
+export const CsvImportJobDocument = gql`
+    query CsvImportJob($jobId: UUID!, $statusFilter: CsvImportRowStatus, $page: Int, $pageSize: Int) {
+  csvImportJob(
+    jobId: $jobId
+    statusFilter: $statusFilter
+    page: $page
+    pageSize: $pageSize
+  ) {
+    id
+    status
+    totalRows
+    processedRows
+    createdRows
+    skippedRows
+    mergedRows
+    failedRows
+    errorMessage
+    rows {
+      id
+      rowNumber
+      status
+      matchType
+      resolution
+      matchedLeadId
+      matchedContactId
+      errorMessage
+    }
+    totalRowCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useCsvImportJobQuery__
+ *
+ * To run a query within a React component, call `useCsvImportJobQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCsvImportJobQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCsvImportJobQuery({
+ *   variables: {
+ *      jobId: // value for 'jobId'
+ *      statusFilter: // value for 'statusFilter'
+ *      page: // value for 'page'
+ *      pageSize: // value for 'pageSize'
+ *   },
+ * });
+ */
+export function useCsvImportJobQuery(baseOptions: Apollo.QueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables> & ({ variables: CsvImportJobQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CsvImportJobQuery, CsvImportJobQueryVariables>(CsvImportJobDocument, options);
+      }
+export function useCsvImportJobLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CsvImportJobQuery, CsvImportJobQueryVariables>(CsvImportJobDocument, options);
+        }
+// @ts-ignore
+export function useCsvImportJobSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>): Apollo.UseSuspenseQueryResult<CsvImportJobQuery, CsvImportJobQueryVariables>;
+export function useCsvImportJobSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>): Apollo.UseSuspenseQueryResult<CsvImportJobQuery | undefined, CsvImportJobQueryVariables>;
+export function useCsvImportJobSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CsvImportJobQuery, CsvImportJobQueryVariables>(CsvImportJobDocument, options);
+        }
+export type CsvImportJobQueryHookResult = ReturnType<typeof useCsvImportJobQuery>;
+export type CsvImportJobLazyQueryHookResult = ReturnType<typeof useCsvImportJobLazyQuery>;
+export type CsvImportJobSuspenseQueryHookResult = ReturnType<typeof useCsvImportJobSuspenseQuery>;
+export type CsvImportJobQueryResult = Apollo.QueryResult<CsvImportJobQuery, CsvImportJobQueryVariables>;
+export const BulkAssignLeadsDocument = gql`
+    mutation BulkAssignLeads($input: BulkAssignLeadsInput!) {
+  bulkAssignLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+    `;
+export type BulkAssignLeadsMutationFn = Apollo.MutationFunction<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>;
+
+/**
+ * __useBulkAssignLeadsMutation__
+ *
+ * To run a mutation, you first call `useBulkAssignLeadsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useBulkAssignLeadsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [bulkAssignLeadsMutation, { data, loading, error }] = useBulkAssignLeadsMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useBulkAssignLeadsMutation(baseOptions?: Apollo.MutationHookOptions<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>(BulkAssignLeadsDocument, options);
+      }
+export type BulkAssignLeadsMutationHookResult = ReturnType<typeof useBulkAssignLeadsMutation>;
+export type BulkAssignLeadsMutationResult = Apollo.MutationResult<BulkAssignLeadsMutation>;
+export type BulkAssignLeadsMutationOptions = Apollo.BaseMutationOptions<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>;
+export const BulkTagLeadsDocument = gql`
+    mutation BulkTagLeads($input: BulkTagLeadsInput!) {
+  bulkTagLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+    `;
+export type BulkTagLeadsMutationFn = Apollo.MutationFunction<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>;
+
+/**
+ * __useBulkTagLeadsMutation__
+ *
+ * To run a mutation, you first call `useBulkTagLeadsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useBulkTagLeadsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [bulkTagLeadsMutation, { data, loading, error }] = useBulkTagLeadsMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useBulkTagLeadsMutation(baseOptions?: Apollo.MutationHookOptions<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>(BulkTagLeadsDocument, options);
+      }
+export type BulkTagLeadsMutationHookResult = ReturnType<typeof useBulkTagLeadsMutation>;
+export type BulkTagLeadsMutationResult = Apollo.MutationResult<BulkTagLeadsMutation>;
+export type BulkTagLeadsMutationOptions = Apollo.BaseMutationOptions<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>;
+export const BulkSoftDeleteLeadsDocument = gql`
+    mutation BulkSoftDeleteLeads($input: BulkSoftDeleteLeadsInput!) {
+  bulkSoftDeleteLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+    `;
+export type BulkSoftDeleteLeadsMutationFn = Apollo.MutationFunction<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>;
+
+/**
+ * __useBulkSoftDeleteLeadsMutation__
+ *
+ * To run a mutation, you first call `useBulkSoftDeleteLeadsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useBulkSoftDeleteLeadsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [bulkSoftDeleteLeadsMutation, { data, loading, error }] = useBulkSoftDeleteLeadsMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useBulkSoftDeleteLeadsMutation(baseOptions?: Apollo.MutationHookOptions<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>(BulkSoftDeleteLeadsDocument, options);
+      }
+export type BulkSoftDeleteLeadsMutationHookResult = ReturnType<typeof useBulkSoftDeleteLeadsMutation>;
+export type BulkSoftDeleteLeadsMutationResult = Apollo.MutationResult<BulkSoftDeleteLeadsMutation>;
+export type BulkSoftDeleteLeadsMutationOptions = Apollo.BaseMutationOptions<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>;
 export const ConvertLeadToDealDocument = gql`
     mutation ConvertLeadToDeal($id: UUID!, $input: ConvertLeadToDealInput!) {
   convertLeadToDeal(id: $id, input: $input) {

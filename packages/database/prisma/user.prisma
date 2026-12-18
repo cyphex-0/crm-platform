@@ -36,10 +36,22 @@ model User {
   passwordResetTokens PasswordResetToken[]
   auditLogs           AuditLog[]           @relation("AuditLogActor")
   ownedCompanies      Company[]             @relation("CompanyOwner")
+  deletedCompanies    Company[]             @relation("CompanyDeletedBy")
   ownedContacts       Contact[]             @relation("ContactOwner")
+  deletedContacts     Contact[]             @relation("ContactDeletedBy")
   ownedLeads          Lead[]                @relation("LeadOwner")
+  convertedLeads      Lead[]                @relation("LeadConvertedBy")
+  deletedLeads        Lead[]                @relation("LeadDeletedBy")
   ownedDeals          Deal[]                @relation("DealOwner")
+  deletedDeals        Deal[]                @relation("DealDeletedBy")
   activities          Activity[]            @relation("ActivityActor")
+  authoredActivities  Activity[]            @relation("ActivityAuthor")
+  deletedActivities   Activity[]            @relation("ActivityDeletedBy")
+  dealStageHistories  DealStageHistory[]    @relation("DealStageHistoryActor")
+  leadOwnershipChanges LeadOwnershipHistory[] @relation("LeadOwnershipChangedBy")
+  previousLeadOwners  LeadOwnershipHistory[] @relation("LeadOwnershipPreviousOwner")
+  newLeadOwners       LeadOwnershipHistory[] @relation("LeadOwnershipNewOwner")
+  createdCsvImportJobs CsvImportJob[]       @relation("CsvImportJobCreator")
 
   @@index([organizationId, status, role])
 }

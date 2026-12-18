@@ -5,11 +5,11 @@ import {
   VersionConflictError,
   assertPermission,
   clampPageSize,
-  normalizePhone,
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
 import type { RequestMeta } from "../common/request-meta.js";
+import { getDefaultPhoneCountry, normalizeOrganizationPhone } from "../common/phone-normalization.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type {
   CompanyDeleteResult,
@@ -91,7 +91,8 @@ export class CompanyService {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
     return this.prisma.$transaction(async (tx) => {
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
-      const normalizedPhone = normalizePhone(input.phone);
+      const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
+      const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
       if (input.phone && !normalizedPhone) throw new ConflictError("Invalid phone number format");
       const company = await tx.company.create({
         data: {
@@ -189,9 +190,10 @@ export class CompanyService {
       if (input.website !== undefined) data.website = input.website;
       if (input.industry !== undefined) data.industry = input.industry;
       if (input.phone !== undefined) {
-        const normalizedPhone = normalizePhone(input.phone);
+        const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
+        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
         if (input.phone && !normalizedPhone) throw new ConflictError("Invalid phone number format");
-        data.phone = input.phone;
+        data.phone = input.phone?.trim() ?? null;
         data.normalizedPhone = normalizedPhone;
       }
       if (input.address !== undefined) data.address = input.address;

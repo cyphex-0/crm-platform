@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
-    "codegen": "graphql-codegen --config codegen.ts"
+    "codegen": "pnpm --filter @bizpilot/api graphql:schema && graphql-codegen --config codegen.ts"
   },
   "dependencies": {
     "@apollo/client": "^3.12.11",

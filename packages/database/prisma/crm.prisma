@@ -33,30 +33,99 @@ enum ActivityType {
   SYSTEM
 }
 
-model Company {
-  id             String    @id @default(uuid()) @db.Uuid
-  organizationId String    @db.Uuid
-  name           String    @db.VarChar(160)
-  website        String?   @db.VarChar(512)
-  industry       String?   @db.VarChar(100)
-  phone          String?   @db.VarChar(64)
-  normalizedPhone String?  @db.VarChar(64)
-  address        String?   @db.Text
-  notes          String?   @db.Text
-  ownerId        String?   @db.Uuid
-  version        Int       @default(1)
-  deletedAt      DateTime? @db.Timestamptz(6)
-  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
-  updatedAt      DateTime  @updatedAt @db.Timestamptz(6)
+enum CompanyLifecycleStatus {
+  PROSPECT
+  ACTIVE_CUSTOMER
+  CHURNED
+  INACTIVE
+}
 
-  organization  Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  owner         User?        @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  contacts      Contact[]
-  deals         Deal[]
-  activities    Activity[]
+enum LeadScoreTier {
+  HOT
+  WARM
+  COLD
+}
+
+enum LeadAssignmentMode {
+  MANUAL
+  ROUND_ROBIN
+  WORKLOAD_BALANCE
+  REASSIGN_ON_DEACTIVATE
+  IMPORT
+}
+
+enum CsvImportJobStatus {
+  UPLOADED
+  PARSING
+  READY
+  COMMITTING
+  COMPLETED
+  FAILED
+}
+
+enum CsvImportRowStatus {
+  PENDING
+  READY
+  INVALID
+  INSERTED
+  SKIPPED
+  MERGED
+  FAILED
+}
+
+enum CsvImportMatchType {
+  NONE
+  EMAIL
+  PHONE
+  EMAIL_AND_PHONE
+}
+
+enum CsvImportResolution {
+  INSERT
+  SKIP
+  MERGE
+}
+
+model Company {
+  id                    String                 @id @default(uuid()) @db.Uuid
+  organizationId        String                 @db.Uuid
+  name                  String                 @db.VarChar(160)
+  normalizedName        String?                @db.VarChar(160)
+  domain                String?                @db.VarChar(255)
+  website               String?                @db.VarChar(512)
+  industry              String?                @db.VarChar(100)
+  phone                 String?                @db.VarChar(64)
+  normalizedPhone       String?                @db.VarChar(64)
+  address               String?                @db.Text
+  addressJson           Json?                  @db.JsonB
+  taxId                 String?                @db.VarChar(100)
+  notes                 String?                @db.Text
+  lifecycleStatus       CompanyLifecycleStatus @default(PROSPECT)
+  contractStartDate     DateTime?              @db.Date
+  contractEndDate       DateTime?              @db.Date
+  expectedRenewalAmount Decimal?               @db.Decimal(14, 2)
+  renewalAlertTierSent  String?                @db.VarChar(16)
+  lastActivityAt        DateTime?              @db.Timestamptz(6)
+  customFieldsJson      Json?                  @db.JsonB
+  ownerId               String?                @db.Uuid
+  deletedById           String?                @db.Uuid
+  version               Int                    @default(1)
+  deletedAt             DateTime?              @db.Timestamptz(6)
+  createdAt             DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime               @updatedAt @db.Timestamptz(6)
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  owner          User?        @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  deletedBy      User?        @relation("CompanyDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  contacts       Contact[]
+  deals          Deal[]
+  activities     Activity[]
   convertedLeads Lead[]       @relation("LeadConvertedCompany")
 
   @@index([organizationId, deletedAt])
+  @@index([organizationId, deletedAt, normalizedName])
+  @@index([organizationId, deletedAt, domain])
+  @@index([organizationId, lifecycleStatus, contractEndDate])
   @@index([ownerId])
 }
 
@@ -65,13 +134,19 @@ model Contact {
   organizationId  String    @db.Uuid
   firstName       String    @db.VarChar(100)
   lastName        String    @db.VarChar(100)
+  fullName        String?   @db.VarChar(201)
   email           String?   @db.VarChar(320)
   normalizedEmail String?   @db.VarChar(320)
   phone           String?   @db.VarChar(64)
   normalizedPhone String?   @db.VarChar(64)
   jobTitle        String?   @db.VarChar(160)
+  isPrimary       Boolean   @default(false)
+  tags            String[]  @default([])
+  lastActivityAt  DateTime? @db.Timestamptz(6)
+  customFieldsJson Json?    @db.JsonB
   companyId       String?   @db.Uuid
   ownerId         String?   @db.Uuid
+  deletedById     String?   @db.Uuid
   version         Int       @default(1)
   deletedAt       DateTime? @db.Timestamptz(6)
   createdAt       DateTime  @default(now()) @db.Timestamptz(6)
@@ -80,11 +155,14 @@ model Contact {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   company        Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
   owner          User?        @relation("ContactOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  deletedBy      User?        @relation("ContactDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   deals          Deal[]
   activities     Activity[]
   convertedLeads Lead[]       @relation("LeadConvertedContact")
 
   @@index([organizationId, deletedAt])
+  @@index([organizationId, deletedAt, normalizedPhone])
+  @@index([organizationId, deletedAt, companyId])
   @@index([companyId])
   @@index([ownerId])
 }
@@ -94,21 +172,32 @@ model Lead {
   organizationId     String     @db.Uuid
   firstName          String     @db.VarChar(100)
   lastName           String     @db.VarChar(100)
+  fullName           String?    @db.VarChar(201)
+  jobTitle           String?    @db.VarChar(160)
   companyName        String?    @db.VarChar(160)
+  customSourceLabel  String?    @db.VarChar(160)
   email              String?    @db.VarChar(320)
   normalizedEmail    String?    @db.VarChar(320)
   phone              String?    @db.VarChar(64)
   normalizedPhone    String?    @db.VarChar(64)
+  tags               String[]   @default([])
   status             LeadStatus
   source             LeadSource
   score              Int        @default(0)
+  scoreTier          LeadScoreTier @default(COLD)
+  scoreBreakdownJson Json?      @db.JsonB
   estimatedValue     Decimal?   @db.Decimal(14, 2)
   notes              String?    @db.Text
+  notesSummary       String?    @db.Text
+  customFieldsJson   Json?      @db.JsonB
+  lastActivityAt     DateTime?  @db.Timestamptz(6)
   ownerId            String?    @db.Uuid
   convertedAt        DateTime?  @db.Timestamptz(6)
+  convertedById      String?    @db.Uuid
   convertedContactId String?    @db.Uuid
   convertedCompanyId String?    @db.Uuid
   convertedDealId    String?    @db.Uuid
+  deletedById        String?    @db.Uuid
   version            Int        @default(1)
   deletedAt          DateTime?  @db.Timestamptz(6)
   createdAt          DateTime   @default(now()) @db.Timestamptz(6)
@@ -116,12 +205,20 @@ model Lead {
 
   organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   owner           User?        @relation("LeadOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  convertedBy     User?        @relation("LeadConvertedBy", fields: [convertedById], references: [id], onDelete: SetNull)
+  deletedBy       User?        @relation("LeadDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   convertedContact Contact?    @relation("LeadConvertedContact", fields: [convertedContactId], references: [id], onDelete: SetNull)
   convertedCompany Company?    @relation("LeadConvertedCompany", fields: [convertedCompanyId], references: [id], onDelete: SetNull)
   convertedDeal   Deal?        @relation("LeadConvertedDeal", fields: [convertedDealId], references: [id], onDelete: SetNull)
   activities      Activity[]
+  ownershipHistory LeadOwnershipHistory[]
+  sourceDeals      Deal[]        @relation("DealSourceLead")
 
   @@index([organizationId, deletedAt])
+  @@index([organizationId, deletedAt, status])
+  @@index([organizationId, deletedAt, normalizedEmail])
+  @@index([organizationId, deletedAt, normalizedPhone])
+  @@index([organizationId, deletedAt, ownerId])
   @@index([ownerId])
   @@index([convertedContactId])
   @@index([convertedCompanyId])
@@ -133,13 +230,30 @@ model Deal {
   organizationId     String     @db.Uuid
   title              String     @db.VarChar(160)
   value              Decimal    @db.Decimal(14, 2)
+  amount            Decimal?   @db.Decimal(14, 2)
+  exchangeRateToBase Decimal?  @db.Decimal(14, 6)
+  baseAmount        Decimal?   @db.Decimal(14, 2)
   currency           String     @default("USD") @db.VarChar(3)
   status             DealStatus @default(OPEN)
   expectedCloseDate  DateTime?  @db.Timestamptz(6)
   stageId            String     @db.Uuid
+  position          Decimal?   @db.Decimal(20, 8)
+  closedAt          DateTime?  @db.Timestamptz(6)
+  winLossReasonId   String?    @db.Uuid
+  winLossNote       String?    @db.Text
   companyId          String?    @db.Uuid
   contactId          String?    @db.Uuid
   ownerId            String?    @db.Uuid
+  sourceLeadId      String?    @db.Uuid
+  sourceDealId      String?    @db.Uuid
+  lastActivityAt    DateTime?  @db.Timestamptz(6)
+  stageEnteredAt    DateTime?  @db.Timestamptz(6)
+  isAtRisk          Boolean    @default(false)
+  atRiskReason      String?    @db.Text
+  atRiskSince       DateTime?  @db.Timestamptz(6)
+  riskAlertSentAt   DateTime?  @db.Timestamptz(6)
+  customFieldsJson  Json?      @db.JsonB
+  deletedById       String?    @db.Uuid
   version            Int        @default(1)
   deletedAt          DateTime?  @db.Timestamptz(6)
   createdAt          DateTime   @default(now()) @db.Timestamptz(6)
@@ -147,17 +261,110 @@ model Deal {
 
   organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   stage        PipelineStage @relation(fields: [stageId], references: [id], onDelete: Restrict)
+  winLossReason WinLossReason? @relation(fields: [winLossReasonId], references: [id], onDelete: SetNull)
   company      Company?      @relation(fields: [companyId], references: [id], onDelete: SetNull)
   contact      Contact?      @relation(fields: [contactId], references: [id], onDelete: SetNull)
   owner        User?         @relation("DealOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  sourceLead   Lead?         @relation("DealSourceLead", fields: [sourceLeadId], references: [id], onDelete: SetNull)
+  sourceDeal   Deal?         @relation("DealSourceDeal", fields: [sourceDealId], references: [id], onDelete: SetNull)
+  derivedDeals Deal[]        @relation("DealSourceDeal")
+  deletedBy    User?         @relation("DealDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   activities   Activity[]
+  stageHistory DealStageHistory[]
   convertedLeads Lead[]      @relation("LeadConvertedDeal")
 
   @@index([organizationId, deletedAt])
+  @@index([organizationId, deletedAt, stageId, position])
+  @@index([organizationId, deletedAt, ownerId])
+  @@index([organizationId, deletedAt, isAtRisk])
+  @@index([organizationId, closedAt])
   @@index([stageId])
   @@index([companyId])
   @@index([contactId])
   @@index([ownerId])
+}
+
+model DealStageHistory {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  dealId         String    @db.Uuid
+  fromStageId    String?   @db.Uuid
+  toStageId      String    @db.Uuid
+  movedById      String?   @db.Uuid
+  movedAt        DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deal         Deal          @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  fromStage    PipelineStage? @relation("DealStageHistoryFrom", fields: [fromStageId], references: [id], onDelete: SetNull)
+  toStage      PipelineStage  @relation("DealStageHistoryTo", fields: [toStageId], references: [id], onDelete: Restrict)
+  movedBy      User?          @relation("DealStageHistoryActor", fields: [movedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, dealId, movedAt])
+}
+
+model LeadOwnershipHistory {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @db.Uuid
+  leadId           String             @db.Uuid
+  previousOwnerId  String?            @db.Uuid
+  newOwnerId       String?            @db.Uuid
+  changedById      String?            @db.Uuid
+  assignmentMode   LeadAssignmentMode
+  createdAt        DateTime           @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lead         Lead         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  previousOwner User?       @relation("LeadOwnershipPreviousOwner", fields: [previousOwnerId], references: [id], onDelete: SetNull)
+  newOwner      User?       @relation("LeadOwnershipNewOwner", fields: [newOwnerId], references: [id], onDelete: SetNull)
+  changedBy     User?       @relation("LeadOwnershipChangedBy", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, leadId, createdAt])
+}
+
+model CsvImportJob {
+  id               String             @id @default(uuid()) @db.Uuid
+  organizationId   String             @db.Uuid
+  createdById      String?            @db.Uuid
+  storageKey       String             @db.VarChar(512)
+  originalFilename String             @db.VarChar(255)
+  status           CsvImportJobStatus @default(UPLOADED)
+  totalRows        Int                @default(0)
+  processedRows    Int                @default(0)
+  createdRows      Int                @default(0)
+  skippedRows      Int                @default(0)
+  mergedRows       Int                @default(0)
+  failedRows       Int                @default(0)
+  errorMessage     String?            @db.Text
+  errorReportStorageKey String?       @db.VarChar(512)
+  startedAt        DateTime?          @db.Timestamptz(6)
+  completedAt      DateTime?          @db.Timestamptz(6)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(6)
+
+  organization Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?            @relation("CsvImportJobCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  rows         CsvImportRow[]
+}
+
+model CsvImportRow {
+  id                String                @id @default(uuid()) @db.Uuid
+  jobId             String                @db.Uuid
+  rowNumber         Int
+  status            CsvImportRowStatus    @default(PENDING)
+  matchType         CsvImportMatchType    @default(NONE)
+  resolution        CsvImportResolution?
+  sourceRowJson     Json?                 @db.JsonB
+  normalizedDataJson Json?                @db.JsonB
+  matchedLeadId     String?               @db.Uuid
+  matchedContactId  String?               @db.Uuid
+  errorMessage      String?               @db.Text
+  createdAt         DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime              @updatedAt @db.Timestamptz(6)
+
+  job CsvImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, rowNumber])
+  @@index([jobId, status])
 }
 
 model Activity {
@@ -165,27 +372,38 @@ model Activity {
   organizationId String       @db.Uuid
   type           ActivityType
   subject        String       @db.VarChar(200)
+  outcome        String?      @db.VarChar(100)
   body           String?      @db.Text
+  metadataJson   Json?        @db.JsonB
   occurredAt     DateTime     @default(now()) @db.Timestamptz(6)
+  editedAt       DateTime?    @db.Timestamptz(6)
   dueAt          DateTime?    @db.Timestamptz(6)
   completedAt    DateTime?    @db.Timestamptz(6)
   actorId        String       @db.Uuid
+  authorId       String?      @db.Uuid
   leadId         String?      @db.Uuid
   contactId      String?      @db.Uuid
   companyId      String?      @db.Uuid
   dealId         String?      @db.Uuid
+  deletedById    String?      @db.Uuid
   deletedAt      DateTime?    @db.Timestamptz(6)
   createdAt      DateTime     @default(now()) @db.Timestamptz(6)
   updatedAt      DateTime     @updatedAt @db.Timestamptz(6)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   actor        User         @relation("ActivityActor", fields: [actorId], references: [id], onDelete: Restrict)
+  author       User?        @relation("ActivityAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  deletedBy    User?        @relation("ActivityDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   lead         Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
   contact      Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
   company      Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
   deal         Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, deletedAt])
+  @@index([organizationId, dealId, occurredAt])
+  @@index([organizationId, contactId, occurredAt])
+  @@index([organizationId, companyId, occurredAt])
+  @@index([organizationId, leadId, occurredAt])
   @@index([actorId])
   @@index([leadId])
   @@index([contactId])

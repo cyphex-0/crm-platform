@@ -1,26 +1,11 @@
-import { emailSchema, normalizePhone, nonEmptyStringSchema, uuidSchema } from "@bizpilot/shared";
+import { emailSchema, nonEmptyStringSchema, uuidSchema } from "@bizpilot/shared";
 import { z } from "zod";
 
 const contactFields = z.object({
   firstName: nonEmptyStringSchema.max(100),
   lastName: nonEmptyStringSchema.max(100),
   email: emailSchema.nullish(),
-  phone: z
-    .string()
-    .trim()
-    .nullish()
-    .transform((value, ctx) => {
-      if (!value) return null;
-      const normalized = normalizePhone(value);
-      if (!normalized) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: "Phone must be a valid E.164 number",
-        });
-        return z.NEVER;
-      }
-      return normalized;
-    }),
+  phone: z.string().trim().transform((value) => (value ? value : null)).nullish(),
   jobTitle: z.string().trim().max(160).nullish(),
   companyId: uuidSchema.nullish(),
   ownerId: uuidSchema.nullish(),

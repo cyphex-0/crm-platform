@@ -34,6 +34,51 @@ export const phase2TypeDefs = /* GraphQL */ `
     EMAIL_AND_PHONE
   }
 
+  enum CsvImportJobStatus {
+    UPLOADED
+    PARSING
+    READY
+    COMMITTING
+    COMPLETED
+    FAILED
+  }
+
+  enum CsvImportRowStatus {
+    PENDING
+    READY
+    INVALID
+    INSERTED
+    SKIPPED
+    MERGED
+    FAILED
+  }
+
+  enum CsvImportMatchType {
+    NONE
+    EMAIL
+    PHONE
+    EMAIL_AND_PHONE
+  }
+
+  enum CsvImportResolution {
+    INSERT
+    SKIP
+    MERGE
+  }
+
+  enum BulkTagMode {
+    ADD
+    REMOVE
+  }
+
+  enum LeadAssignmentMode {
+    MANUAL
+    ROUND_ROBIN
+    WORKLOAD_BALANCE
+    REASSIGN_ON_DEACTIVATE
+    IMPORT
+  }
+
   enum DealStatus {
     OPEN
     WON
@@ -67,8 +112,10 @@ export const phase2TypeDefs = /* GraphQL */ `
     score: Int!
     estimatedValue: Decimal
     notes: String
+    tags: [String!]!
     ownerId: UUID
     owner: User
+    ownershipHistory: [LeadOwnershipHistory!]!
     convertedAt: DateTime
     convertedContactId: UUID
     convertedContact: Contact
@@ -80,6 +127,19 @@ export const phase2TypeDefs = /* GraphQL */ `
     deletedAt: DateTime
     createdAt: DateTime!
     updatedAt: DateTime!
+  }
+
+  type LeadOwnershipHistory {
+    id: UUID!
+    leadId: UUID!
+    previousOwnerId: UUID
+    previousOwner: User
+    newOwnerId: UUID
+    newOwner: User
+    changedById: UUID
+    changedBy: User
+    assignmentMode: LeadAssignmentMode!
+    changedAt: DateTime!
   }
 
   type Company {
@@ -172,6 +232,60 @@ export const phase2TypeDefs = /* GraphQL */ `
     matchType: LeadDuplicateMatchType!
     matchedNormalizedEmail: String
     matchedNormalizedPhone: String
+  }
+
+  type CrossEntityLeadDuplicateMatch {
+    entityType: String!
+    entityId: UUID!
+    matchType: LeadDuplicateMatchType!
+    matchedNormalizedEmail: String
+    matchedNormalizedPhone: String
+    createdAt: DateTime!
+  }
+
+  type CsvImportRow {
+    id: UUID!
+    rowNumber: Int!
+    status: CsvImportRowStatus!
+    matchType: CsvImportMatchType!
+    resolution: CsvImportResolution
+    matchedLeadId: UUID
+    matchedContactId: UUID
+    errorMessage: String
+  }
+
+  type CsvImportJob {
+    id: UUID!
+    organizationId: UUID!
+    createdById: UUID
+    originalFilename: String!
+    status: CsvImportJobStatus!
+    totalRows: Int!
+    processedRows: Int!
+    createdRows: Int!
+    skippedRows: Int!
+    mergedRows: Int!
+    failedRows: Int!
+    errorMessage: String
+    errorReportStorageKey: String
+    rows: [CsvImportRow!]!
+    totalRowCount: Int!
+    page: Int!
+    pageSize: Int!
+    totalPages: Int!
+  }
+
+  type BulkLeadItemResult {
+    leadId: UUID!
+    success: Boolean!
+    error: String
+  }
+
+  type BulkLeadOperationResult {
+    total: Int!
+    succeeded: Int!
+    failed: Int!
+    items: [BulkLeadItemResult!]!
   }
 
   type LeadCreateResult {
@@ -287,7 +401,7 @@ export const phase2TypeDefs = /* GraphQL */ `
   }
 
   input ConvertLeadToDealInput {
-    stageId: UUID!
+    stageId: UUID
     version: Int
     title: String
     value: Decimal
@@ -397,6 +511,21 @@ export const phase2TypeDefs = /* GraphQL */ `
     actorId: UUID
   }
 
+  input BulkAssignLeadsInput {
+    leadIds: [UUID!]!
+    ownerId: UUID!
+  }
+
+  input BulkTagLeadsInput {
+    leadIds: [UUID!]!
+    tags: [String!]!
+    mode: BulkTagMode = ADD
+  }
+
+  input BulkSoftDeleteLeadsInput {
+    leadIds: [UUID!]!
+  }
+
   input CreateActivityInput {
     type: ActivityType!
     subject: String!
@@ -426,6 +555,13 @@ export const phase2TypeDefs = /* GraphQL */ `
   extend type Query {
     lead(id: UUID!): Lead
     leads(filter: LeadFilterInput, pagination: OffsetPaginationInput): LeadPage!
+    findLeadDuplicates(email: String, phone: String): [CrossEntityLeadDuplicateMatch!]!
+    csvImportJob(
+      jobId: UUID!
+      statusFilter: CsvImportRowStatus
+      page: Int
+      pageSize: Int
+    ): CsvImportJob!
     company(id: UUID!): Company
     companies(filter: CompanyFilterInput, pagination: OffsetPaginationInput): CompanyPage!
     contact(id: UUID!): Contact
@@ -442,6 +578,9 @@ export const phase2TypeDefs = /* GraphQL */ `
     deleteLead(id: UUID!, version: Int!): SoftDeleteResult!
     checkLeadDuplicate(email: String, phone: String): LeadDuplicateMatch
     convertLeadToDeal(id: UUID!, input: ConvertLeadToDealInput!): LeadConversionResult!
+    bulkAssignLeads(input: BulkAssignLeadsInput!): BulkLeadOperationResult!
+    bulkTagLeads(input: BulkTagLeadsInput!): BulkLeadOperationResult!
+    bulkSoftDeleteLeads(input: BulkSoftDeleteLeadsInput!): BulkLeadOperationResult!
 
     createCompany(input: CreateCompanyInput!): Company!
     updateCompany(id: UUID!, input: UpdateCompanyInput!): Company!
