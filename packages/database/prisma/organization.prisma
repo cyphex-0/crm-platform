@@ -1,0 +1,174 @@
+enum OrganizationStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum RepVisibilityScope {
+  OWN_ASSIGNED
+  TEAM_ALL
+}
+
+enum WinLossType {
+  WON
+  LOST
+}
+
+enum LeadScoringRuleType {
+  FIELD_PRESENT
+  SOURCE_EQUALS
+  ACTIVITY_COUNT_GTE
+  EMAIL_ENGAGED
+  INACTIVITY_PENALTY
+}
+
+enum SequenceType {
+  QUOTATION
+}
+
+model Organization {
+  id             String             @id @default(uuid()) @db.Uuid
+  name           String             @db.VarChar(160)
+  slug           String             @unique @db.VarChar(100)
+  logoStorageKey String?            @db.VarChar(512)
+  status         OrganizationStatus @default(ACTIVE)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @db.Timestamptz(6)
+
+  settings         OrganizationSettings?
+  currencyRates    OrganizationCurrencyRate[]
+  pipelineStages   PipelineStage[]
+  winLossReasons   WinLossReason[]
+  leadScoringRules LeadScoringRule[]
+  users            User[]
+  refreshSessions  RefreshSession[]
+  invitations      Invitation[]
+  auditLogs        AuditLog[]
+  sequences        OrganizationSequence[]
+  companies        Company[]
+  contacts         Contact[]
+  leads            Lead[]
+  deals            Deal[]
+  activities       Activity[]
+}
+
+model OrganizationSequence {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  sequenceType   SequenceType
+  periodYear     Int
+  currentValue   Int          @default(0)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, sequenceType, periodYear])
+}
+
+model OrganizationSettings {
+  id                       String             @id @default(uuid()) @db.Uuid
+  organizationId           String             @unique @db.Uuid
+  defaultCurrency          String             @db.VarChar(3)
+  defaultTaxRate           Decimal            @db.Decimal(5, 2)
+  timezone                 String             @db.VarChar(64)
+  defaultPhoneCountry      String             @db.VarChar(2)
+  fiscalYearStartMonth     Int                @db.SmallInt
+  staleDealInactivityDays  Int
+  staleDealStageDays       Int
+  taskReminderLeadMinutes  Int
+  renewalAlertLeadDaysJson Json               @db.JsonB
+  repVisibilityScope       RepVisibilityScope @default(OWN_ASSIGNED)
+  leadScoreHotThreshold    Int
+  leadScoreWarmThreshold   Int
+  activityOutcomeTagsJson  Json               @db.JsonB
+  rolePoliciesJson         Json               @db.JsonB
+  updatedAt                DateTime           @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model OrganizationCurrencyRate {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @db.Uuid
+  currencyCode   String   @db.VarChar(3)
+  rateToBase     Decimal  @db.Decimal(14, 6)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, currencyCode])
+}
+
+model PipelineStage {
+  id                 String   @id @default(uuid()) @db.Uuid
+  organizationId     String   @db.Uuid
+  name               String   @db.VarChar(100)
+  slug               String   @db.VarChar(100)
+  order              Int
+  winProbability     Decimal  @db.Decimal(5, 2)
+  color              String   @db.VarChar(16)
+  isInitialQualified Boolean  @default(false)
+  isClosed           Boolean  @default(false)
+  isWon              Boolean  @default(false)
+  staleDaysOverride  Int?
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deals        Deal[]
+
+  @@unique([organizationId, slug])
+  @@index([organizationId, isActive, order])
+}
+
+model WinLossReason {
+  id             String      @id @default(uuid()) @db.Uuid
+  organizationId String      @db.Uuid
+  type           WinLossType
+  label          String      @db.VarChar(160)
+  isActive       Boolean     @default(true)
+  sortOrder      Int         @default(0)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, type, label])
+}
+
+model LeadScoringRule {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  name           String              @db.VarChar(160)
+  ruleType       LeadScoringRuleType
+  conditionJson  Json                @db.JsonB
+  points         Int
+  isActive       Boolean             @default(true)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, isActive])
+}
+
+model AuditLog {
+  id                String    @id @default(uuid()) @db.Uuid
+  organizationId    String    @db.Uuid
+  actorId           String?   @db.Uuid
+  actorRole         UserRole?
+  action            String    @db.VarChar(100)
+  entityType        String    @db.VarChar(64)
+  entityId          String    @db.VarChar(128)
+  beforeJson        Json?     @db.JsonB
+  afterJson         Json?     @db.JsonB
+  changedFieldsJson Json?     @db.JsonB
+  ipAddress         String?   @db.VarChar(64)
+  userAgent         String?   @db.VarChar(512)
+  requestId         String?   @db.VarChar(128)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor        User?        @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, entityType, entityId, createdAt(sort: Desc)])
+}
