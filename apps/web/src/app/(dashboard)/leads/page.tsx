@@ -1,9 +1,10 @@
 "use client";
 
+import { gql, useApolloClient, useMutation, useQuery } from "@apollo/client";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useApolloClient } from "@apollo/client";
 import { ArrowDownToLine, ArrowUpFromLine, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -20,6 +21,7 @@ import {
   Input,
   ModalDialog,
   SelectField,
+  SlideOverDrawer,
   SkeletonTable,
   Textarea,
 } from "../../../components/ui";
@@ -28,22 +30,20 @@ import {
   LeadSource,
   LeadStatus,
   useCheckLeadDuplicateMutation,
-  useConvertLeadToDealMutation,
   useCreateLeadMutation,
   useDeleteLeadMutation,
-  useLeadByIdQuery,
   useLeadsQuery,
-  usePipelineStagesQuery,
+  useOrganizationUsersQuery,
   useUpdateLeadMutation,
 } from "../../../graphql/generated";
 import type { LeadsQuery } from "../../../graphql/generated";
 import { getAccessToken } from "../../../lib/auth-session";
-import { Permission, hasPermission } from "../../../lib/permissions";
 import { publicEnv } from "../../../lib/env";
+import { Permission, hasPermission } from "../../../lib/permissions";
 import { useAuth } from "../../../providers/auth-provider";
 import { useToast } from "../../../providers/toast-provider";
 
-const leadFormSchema = z.object({
+const leadSchema = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(100),
   lastName: z.string().trim().min(1, "Last name is required").max(100),
   companyName: z.string().trim().max(160),
@@ -51,26 +51,20 @@ const leadFormSchema = z.object({
   phone: z
     .string()
     .trim()
-    .refine(
-      (value) => value === "" || /^\+[1-9]\d{7,14}$/.test(value),
-      "Use an E.164 phone number",
-    ),
+    .refine((value) => value === "" || /^\+[1-9]\d{7,14}$/.test(value), "Use an E.164 phone number"),
   status: z.nativeEnum(LeadStatus),
   source: z.nativeEnum(LeadSource),
   score: z.number().int().min(0).max(100),
   estimatedValue: z
     .string()
-    .refine(
-      (value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value),
-      "Enter a non-negative amount",
-    ),
+    .refine((value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value), "Enter a non-negative amount"),
   notes: z.string().max(50_000),
 });
 
-type LeadFormValues = z.infer<typeof leadFormSchema>;
+type LeadFormValues = z.infer<typeof leadSchema>;
 type LeadRow = LeadsQuery["leads"]["items"][number];
 
-const emptyLeadValues: LeadFormValues = {
+const emptyValues: LeadFormValues = {
   firstName: "",
   lastName: "",
   companyName: "",
@@ -83,52 +77,100 @@ const emptyLeadValues: LeadFormValues = {
   notes: "",
 };
 
-function parseCsvPreview(source: string, maxRows: number): string[][] {
-  const records: string[][] = [];
-  let record: string[] = [];
-  let cell = "";
-  let quoted = false;
-
-  for (let index = 0; index < source.length && records.length < maxRows; index += 1) {
-    const character = source[index]!;
-    if (quoted) {
-      if (character === '"' && source[index + 1] === '"') {
-        cell += '"';
-        index += 1;
-      } else if (character === '"') {
-        quoted = false;
-      } else {
-        cell += character;
-      }
-    } else if (character === '"' && cell.length === 0) {
-      quoted = true;
-    } else if (character === ",") {
-      record.push(cell);
-      cell = "";
-    } else if (character === "\n" || character === "\r") {
-      if (character === "\r" && source[index + 1] === "\n") index += 1;
-      record.push(cell);
-      cell = "";
-      if (record.some((value) => value.length > 0)) records.push(record);
-      record = [];
-    } else {
-      cell += character;
+const BULK_ASSIGN = gql`
+  mutation BulkAssignLeads($input: BulkAssignLeadsInput!) {
+    bulkAssignLeads(input: $input) { total succeeded failed items { leadId success error } }
+  }
+`;
+const BULK_TAG = gql`
+  mutation BulkTagLeads($input: BulkTagLeadsInput!) {
+    bulkTagLeads(input: $input) { total succeeded failed items { leadId success error } }
+  }
+`;
+const BULK_DELETE = gql`
+  mutation BulkSoftDeleteLeads($input: BulkSoftDeleteLeadsInput!) {
+    bulkSoftDeleteLeads(input: $input) { total succeeded failed items { leadId success error } }
+  }
+`;
+const CSV_JOB = gql`
+  query CsvImportJob($jobId: UUID!, $statusFilter: CsvImportRowStatus, $page: Int, $pageSize: Int) {
+    csvImportJob(jobId: $jobId, statusFilter: $statusFilter, page: $page, pageSize: $pageSize) {
+      id status totalRows processedRows createdRows skippedRows mergedRows failedRows errorMessage
+      rows { id rowNumber status matchType resolution matchedLeadId matchedContactId errorMessage }
+      totalRowCount page pageSize totalPages
     }
   }
-
-  if (!quoted && records.length < maxRows && (record.length > 0 || cell.length > 0)) {
-    record.push(cell);
-    records.push(record);
+`;
+const FIND_DUPLICATES = gql`
+  query FindLeadDuplicates($email: String, $phone: String) {
+    findLeadDuplicates(email: $email, phone: $phone) {
+      entityType entityId matchType matchedNormalizedEmail matchedNormalizedPhone
+    }
   }
-  return records;
+`;
+
+type BulkResult = {
+  total: number;
+  succeeded: number;
+  failed: number;
+  items: Array<{ leadId: string; success: boolean; error?: string | null }>;
+};
+
+type InspectResult = { storageKey: string; headers: string[]; sampleRows: Record<string, string>[] };
+type ParseResult = { jobId: string; totalRows: number; readyRows: number; failedRows: number };
+type CommitResult = {
+  status: string;
+  totalRows: number;
+  createdRows: number;
+  skippedRows: number;
+  mergedRows: number;
+  failedRows: number;
+};
+
+function leadName(lead: Pick<LeadRow, "firstName" | "lastName">) {
+  return `${lead.firstName} ${lead.lastName}`;
 }
 
-function leadDisplayName(lead: Pick<LeadRow, "firstName" | "lastName">): string {
-  return `${lead.firstName} ${lead.lastName}`;
+function downloadResponse(response: Response, filename: string) {
+  void response.blob().then((blob) => {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+}
+
+async function csvFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  headers.set("X-BizPilot-Client", "web");
+  const token = getAccessToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  const response = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}${path}`, {
+    ...init,
+    headers,
+    credentials: "include",
+  });
+  if (!response.ok) {
+    let message = `Request failed with status ${response.status}`;
+    try {
+      const body = (await response.json()) as { error?: { message?: string } };
+      message = body.error?.message ?? message;
+    } catch {
+      setDuplicateWarning("");
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as T;
 }
 
 export default function LeadsPage() {
   const client = useApolloClient();
+  const router = useRouter();
+  const params = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
   const role = user?.role;
@@ -137,77 +179,105 @@ export default function LeadsPage() {
   const canDelete = role ? hasPermission(role, Permission.LEADS_DELETE) : false;
   const canImport = role ? hasPermission(role, Permission.LEADS_IMPORT) && canWrite : false;
   const canExport = role ? hasPermission(role, Permission.LEADS_EXPORT) : false;
-  const canConvert = role
-    ? hasPermission(role, Permission.LEADS_CONVERT) && hasPermission(role, Permission.DEALS_WRITE)
-    : false;
+  const canReassign = role ? hasPermission(role, Permission.LEADS_REASSIGN) : false;
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<LeadStatus | "">("");
-  const [sourceFilter, setSourceFilter] = useState<LeadSource | "">("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  const [statusFilter, setStatusFilter] = useState<LeadStatus | "">(
+    (params.get("status") as LeadStatus | null) ?? "",
+  );
+  const [sourceFilter, setSourceFilter] = useState<LeadSource | "">(
+    (params.get("source") as LeadSource | null) ?? "",
+  );
+  const [ownerFilter, setOwnerFilter] = useState(params.get("ownerId") ?? "");
+  const [createdAfter, setCreatedAfter] = useState(params.get("createdAfter") ?? "");
+  const [createdBefore, setCreatedBefore] = useState(params.get("createdBefore") ?? "");
+  const [minScore, setMinScore] = useState(params.get("minScore") ?? "");
+  const [maxScore, setMaxScore] = useState(params.get("maxScore") ?? "");
+  const [page, setPage] = useState(Number(params.get("page") ?? "1") || 1);
+  const [selected, setSelected] = useState<string[]>([]);
   const [formOpen, setFormOpen] = useState(false);
-  const [editingLead, setEditingLead] = useState<LeadRow | null>(null);
+  const [editing, setEditing] = useState<LeadRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LeadRow | null>(null);
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [convertTarget, setConvertTarget] = useState<LeadRow | null>(null);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assignOwnerId, setAssignOwnerId] = useState("");
+  const [tagOpen, setTagOpen] = useState(false);
+  const [tagText, setTagText] = useState("");
+  const [deleteSelectedOpen, setDeleteSelectedOpen] = useState(false);
+  const [duplicateWarning, setDuplicateWarning] = useState("");
   const [importOpen, setImportOpen] = useState(false);
+  const [importStep, setImportStep] = useState(1);
   const [importFile, setImportFile] = useState<File | null>(null);
-  const [previewRows, setPreviewRows] = useState<string[][]>([]);
-  const [dedupPolicy, setDedupPolicy] = useState<LeadDedupPolicy>(LeadDedupPolicy.Skip);
+  const [inspect, setInspect] = useState<InspectResult | null>(null);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [parseResult, setParseResult] = useState<ParseResult | null>(null);
+  const [jobStatusFilter, setJobStatusFilter] = useState("");
+  const [jobPage, setJobPage] = useState(1);
+  const [commitSummary, setCommitSummary] = useState<CommitResult | null>(null);
+  const [rowResolutions, setRowResolutions] = useState<Record<number, "INSERT" | "SKIP" | "MERGE">>({});
   const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{
-    created: number;
-    skipped: number;
-    merged: number;
-    failed: number;
-  } | null>(null);
-  const [conversionTitle, setConversionTitle] = useState("");
-  const [conversionValue, setConversionValue] = useState("");
-  const [conversionStageId, setConversionStageId] = useState("");
-  const conversionInFlight = useRef(false);
+
+  const syncUrl = () => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set("search", search.trim());
+    if (statusFilter) next.set("status", statusFilter);
+    if (sourceFilter) next.set("source", sourceFilter);
+    if (ownerFilter) next.set("ownerId", ownerFilter);
+    if (createdAfter) next.set("createdAfter", createdAfter);
+    if (createdBefore) next.set("createdBefore", createdBefore);
+    if (minScore) next.set("minScore", minScore);
+    if (maxScore) next.set("maxScore", maxScore);
+    if (page > 1) next.set("page", String(page));
+    router.replace(next.size ? `/leads?${next.toString()}` : "/leads");
+  };
+
+  useEffect(() => {
+    syncUrl();
+  }, [search, statusFilter, sourceFilter, ownerFilter, createdAfter, createdBefore, minScore, maxScore, page]);
+
+  const filter = {
+    search: search.trim() || undefined,
+    status: statusFilter || undefined,
+    source: sourceFilter || undefined,
+    ownerId: ownerFilter || undefined,
+    createdAfter: createdAfter ? new Date(createdAfter).toISOString() : undefined,
+    createdBefore: createdBefore ? new Date(createdBefore).toISOString() : undefined,
+    minScore: minScore === "" ? undefined : Number(minScore),
+    maxScore: maxScore === "" ? undefined : Number(maxScore),
+  };
 
   const { data, loading, error, refetch } = useLeadsQuery({
-    variables: {
-      filter: {
-        search: search.trim() || undefined,
-        status: statusFilter || undefined,
-        source: sourceFilter || undefined,
-      },
-      pagination: { page, pageSize: 20 },
-    },
+    variables: { filter, pagination: { page, pageSize: 20 } },
     skip: !canRead,
   });
-  const { data: detailData, loading: detailLoading } = useLeadByIdQuery({
-    variables: { id: detailId ?? "" },
-    skip: !detailId,
+  const { data: usersData } = useOrganizationUsersQuery({
+    variables: { pagination: { page: 1, pageSize: 100 } },
   });
-  const { data: stagesData } = usePipelineStagesQuery({
-    variables: { includeInactive: false },
-    skip: !canConvert,
-  });
-
   const [createLead, { loading: creating }] = useCreateLeadMutation();
   const [updateLead, { loading: updating }] = useUpdateLeadMutation();
   const [deleteLead, { loading: deleting }] = useDeleteLeadMutation();
-  const [checkDuplicate, { loading: checkingDuplicate }] = useCheckLeadDuplicateMutation();
-  const [convertLead, { loading: converting }] = useConvertLeadToDealMutation();
+  const [checkDuplicate] = useCheckLeadDuplicateMutation();
+  const [bulkAssign] = useMutation(BULK_ASSIGN);
+  const [bulkTag] = useMutation(BULK_TAG);
+  const [bulkDelete] = useMutation(BULK_DELETE);
 
   const form = useForm<LeadFormValues>({
-    resolver: zodResolver(leadFormSchema),
-    defaultValues: emptyLeadValues,
+    resolver: zodResolver(leadSchema),
+    defaultValues: emptyValues,
   });
 
   const rows = data?.leads.items ?? [];
   const pageInfo = data?.leads;
+  const users = usersData?.organizationUsers.items ?? [];
 
   const openCreate = () => {
-    setEditingLead(null);
-    form.reset(emptyLeadValues);
+    setEditing(null);
+    setDuplicateWarning("");
+    form.reset(emptyValues);
     setFormOpen(true);
   };
-
   const openEdit = (lead: LeadRow) => {
-    setEditingLead(lead);
+    setEditing(lead);
+    setDuplicateWarning("");
     form.reset({
       firstName: lead.firstName,
       lastName: lead.lastName,
@@ -223,8 +293,33 @@ export default function LeadsPage() {
     setFormOpen(true);
   };
 
+  const findCrossEntityDuplicates = async (email: string, phone: string) => {
+    if (!email && !phone) {
+      setDuplicateWarning("");
+      return;
+    }
+    try {
+      const result = await client.query({
+        query: FIND_DUPLICATES,
+        variables: { email: email || undefined, phone: phone || undefined },
+        fetchPolicy: "no-cache",
+      });
+      const matches = (result.data?.findLeadDuplicates ?? []) as Array<{
+        entityType: string;
+        entityId: string;
+      }>;
+      setDuplicateWarning(
+        matches.length
+          ? `Possible duplicate: ${matches.map((match) => `${match.entityType.toLowerCase()} ${match.entityId.slice(0, 8)}…`).join(", ")}`
+          : "",
+      );
+    } catch {
+      setDuplicateWarning("");
+    }
+  };
+
   const submitLead = async (values: LeadFormValues) => {
-    const optionalValue = {
+    const optional = {
       companyName: values.companyName || null,
       email: values.email || null,
       phone: values.phone || null,
@@ -232,37 +327,26 @@ export default function LeadsPage() {
       notes: values.notes || null,
     };
     try {
-      if (editingLead) {
+      if (editing) {
         await updateLead({
-          variables: {
-            id: editingLead.id,
-            input: { ...values, ...optionalValue, version: editingLead.version },
-          },
+          variables: { id: editing.id, input: { ...values, ...optional, version: editing.version } },
           refetchQueries: ["Leads", "LeadById"],
         });
         showToast({ title: "Lead updated", variant: "success" });
       } else {
-        const result = await createLead({
-          variables: {
-            input: {
-              ...values,
-              ...optionalValue,
-              dedupPolicy: LeadDedupPolicy.Skip,
-            },
-          },
+        await createLead({
+          variables: { input: { ...values, ...optional, dedupPolicy: LeadDedupPolicy.Skip } },
           refetchQueries: ["Leads"],
         });
-        const action = result.data?.createLead.dedupAction;
-        showToast({
-          title: action === "CREATED" ? "Lead created" : `Lead ${action?.toLowerCase() ?? "saved"}`,
-          variant: action === "CREATED" ? "success" : "info",
-        });
+        showToast({ title: "Lead created", variant: "success" });
       }
       setFormOpen(false);
     } catch (submitError) {
+      const message = submitError instanceof Error ? submitError.message : "Unable to save lead";
+      const conflict = /409|conflict/i.test(message);
       showToast({
-        title: "Unable to save lead",
-        description: submitError instanceof Error ? submitError.message : undefined,
+        title: conflict ? "Duplicate or conflicting lead" : "Unable to save lead",
+        description: conflict ? "Review the duplicate warning and adjust the lead details." : message,
         variant: "error",
       });
     }
@@ -271,212 +355,206 @@ export default function LeadsPage() {
   const handleDuplicateCheck = async () => {
     const email = form.getValues("email").trim();
     const phone = form.getValues("phone").trim();
-    if (!email && !phone) {
-      showToast({ title: "Enter an email or phone first", variant: "info" });
-      return;
-    }
-    try {
-      const result = await checkDuplicate({
-        variables: { email: email || undefined, phone: phone || undefined },
-      });
-      const match = result.data?.checkLeadDuplicate;
-      showToast({
-        title: match ? "Possible duplicate found" : "No duplicate found",
-        description: match ? `Matching lead: ${match.leadId}` : undefined,
-        variant: match ? "info" : "success",
-      });
-    } catch (checkError) {
-      showToast({
-        title: "Duplicate check failed",
-        description: checkError instanceof Error ? checkError.message : undefined,
-        variant: "error",
-      });
+    await findCrossEntityDuplicates(email, phone);
+    if (!duplicateWarning && (email || phone)) {
+      try {
+        await checkDuplicate({ variables: { email: email || undefined, phone: phone || undefined } });
+      } catch {
+        // A generic duplicate-check failure should not block lead creation.
+      }
     }
   };
 
-  const handleDelete = async () => {
-    if (!deleteTarget) return;
+  const handleExport = async () => {
+    const query = new URLSearchParams();
+    if (filter.status) query.set("status", filter.status);
+    if (filter.source) query.set("source", filter.source);
+    if (filter.ownerId) query.set("ownerId", filter.ownerId);
+    if (filter.search) query.set("search", filter.search);
+    if (filter.createdAfter) query.set("createdAfter", filter.createdAfter);
+    if (filter.createdBefore) query.set("createdBefore", filter.createdBefore);
+    if (filter.minScore !== undefined) query.set("minScore", String(filter.minScore));
+    if (filter.maxScore !== undefined) query.set("maxScore", String(filter.maxScore));
     try {
-      await deleteLead({
-        variables: { id: deleteTarget.id, version: deleteTarget.version },
-        refetchQueries: ["Leads"],
-      });
-      setDeleteTarget(null);
-      showToast({ title: "Lead moved to recycle bin", variant: "success" });
-    } catch (deleteError) {
-      showToast({
-        title: "Unable to delete lead",
-        description: deleteError instanceof Error ? deleteError.message : undefined,
-        variant: "error",
-      });
+      const token = getAccessToken();
+      const response = await fetch(
+        `${publicEnv.NEXT_PUBLIC_API_URL}/api/v1/leads/export${query.size ? `?${query}` : ""}`,
+        { credentials: "include", headers: { "X-BizPilot-Client": "web", ...(token ? { Authorization: `Bearer ${token}` } : {}) } },
+      );
+      if (!response.ok) throw new Error("CSV export failed");
+      downloadResponse(response, "leads.csv");
+    } catch (exportError) {
+      showToast({ title: "CSV export failed", description: exportError instanceof Error ? exportError.message : undefined, variant: "error" });
     }
   };
 
-  const handleImportFile = async (file: File | undefined) => {
-    setImportFile(null);
-    setPreviewRows([]);
-    setImportResult(null);
-    if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
+  const inspectImport = async () => {
+    if (!importFile) return;
+    if (importFile.size > 10 * 1024 * 1024) {
       showToast({ title: "CSV exceeds the 10 MB limit", variant: "error" });
       return;
     }
-    if (!file.name.toLowerCase().endsWith(".csv")) {
-      showToast({ title: "Choose a .csv file", variant: "error" });
-      return;
-    }
-    try {
-      const sample = await file.slice(0, 256 * 1024).text();
-      setPreviewRows(parseCsvPreview(sample, 6));
-      setImportFile(file);
-    } catch (readError) {
-      showToast({
-        title: "Unable to preview CSV",
-        description: readError instanceof Error ? readError.message : undefined,
-        variant: "error",
-      });
-    }
-  };
-
-  const handleImport = async () => {
-    if (!importFile) return;
-    const payload = new FormData();
-    payload.append("file", importFile);
-    payload.append("dedupPolicy", dedupPolicy);
     setImporting(true);
     try {
+      const formData = new FormData();
+      formData.append("file", importFile);
       const token = getAccessToken();
-      const response = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/api/v1/leads/import`, {
-        method: "POST",
-        credentials: "include",
-        headers: {
-          "X-BizPilot-Client": "web",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: payload,
+      const headers = new Headers({ "X-BizPilot-Client": "web" });
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      const response = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/api/v1/leads/import/inspect`, {
+        method: "POST", credentials: "include", headers, body: formData,
       });
-      const result = (await response.json()) as {
-        created?: number;
-        skipped?: number;
-        merged?: number;
-        failed?: number;
-        error?: { message?: string };
-      };
-      if (!response.ok) throw new Error(result.error?.message ?? "CSV import failed");
-      setImportResult({
-        created: result.created ?? 0,
-        skipped: result.skipped ?? 0,
-        merged: result.merged ?? 0,
-        failed: result.failed ?? 0,
+      if (!response.ok) throw new Error("CSV inspection failed");
+      const result = (await response.json()) as InspectResult;
+      setInspect(result);
+      const initialMapping: Record<string, string> = {};
+      result.headers.forEach((header) => {
+        const normalized = header.toLowerCase().replace(/[^a-z]/g, "");
+        const field =
+          normalized.includes("firstname") ? "firstName" :
+          normalized.includes("lastname") ? "lastName" :
+          normalized.includes("company") ? "companyName" :
+          normalized === "email" ? "email" :
+          normalized.includes("phone") ? "phone" :
+          normalized === "status" ? "status" :
+          normalized === "source" ? "source" :
+          normalized === "score" ? "score" :
+          normalized.includes("value") ? "estimatedValue" :
+          normalized === "notes" ? "notes" : "";
+        initialMapping[header] = field;
       });
-      await refetch();
-      showToast({ title: "CSV import finished", variant: "success" });
+      setMapping(initialMapping);
+      setImportStep(2);
     } catch (importError) {
-      showToast({
-        title: "CSV import failed",
-        description: importError instanceof Error ? importError.message : undefined,
-        variant: "error",
-      });
+      showToast({ title: "CSV inspection failed", description: importError instanceof Error ? importError.message : undefined, variant: "error" });
     } finally {
       setImporting(false);
     }
   };
 
-  const handleExport = async () => {
+  const parseImport = async () => {
+    if (!inspect) return;
+    setImporting(true);
+    try {
+      const result = await csvFetch<ParseResult>("/api/v1/leads/import/parse", {
+        method: "POST",
+        body: JSON.stringify({ storageKey: inspect.storageKey, columnMapping: mapping }),
+        headers: { "Content-Type": "application/json" },
+      });
+      setParseResult(result);
+      setJobStatusFilter("");
+      setJobPage(1);
+      setRowResolutions({});
+      setImportStep(3);
+    } catch (parseError) {
+      showToast({ title: "CSV parsing failed", description: parseError instanceof Error ? parseError.message : undefined, variant: "error" });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const { data: jobData, loading: jobLoading } = useQuery(CSV_JOB, {
+    variables: {
+      jobId: parseResult?.jobId ?? "",
+      statusFilter: jobStatusFilter || undefined,
+      page: jobPage,
+      pageSize: 25,
+    },
+    skip: !parseResult,
+  });
+
+  const commitImport = async () => {
+    if (!parseResult) return;
+    setImporting(true);
+    try {
+      const rowsToResolve = (jobData?.csvImportJob.rows ?? []) as Array<{
+        rowNumber: number;
+        resolution?: "INSERT" | "SKIP" | "MERGE" | null;
+        matchType?: string;
+      }>;
+      const resolutions = rowsToResolve
+        .map((row) => ({
+          rowNumber: row.rowNumber,
+          resolution:
+            rowResolutions[row.rowNumber] ??
+            row.resolution ??
+            (row.matchType === "NONE" ? "INSERT" : "SKIP"),
+        }));
+      const result = await csvFetch<CommitResult>(`/api/v1/leads/import/${parseResult.jobId}/commit`, {
+        method: "POST",
+        body: JSON.stringify({ resolutions }),
+        headers: { "Content-Type": "application/json" },
+      });
+      setCommitSummary(result);
+      setImportStep(4);
+      await refetch();
+    } catch (commitError) {
+      showToast({ title: "CSV commit failed", description: commitError instanceof Error ? commitError.message : undefined, variant: "error" });
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const downloadErrorReport = async () => {
+    if (!parseResult) return;
     try {
       const token = getAccessToken();
-      const response = await fetch(`${publicEnv.NEXT_PUBLIC_API_URL}/api/v1/leads/export`, {
-        credentials: "include",
-        headers: {
-          "X-BizPilot-Client": "web",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-      });
-      if (!response.ok) {
-        const payload = (await response.json()) as { error?: { message?: string } };
-        throw new Error(payload.error?.message ?? "CSV export failed");
-      }
-      const url = URL.createObjectURL(await response.blob());
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "leads.csv";
-      anchor.click();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
-    } catch (exportError) {
-      showToast({
-        title: "CSV export failed",
-        description: exportError instanceof Error ? exportError.message : undefined,
-        variant: "error",
-      });
+      const response = await fetch(
+        `${publicEnv.NEXT_PUBLIC_API_URL}/api/v1/leads/import/${parseResult.jobId}/errors`,
+        { credentials: "include", headers: { "X-BizPilot-Client": "web", ...(token ? { Authorization: `Bearer ${token}` } : {}) } },
+      );
+      if (!response.ok) throw new Error("Error report download failed");
+      downloadResponse(response, `lead-import-${parseResult.jobId}-errors.csv`);
+    } catch (downloadError) {
+      showToast({ title: "Error report unavailable", description: downloadError instanceof Error ? downloadError.message : undefined, variant: "error" });
     }
   };
 
-  const openConvert = (lead: LeadRow) => {
-    setConvertTarget(lead);
-    setConversionStageId(stagesData?.pipelineStages[0]?.id ?? "");
-    setConversionTitle(`${leadDisplayName(lead)} - Deal`.slice(0, 160));
-    setConversionValue(lead.estimatedValue ?? "");
+  const showBulkSummary = (title: string, result: BulkResult) => {
+    showToast({
+      title,
+      description: `${result.succeeded} succeeded, ${result.failed} failed`,
+      variant: result.failed ? "error" : "success",
+    });
   };
 
-  const handleConvert = async () => {
-    if (!convertTarget || !conversionStageId || conversionInFlight.current) return;
-    conversionInFlight.current = true;
+  const handleAssign = async () => {
+    if (!assignOwnerId) return;
     try {
-      await convertLead({
-        variables: {
-          id: convertTarget.id,
-          input: {
-            stageId: conversionStageId,
-            version: convertTarget.version,
-            title: conversionTitle.trim() || undefined,
-            value: conversionValue || undefined,
-          },
-        },
-        fetchPolicy: "no-cache",
-      });
-    } catch (conversionError) {
-      conversionInFlight.current = false;
-      showToast({
-        title: "Unable to convert lead",
-        description: conversionError instanceof Error ? conversionError.message : undefined,
-        variant: "error",
-      });
-      return;
-    }
-
-    conversionInFlight.current = false;
-    setConvertTarget(null);
-    showToast({ title: "Lead converted to deal", variant: "success" });
-    try {
-      await client.refetchQueries({ include: ["Leads", "LeadById", "Deals"] });
-    } catch (refreshError) {
-      showToast({
-        title: "Lead converted, but the page could not be refreshed",
-        description: refreshError instanceof Error ? refreshError.message : undefined,
-        variant: "error",
-      });
+      const result = await bulkAssign({ variables: { input: { leadIds: selected, ownerId: assignOwnerId } }, refetchQueries: ["Leads"] });
+      showBulkSummary("Bulk assign complete", result.data?.bulkAssignLeads);
+      setAssignOpen(false);
+    } catch (actionError) {
+      showToast({ title: "Bulk assign failed", description: actionError instanceof Error ? actionError.message : undefined, variant: "error" });
     }
   };
 
-  if (!canRead) {
-    return (
-      <ErrorFallback
-        title="Lead access unavailable"
-        message="Your role does not have permission to view leads."
-      />
-    );
-  }
+  const handleTags = async () => {
+    const tags = tagText.split(",").map((tag) => tag.trim()).filter(Boolean);
+    if (!tags.length) return;
+    try {
+      const result = await bulkTag({ variables: { input: { leadIds: selected, tags } }, refetchQueries: ["Leads"] });
+      showBulkSummary("Bulk tagging complete", result.data?.bulkTagLeads);
+      setTagOpen(false);
+    } catch (actionError) {
+      showToast({ title: "Bulk tagging failed", description: actionError instanceof Error ? actionError.message : undefined, variant: "error" });
+    }
+  };
 
-  if (loading && !data) return <SkeletonTable rows={6} columns={6} />;
-  if (error || !data) {
-    return (
-      <ErrorFallback
-        title="Unable to load leads"
-        message={error?.message ?? "Please retry."}
-        onRetry={() => void refetch()}
-      />
-    );
-  }
+  const handleBulkDelete = async () => {
+    try {
+      const result = await bulkDelete({ variables: { input: { leadIds: selected } }, refetchQueries: ["Leads"] });
+      showBulkSummary("Bulk soft delete complete", result.data?.bulkSoftDeleteLeads);
+      setSelected([]);
+      setDeleteSelectedOpen(false);
+    } catch (actionError) {
+      showToast({ title: "Bulk soft delete failed", description: actionError instanceof Error ? actionError.message : undefined, variant: "error" });
+    }
+  };
+
+  if (!canRead) return <ErrorFallback title="Lead access unavailable" message="Your role does not have permission to view leads." />;
+  if (loading && !data) return <SkeletonTable rows={6} columns={7} />;
+  if (error || !data) return <ErrorFallback title="Unable to load leads" message={error?.message ?? "Please retry."} onRetry={() => void refetch()} />;
 
   return (
     <div className="space-y-6">
@@ -486,517 +564,106 @@ export default function LeadsPage() {
           <p className="text-sm text-muted-foreground">Manage and qualify incoming prospects.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {canImport ? (
-            <Button variant="secondary" onClick={() => setImportOpen(true)}>
-              <ArrowUpFromLine className="h-4 w-4" aria-hidden="true" />
-              Import CSV
-            </Button>
-          ) : null}
-          {canExport ? (
-            <Button variant="secondary" onClick={() => void handleExport()}>
-              <ArrowDownToLine className="h-4 w-4" aria-hidden="true" />
-              Export CSV
-            </Button>
-          ) : null}
-          {canWrite ? (
-            <Button onClick={openCreate}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              New lead
-            </Button>
-          ) : null}
+          {canImport ? <Button variant="secondary" onClick={() => setImportOpen(true)}><ArrowUpFromLine className="h-4 w-4" />Import CSV</Button> : null}
+          {canExport ? <Button variant="secondary" onClick={() => void handleExport()}><ArrowDownToLine className="h-4 w-4" />Export CSV</Button> : null}
+          {canWrite ? <Button onClick={openCreate}><Plus className="h-4 w-4" />New lead</Button> : null}
         </div>
       </header>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Lead pipeline</CardTitle>
-          <CardDescription>{pageInfo?.totalCount ?? 0} leads in this workspace</CardDescription>
-        </CardHeader>
+        <CardHeader><CardTitle>Lead pipeline</CardTitle><CardDescription>{pageInfo?.totalCount ?? 0} leads in this workspace</CardDescription></CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-3 md:grid-cols-[minmax(14rem,2fr)_1fr_1fr]">
-            <div className="relative">
-              <Search
-                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
-                aria-label="Search leads"
-                placeholder="Search name, company, email, phone…"
-                className="pl-9"
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-              />
-            </div>
-            <SelectField
-              aria-label="Filter leads by status"
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value as LeadStatus | "");
-                setPage(1);
-              }}
-            >
-              <option value="">All statuses</option>
-              {Object.values(LeadStatus).map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
+          <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+            <div className="relative"><Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" /><Input aria-label="Search leads" placeholder="Search leads…" className="pl-9" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /></div>
+            <SelectField aria-label="Filter status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as LeadStatus | ""); setPage(1); }}>
+              <option value="">All statuses</option>{Object.values(LeadStatus).map((status) => <option key={status} value={status}>{status}</option>)}
             </SelectField>
-            <SelectField
-              aria-label="Filter leads by source"
-              value={sourceFilter}
-              onChange={(event) => {
-                setSourceFilter(event.target.value as LeadSource | "");
-                setPage(1);
-              }}
-            >
-              <option value="">All sources</option>
-              {Object.values(LeadSource).map((source) => (
-                <option key={source} value={source}>
-                  {source.replaceAll("_", " ")}
-                </option>
-              ))}
+            <SelectField aria-label="Filter source" value={sourceFilter} onChange={(event) => { setSourceFilter(event.target.value as LeadSource | ""); setPage(1); }}>
+              <option value="">All sources</option>{Object.values(LeadSource).map((source) => <option key={source} value={source}>{source.replaceAll("_", " ")}</option>)}
             </SelectField>
+            <SelectField aria-label="Filter owner" value={ownerFilter} onChange={(event) => { setOwnerFilter(event.target.value); setPage(1); }}>
+              <option value="">All owners</option>{users.map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}
+            </SelectField>
+            <Input type="date" aria-label="Created after" value={createdAfter} onChange={(event) => { setCreatedAfter(event.target.value); setPage(1); }} />
+            <Input type="date" aria-label="Created before" value={createdBefore} onChange={(event) => { setCreatedBefore(event.target.value); setPage(1); }} />
+            <Input type="number" min={0} max={100} aria-label="Minimum score" placeholder="Min score" value={minScore} onChange={(event) => { setMinScore(event.target.value); setPage(1); }} />
+            <Input type="number" min={0} max={100} aria-label="Maximum score" placeholder="Max score" value={maxScore} onChange={(event) => { setMaxScore(event.target.value); setPage(1); }} />
           </div>
 
-          {loading && !data ? (
-            <SkeletonTable rows={5} columns={6} />
-          ) : rows.length === 0 ? (
-            <EmptyState
-              title="No leads found"
-              description="Try changing your filters or add your first lead."
-              action={canWrite ? <Button onClick={openCreate}>Create a lead</Button> : undefined}
-            />
+          {selected.length ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/20 bg-primary/5 p-3">
+              <span className="mr-2 text-sm font-medium">{selected.length} selected</span>
+              {canReassign ? <Button size="sm" variant="secondary" onClick={() => setAssignOpen(true)}>Bulk assign</Button> : null}
+              {canWrite ? <Button size="sm" variant="secondary" onClick={() => setTagOpen(true)}>Bulk tag</Button> : null}
+              {canDelete ? <Button size="sm" variant="destructive" onClick={() => setDeleteSelectedOpen(true)}>Bulk soft delete</Button> : null}
+            </div>
+          ) : null}
+
+          {rows.length === 0 ? (
+            <EmptyState title="No leads found" description="Try changing your filters or add your first lead." action={canWrite ? <Button onClick={openCreate}>Create a lead</Button> : undefined} />
           ) : (
             <div className="overflow-x-auto rounded-md border border-border">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                  <tr>
-                    <th className="px-4 py-2.5 font-medium">Lead</th>
-                    <th className="px-4 py-2.5 font-medium">Company</th>
-                    <th className="px-4 py-2.5 font-medium">Status</th>
-                    <th className="px-4 py-2.5 font-medium">Source</th>
-                    <th className="px-4 py-2.5 font-medium">Score</th>
-                    <th className="px-4 py-2.5 text-right font-medium">Actions</th>
-                  </tr>
-                </thead>
+                <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground"><tr>
+                  <th className="w-10 px-4 py-2.5"><input type="checkbox" aria-label="Select all leads" checked={rows.every((lead) => selected.includes(lead.id))} onChange={(event) => setSelected(event.target.checked ? Array.from(new Set([...selected, ...rows.map((lead) => lead.id)])) : selected.filter((id) => !rows.some((lead) => lead.id === id)))} /></th>
+                  <th className="px-4 py-2.5">Lead</th><th className="px-4 py-2.5">Company</th><th className="px-4 py-2.5">Status</th><th className="px-4 py-2.5">Source</th><th className="px-4 py-2.5">Score</th><th className="px-4 py-2.5 text-right">Actions</th>
+                </tr></thead>
                 <tbody className="divide-y divide-border">
                   {rows.map((lead) => (
                     <tr key={lead.id}>
-                      <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          className="text-left font-medium text-primary hover:underline"
-                          onClick={() => setDetailId(lead.id)}
-                        >
-                          {leadDisplayName(lead)}
-                        </button>
-                        <div className="text-xs text-muted-foreground">
-                          {lead.email ?? lead.phone ?? "No contact details"}
-                        </div>
-                      </td>
+                      <td className="px-4 py-3"><input type="checkbox" aria-label={`Select ${leadName(lead)}`} checked={selected.includes(lead.id)} onChange={(event) => setSelected((current) => event.target.checked ? [...current, lead.id] : current.filter((id) => id !== lead.id))} /></td>
+                      <td className="px-4 py-3"><a className="font-medium text-primary hover:underline" href={`/leads/${lead.id}`}>{leadName(lead)}</a><div className="text-xs text-muted-foreground">{lead.email ?? lead.phone ?? "No contact details"}</div></td>
                       <td className="px-4 py-3 text-muted-foreground">{lead.companyName ?? "—"}</td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          variant={lead.status === LeadStatus.Qualified ? "success" : "neutral"}
-                        >
-                          {lead.status}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {lead.source.replaceAll("_", " ")}
-                      </td>
+                      <td className="px-4 py-3"><Badge variant={lead.status === LeadStatus.Qualified ? "success" : "neutral"}>{lead.status}</Badge></td>
+                      <td className="px-4 py-3 text-muted-foreground">{lead.source.replaceAll("_", " ")}</td>
                       <td className="px-4 py-3 tabular-nums">{lead.score}</td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-1">
-                          {canWrite ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={`Edit ${leadDisplayName(lead)}`}
-                              onClick={() => openEdit(lead)}
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                          ) : null}
-                          {canConvert &&
-                          !lead.convertedAt &&
-                          lead.status !== LeadStatus.Converted ? (
-                            <Button variant="secondary" size="sm" onClick={() => openConvert(lead)}>
-                              Convert
-                            </Button>
-                          ) : null}
-                          {canDelete ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              aria-label={`Delete ${leadDisplayName(lead)}`}
-                              onClick={() => setDeleteTarget(lead)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
-                            </Button>
-                          ) : null}
-                        </div>
-                      </td>
+                      <td className="px-4 py-3 text-right"><div className="flex justify-end gap-1">{canWrite ? <Button variant="ghost" size="sm" aria-label={`Edit ${leadName(lead)}`} onClick={() => openEdit(lead)}><Pencil className="h-4 w-4" /></Button> : null}{canDelete ? <Button variant="ghost" size="sm" aria-label={`Delete ${leadName(lead)}`} onClick={() => setDeleteTarget(lead)}><Trash2 className="h-4 w-4 text-destructive" /></Button> : null}</div></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-
-          {pageInfo && pageInfo.totalPages > 1 ? (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                Page {pageInfo.page} of {pageInfo.totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((value) => value - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= pageInfo.totalPages}
-                  onClick={() => setPage((value) => value + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
-          ) : null}
+          {pageInfo && pageInfo.totalPages > 1 ? <div className="flex items-center justify-between text-sm text-muted-foreground"><span>Page {pageInfo.page} of {pageInfo.totalPages}</span><div className="flex gap-2"><Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button><Button variant="secondary" size="sm" disabled={page >= pageInfo.totalPages} onClick={() => setPage(page + 1)}>Next</Button></div></div> : null}
         </CardContent>
       </Card>
 
-      <ModalDialog
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        title={editingLead ? "Edit lead" : "Create lead"}
-        description="Lead information is scoped to your current workspace."
-      >
+      <ModalDialog open={formOpen} onOpenChange={setFormOpen} title={editing ? "Edit lead" : "Create lead"} description="Lead information is scoped to your workspace.">
         <form onSubmit={(event) => void form.handleSubmit(submitLead)(event)} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormInput
-              id="lead-first-name"
-              label="First name"
-              error={form.formState.errors.firstName?.message}
-              {...form.register("firstName")}
-            />
-            <FormInput
-              id="lead-last-name"
-              label="Last name"
-              error={form.formState.errors.lastName?.message}
-              {...form.register("lastName")}
-            />
-            <FormInput
-              id="lead-company"
-              label="Company"
-              error={form.formState.errors.companyName?.message}
-              {...form.register("companyName")}
-            />
-            <FormInput
-              id="lead-email"
-              label="Email"
-              type="email"
-              error={form.formState.errors.email?.message}
-              {...form.register("email")}
-            />
-            <FormInput
-              id="lead-phone"
-              label="Phone (E.164)"
-              error={form.formState.errors.phone?.message}
-              {...form.register("phone")}
-            />
-            <div className="space-y-1.5">
-              <label htmlFor="lead-status" className="text-sm font-medium">
-                Status
-              </label>
-              <SelectField id="lead-status" {...form.register("status")}>
-                {Object.values(LeadStatus).map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-            <div className="space-y-1.5">
-              <label htmlFor="lead-source" className="text-sm font-medium">
-                Source
-              </label>
-              <SelectField id="lead-source" {...form.register("source")}>
-                {Object.values(LeadSource).map((source) => (
-                  <option key={source} value={source}>
-                    {source.replaceAll("_", " ")}
-                  </option>
-                ))}
-              </SelectField>
-            </div>
-            <FormInput
-              id="lead-score"
-              label="Score (0-100)"
-              type="number"
-              error={form.formState.errors.score?.message}
-              {...form.register("score", { valueAsNumber: true })}
-            />
-            <FormInput
-              id="lead-value"
-              label="Estimated value"
-              inputMode="decimal"
-              error={form.formState.errors.estimatedValue?.message}
-              {...form.register("estimatedValue")}
-            />
+            <FormInput id="firstName" label="First name" error={form.formState.errors.firstName?.message} {...form.register("firstName")} />
+            <FormInput id="lastName" label="Last name" error={form.formState.errors.lastName?.message} {...form.register("lastName")} />
+            <FormInput id="companyName" label="Company" {...form.register("companyName")} />
+            <FormInput id="email" label="Email" type="email" error={form.formState.errors.email?.message} {...form.register("email")} />
+            <FormInput id="phone" label="Phone (E.164)" error={form.formState.errors.phone?.message} {...form.register("phone")} />
+            <div className="space-y-1.5"><label htmlFor="status" className="text-sm font-medium">Status</label><SelectField id="status" {...form.register("status")}>{Object.values(LeadStatus).filter((status) => status !== LeadStatus.Converted).map((status) => <option key={status} value={status}>{status}</option>)}</SelectField></div>
+            <div className="space-y-1.5"><label htmlFor="source" className="text-sm font-medium">Source</label><SelectField id="source" {...form.register("source")}>{Object.values(LeadSource).map((source) => <option key={source} value={source}>{source}</option>)}</SelectField></div>
+            <FormInput id="score" label="Score (0-100)" type="number" error={form.formState.errors.score?.message} {...form.register("score", { valueAsNumber: true })} />
+            <FormInput id="estimatedValue" label="Estimated value" {...form.register("estimatedValue")} />
           </div>
-          <div className="space-y-1.5">
-            <label htmlFor="lead-notes" className="text-sm font-medium">
-              Notes
-            </label>
-            <Textarea id="lead-notes" rows={3} {...form.register("notes")} />
-          </div>
-          {!editingLead ? (
-            <div className="flex justify-start">
-              <Button
-                variant="secondary"
-                size="sm"
-                type="button"
-                disabled={checkingDuplicate}
-                onClick={() => void handleDuplicateCheck()}
-              >
-                {checkingDuplicate ? "Checking…" : "Check for duplicates"}
-              </Button>
-            </div>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setFormOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={creating || updating}>
-              {creating || updating ? "Saving…" : "Save lead"}
-            </Button>
-          </div>
+          <div className="space-y-1.5"><label htmlFor="notes" className="text-sm font-medium">Notes</label><Textarea id="notes" rows={3} {...form.register("notes")} /></div>
+          {duplicateWarning ? <div role="alert" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{duplicateWarning}</div> : null}
+          <div className="flex flex-wrap justify-between gap-2"><Button variant="secondary" type="button" onClick={() => void handleDuplicateCheck()}>Check for duplicates</Button><div className="flex gap-2"><Button variant="secondary" type="button" onClick={() => setFormOpen(false)}>Cancel</Button><Button type="submit" disabled={creating || updating}>{creating || updating ? "Saving…" : "Save lead"}</Button></div></div>
         </form>
       </ModalDialog>
 
-      <ConfirmDialog
-        open={Boolean(deleteTarget)}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
-        }}
-        title="Delete lead?"
-        description={`"${deleteTarget ? leadDisplayName(deleteTarget) : ""}" will be soft-deleted and can be restored from the recycle bin.`}
-        confirmLabel="Delete lead"
-        destructive
-        loading={deleting}
-        onConfirm={handleDelete}
-      />
+      <ConfirmDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }} title="Delete lead?" description={`"${deleteTarget ? leadName(deleteTarget) : ""}" will be soft-deleted.`} confirmLabel="Delete lead" destructive loading={deleting} onConfirm={async () => { if (!deleteTarget) return; await deleteLead({ variables: { id: deleteTarget.id, version: deleteTarget.version }, refetchQueries: ["Leads"] }); setDeleteTarget(null); }} />
+      <ModalDialog open={assignOpen} onOpenChange={setAssignOpen} title="Bulk assign"><div className="space-y-4"><SelectField aria-label="Owner" value={assignOwnerId} onChange={(event) => setAssignOwnerId(event.target.value)}><option value="">Select owner</option>{users.map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}</SelectField><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setAssignOpen(false)}>Cancel</Button><Button disabled={!assignOwnerId} onClick={() => void handleAssign()}>Assign</Button></div></div></ModalDialog>
+      <ModalDialog open={tagOpen} onOpenChange={setTagOpen} title="Bulk tag"><div className="space-y-4"><Input aria-label="Tags" placeholder="enterprise, high-priority" value={tagText} onChange={(event) => setTagText(event.target.value)} /><p className="text-xs text-muted-foreground">Add tags by entering comma-separated values.</p><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setTagOpen(false)}>Cancel</Button><Button onClick={() => void handleTags()}>Apply tags</Button></div></div></ModalDialog>
+      <ConfirmDialog open={deleteSelectedOpen} onOpenChange={setDeleteSelectedOpen} title="Soft delete selected leads?" description={`This will move ${selected.length} leads to the recycle bin.`} confirmLabel="Soft delete" destructive onConfirm={() => void handleBulkDelete()} />
 
-      <ModalDialog
-        open={Boolean(detailId)}
-        onOpenChange={(open) => {
-          if (!open) setDetailId(null);
-        }}
-        title="Lead details"
-      >
-        {detailLoading ? (
-          <p className="text-sm text-muted-foreground">Loading lead…</p>
-        ) : detailData?.lead ? (
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <DetailItem
-              label="Name"
-              value={`${detailData.lead.firstName} ${detailData.lead.lastName}`}
-            />
-            <DetailItem label="Company" value={detailData.lead.companyName} />
-            <DetailItem label="Email" value={detailData.lead.email} />
-            <DetailItem label="Phone" value={detailData.lead.phone} />
-            <DetailItem label="Status" value={detailData.lead.status} />
-            <DetailItem label="Source" value={detailData.lead.source} />
-            <DetailItem label="Notes" value={detailData.lead.notes} />
-          </dl>
-        ) : (
-          <p className="text-sm text-muted-foreground">Lead details are unavailable.</p>
-        )}
-      </ModalDialog>
-
-      <ModalDialog
-        open={importOpen}
-        onOpenChange={(open) => {
-          setImportOpen(open);
-          if (!open) {
-            setImportFile(null);
-            setPreviewRows([]);
-            setImportResult(null);
-          }
-        }}
-        title="Import leads from CSV"
-        description="Preview the file and choose how duplicate leads should be handled."
-      >
-        <div className="space-y-4">
-          <Input
-            type="file"
-            accept=".csv,text/csv"
-            aria-label="Choose CSV file"
-            onChange={(event) => void handleImportFile(event.target.files?.[0])}
-          />
-          {importFile ? (
-            <>
-              <p className="text-xs text-muted-foreground">
-                {importFile.name} · {(importFile.size / 1024).toFixed(1)} KB
-              </p>
-              {previewRows.length > 0 ? (
-                <div className="overflow-x-auto rounded-md border border-border">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-muted/50">
-                      <tr>
-                        {previewRows[0]?.map((heading, index) => (
-                          <th key={`${heading}-${index}`} className="px-2 py-2 font-medium">
-                            {heading}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-border">
-                      {previewRows.slice(1).map((row, rowIndex) => (
-                        <tr key={rowIndex}>
-                          {previewRows[0]?.map((_, columnIndex) => (
-                            <td key={columnIndex} className="max-w-40 truncate px-2 py-2">
-                              {row[columnIndex] ?? ""}
-                            </td>
-                          ))}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">No preview rows found.</p>
-              )}
-              <div className="space-y-1.5">
-                <label htmlFor="lead-dedup-policy" className="text-sm font-medium">
-                  Duplicate handling
-                </label>
-                <SelectField
-                  id="lead-dedup-policy"
-                  value={dedupPolicy}
-                  onChange={(event) => setDedupPolicy(event.target.value as LeadDedupPolicy)}
-                >
-                  <option value={LeadDedupPolicy.Skip}>Skip duplicates</option>
-                  <option value={LeadDedupPolicy.Merge}>Merge missing fields</option>
-                  <option value={LeadDedupPolicy.Error}>Report duplicates as errors</option>
-                </SelectField>
-              </div>
-            </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Select a CSV file up to 10 MB to preview.
-            </p>
-          )}
-          {importResult ? (
-            <div role="status" className="rounded-md border border-border bg-muted/30 p-3 text-sm">
-              Imported: {importResult.created} created, {importResult.merged} merged,{" "}
-              {importResult.skipped} skipped, {importResult.failed} failed.
-            </div>
-          ) : null}
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setImportOpen(false)}>
-              Close
-            </Button>
-            <Button disabled={!importFile || importing} onClick={() => void handleImport()}>
-              {importing ? "Importing…" : "Import CSV"}
-            </Button>
-          </div>
+      <SlideOverDrawer open={importOpen} onOpenChange={(open) => { setImportOpen(open); if (!open) { setImportStep(1); setImportFile(null); setInspect(null); setParseResult(null); setCommitSummary(null); } }} title="Import leads from CSV" description={`Step ${importStep} of 4`}>
+        <div className="space-y-5">
+          {importStep === 1 ? <div className="space-y-4"><Input type="file" accept=".csv,text/csv" onChange={(event) => setImportFile(event.target.files?.[0] ?? null)} /><div className="flex justify-end"><Button disabled={!importFile || importing} onClick={() => void inspectImport()}>{importing ? "Inspecting…" : "Inspect CSV"}</Button></div></div> : null}
+          {importStep === 2 && inspect ? <div className="space-y-4"><p className="text-sm text-muted-foreground">Map each CSV column to a Lead field.</p><div className="grid gap-3">{inspect.headers.map((header) => <div key={header} className="grid grid-cols-2 items-center gap-3"><span className="text-sm">{header}</span><SelectField aria-label={`Map ${header}`} value={mapping[header] ?? ""} onChange={(event) => setMapping((current) => ({ ...current, [header]: event.target.value }))}><option value="">Ignore</option>{["firstName","lastName","companyName","email","phone","status","source","score","estimatedValue","notes"].map((field) => <option key={field} value={field}>{field}</option>)}</SelectField></div>)}</div><div className="overflow-x-auto rounded-md border border-border"><table className="w-full text-xs"><thead className="bg-muted/50"><tr>{inspect.headers.map((header) => <th key={header} className="px-2 py-2 text-left">{header}</th>)}</tr></thead><tbody>{inspect.sampleRows.map((row, index) => <tr key={index}>{inspect.headers.map((header) => <td key={header} className="max-w-40 truncate px-2 py-2">{row[header]}</td>)}</tr>)}</tbody></table></div><div className="flex justify-between"><Button variant="secondary" onClick={() => setImportStep(1)}>Back</Button><Button disabled={importing} onClick={() => void parseImport()}>{importing ? "Parsing…" : "Parse CSV"}</Button></div></div> : null}
+          {importStep === 3 && parseResult ? <div className="space-y-4"><div className="grid grid-cols-3 gap-3 text-sm">{["totalRows","readyRows","failedRows"].map((key) => <div key={key} className="rounded-md border border-border p-3"><div className="text-xs text-muted-foreground">{key}</div><div className="font-semibold">{parseResult[key as keyof ParseResult]}</div></div>)}</div><SelectField aria-label="Filter staged rows" value={jobStatusFilter} onChange={(event) => { setJobStatusFilter(event.target.value); setJobPage(1); }}><option value="">All row statuses</option>{["PENDING","READY","INVALID","INSERTED","SKIPPED","MERGED","FAILED"].map((status) => <option key={status} value={status}>{status}</option>)}</SelectField>{jobLoading ? <p className="text-sm text-muted-foreground">Loading staged rows…</p> : <div className="overflow-x-auto rounded-md border border-border"><table className="w-full text-sm"><thead className="bg-muted/50"><tr><th className="px-3 py-2 text-left">Row</th><th className="px-3 py-2 text-left">Status</th><th className="px-3 py-2 text-left">Match</th><th className="px-3 py-2 text-left">Resolution</th></tr></thead><tbody className="divide-y border-border">{(jobData?.csvImportJob.rows ?? []).map((row: { rowNumber: number; status: string; matchType: string; resolution?: string | null }) => <tr key={row.rowNumber}><td className="px-3 py-2">{row.rowNumber}</td><td className="px-3 py-2">{row.status}</td><td className="px-3 py-2">{row.matchType}</td>          <td className="px-3 py-2"><SelectField data-import-row={row.rowNumber} aria-label={`Resolution for row ${row.rowNumber}`} value={rowResolutions[row.rowNumber] ?? row.resolution ?? (row.matchType === "NONE" ? "INSERT" : "SKIP")} onChange={(event) => setRowResolutions((current) => ({ ...current, [row.rowNumber]: event.target.value as "INSERT" | "SKIP" | "MERGE" }))}>{["INSERT","SKIP","MERGE"].map((resolution) => <option key={resolution} value={resolution}>{resolution}</option>)}</SelectField></td></tr>)}</tbody></table></div>}<div className="flex justify-between"><Button variant="secondary" onClick={() => setImportStep(2)}>Back</Button><Button disabled={importing} onClick={() => void commitImport()}>{importing ? "Committing…" : "Commit import"}</Button></div></div> : null}
+          {importStep === 4 && commitSummary ? <div className="space-y-4"><div role="status" className="rounded-md border border-border bg-muted/30 p-4 text-sm">Created {commitSummary.createdRows}, skipped {commitSummary.skippedRows}, merged {commitSummary.mergedRows}, failed {commitSummary.failedRows}.</div>{commitSummary.failedRows > 0 ? <Button variant="secondary" onClick={() => void downloadErrorReport()}>Download error report</Button> : null}<div className="flex justify-end"><Button onClick={() => setImportOpen(false)}>Close</Button></div></div> : null}
         </div>
-      </ModalDialog>
-
-      <ModalDialog
-        open={Boolean(convertTarget)}
-        onOpenChange={(open) => {
-          if (!open) setConvertTarget(null);
-        }}
-        title="Convert lead to deal"
-        description="A company and contact will be created or linked from the lead where possible."
-      >
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleConvert();
-          }}
-          className="space-y-4"
-        >
-          <div className="space-y-1.5">
-            <label htmlFor="conversion-stage" className="text-sm font-medium">
-              Pipeline stage
-            </label>
-            <SelectField
-              id="conversion-stage"
-              value={conversionStageId}
-              onChange={(event) => setConversionStageId(event.target.value)}
-              required
-            >
-              <option value="">Select a stage</option>
-              {stagesData?.pipelineStages.map((stage) => (
-                <option key={stage.id} value={stage.id}>
-                  {stage.name}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <FormInput
-            id="conversion-title"
-            label="Deal title"
-            value={conversionTitle}
-            onChange={(event) => setConversionTitle(event.target.value)}
-            maxLength={160}
-          />
-          <FormInput
-            id="conversion-value"
-            label="Deal value"
-            value={conversionValue}
-            onChange={(event) => setConversionValue(event.target.value)}
-            inputMode="decimal"
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setConvertTarget(null)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={converting || !conversionStageId}>
-              {converting ? "Converting…" : "Convert to deal"}
-            </Button>
-          </div>
-        </form>
-      </ModalDialog>
+      </SlideOverDrawer>
     </div>
   );
 }
 
-function FormInput({
-  id,
-  label,
-  error,
-  ...props
-}: React.ComponentProps<typeof Input> & { id: string; label: string; error?: string }) {
-  return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <Input id={id} hasError={Boolean(error)} {...props} />
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-    </div>
-  );
-}
-
-function DetailItem({ label, value }: { label: string; value?: string | null }) {
-  return (
-    <div>
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 break-words font-medium">{value || "—"}</dd>
-    </div>
-  );
+function FormInput({ id, label, error, ...props }: React.ComponentProps<typeof Input> & { id: string; label: string; error?: string }) {
+  return <div className="space-y-1.5"><label htmlFor={id} className="text-sm font-medium">{label}</label><Input id={id} hasError={Boolean(error)} {...props} />{error ? <p className="text-xs text-destructive">{error}</p> : null}</div>;
 }
