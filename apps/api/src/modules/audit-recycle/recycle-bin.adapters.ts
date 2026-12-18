@@ -1,0 +1,368 @@
+import { ConflictError, NotFoundError } from "@bizpilot/shared";
+import type { BizPilotPrismaClient, Prisma } from "@bizpilot/database";
+import { mapUniqueViolation } from "../common/request-meta.js";
+import type {
+  RecycleBinAdapter,
+  RecycleBinItemDto,
+  RecycleBinPurgeResult,
+  RecycleBinRestoreResult,
+  RecycleBinRegistry,
+} from "./recycle-bin.service.js";
+
+type VersionedSoftDeletedRecord = {
+  id: string;
+  deletedAt: Date | null;
+  version: number;
+};
+
+interface AdapterDefinition<T extends VersionedSoftDeletedRecord> {
+  entityType: RecycleBinAdapter["entityType"];
+  countDeleted(prisma: BizPilotPrismaClient, organizationId: string): Promise<number>;
+  findDeleted(
+    prisma: BizPilotPrismaClient,
+    organizationId: string,
+    skip: number,
+    take: number,
+  ): Promise<T[]>;
+  findDeletedById(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    id: string,
+  ): Promise<T | null>;
+  restore(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    id: string,
+    version: number,
+  ): Promise<number>;
+  purge(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    id: string,
+    version: number,
+  ): Promise<number>;
+  displayName(record: T): string;
+  toItem(record: T): Omit<RecycleBinItemDto, "entityType">;
+}
+
+function requireDeletedAt(entityType: string, deletedAt: Date | null): Date {
+  if (!deletedAt) {
+    throw new ConflictError(`${entityType} is no longer soft-deleted`);
+  }
+  return deletedAt;
+}
+
+function createAdapter<T extends VersionedSoftDeletedRecord>(
+  definition: AdapterDefinition<T>,
+): RecycleBinAdapter {
+  return {
+    entityType: definition.entityType,
+    async listDeleted(prisma, organizationId, page, pageSize) {
+      const [totalCount, records] = await Promise.all([
+        definition.countDeleted(prisma, organizationId),
+        definition.findDeleted(prisma, organizationId, (page - 1) * pageSize, pageSize),
+      ]);
+      return {
+        items: records.map((record) => ({
+          ...definition.toItem(record),
+          entityType: definition.entityType,
+        })),
+        totalCount,
+        page,
+        pageSize,
+        totalPages: totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize),
+      };
+    },
+    async restore(tx, organizationId, id, _actor): Promise<RecycleBinRestoreResult> {
+      const record = await definition.findDeletedById(tx, organizationId, id);
+      if (!record) {
+        throw new NotFoundError(`Soft-deleted ${definition.entityType.toLowerCase()} not found`);
+      }
+
+      let updatedCount: number;
+      try {
+        updatedCount = await definition.restore(tx, organizationId, id, record.version);
+      } catch (error) {
+        mapUniqueViolation(
+          error,
+          `Cannot restore ${definition.entityType.toLowerCase()} because an active record already uses one of its unique values`,
+        );
+      }
+      if (updatedCount !== 1) {
+        throw new ConflictError(`${definition.entityType} changed while it was being restored`);
+      }
+
+      const deletedAt = requireDeletedAt(definition.entityType, record.deletedAt);
+      return {
+        displayName: definition.displayName(record),
+        beforeJson: {
+          deletedAt: deletedAt.toISOString(),
+          version: record.version,
+        },
+        afterJson: {
+          deletedAt: null,
+          version: record.version + 1,
+        },
+      };
+    },
+    async purge(tx, organizationId, id, _actor): Promise<RecycleBinPurgeResult> {
+      const record = await definition.findDeletedById(tx, organizationId, id);
+      if (!record) {
+        throw new NotFoundError(`Soft-deleted ${definition.entityType.toLowerCase()} not found`);
+      }
+      const deletedAt = requireDeletedAt(definition.entityType, record.deletedAt);
+      const deletedCount = await definition.purge(tx, organizationId, id, record.version);
+      if (deletedCount !== 1) {
+        throw new ConflictError(`${definition.entityType} changed while it was being purged`);
+      }
+      return {
+        displayName: definition.displayName(record),
+        beforeJson: {
+          displayName: definition.displayName(record),
+          deletedAt: deletedAt.toISOString(),
+          version: record.version,
+        },
+      };
+    },
+  };
+}
+
+const companySelect = {
+  id: true,
+  name: true,
+  website: true,
+  industry: true,
+  phone: true,
+  ownerId: true,
+  deletedAt: true,
+  version: true,
+} satisfies Prisma.CompanySelect;
+type CompanyRecord = Prisma.CompanyGetPayload<{ select: typeof companySelect }>;
+
+const contactSelect = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+  jobTitle: true,
+  companyId: true,
+  ownerId: true,
+  deletedAt: true,
+  version: true,
+} satisfies Prisma.ContactSelect;
+type ContactRecord = Prisma.ContactGetPayload<{ select: typeof contactSelect }>;
+
+const leadSelect = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  companyName: true,
+  email: true,
+  status: true,
+  source: true,
+  score: true,
+  ownerId: true,
+  deletedAt: true,
+  version: true,
+} satisfies Prisma.LeadSelect;
+type LeadRecord = Prisma.LeadGetPayload<{ select: typeof leadSelect }>;
+
+const dealSelect = {
+  id: true,
+  title: true,
+  value: true,
+  currency: true,
+  status: true,
+  ownerId: true,
+  deletedAt: true,
+  version: true,
+} satisfies Prisma.DealSelect;
+type DealRecord = Prisma.DealGetPayload<{ select: typeof dealSelect }>;
+
+export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): void {
+  const adapters: RecycleBinAdapter[] = [
+    createAdapter<LeadRecord>({
+      entityType: "LEAD",
+      countDeleted: (prisma, organizationId) =>
+        prisma.lead.count({ where: { organizationId, deletedAt: { not: null } } }),
+      findDeleted: (prisma, organizationId, skip, take) =>
+        prisma.lead.findMany({
+          where: { organizationId, deletedAt: { not: null } },
+          select: leadSelect,
+          orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+          skip,
+          take,
+        }),
+      findDeletedById: (tx, organizationId, id) =>
+        tx.lead.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: leadSelect,
+        }),
+      restore: async (tx, organizationId, id, version) =>
+        (
+          await tx.lead.updateMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+            data: { deletedAt: null, version: { increment: 1 } },
+          })
+        ).count,
+      purge: async (tx, organizationId, id, version) =>
+        (
+          await tx.lead.deleteMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+          })
+        ).count,
+      displayName: (record) => `${record.firstName} ${record.lastName}`.trim(),
+      toItem: (record) => ({
+        id: record.id,
+        displayName: `${record.firstName} ${record.lastName}`.trim(),
+        subtitle: record.companyName ?? record.email,
+        deletedAt: requireDeletedAt("Lead", record.deletedAt),
+        deletedById: null,
+        metadataJson: {
+          status: record.status,
+          source: record.source,
+          score: record.score,
+          ownerId: record.ownerId,
+        },
+      }),
+    }),
+    createAdapter<ContactRecord>({
+      entityType: "CONTACT",
+      countDeleted: (prisma, organizationId) =>
+        prisma.contact.count({ where: { organizationId, deletedAt: { not: null } } }),
+      findDeleted: (prisma, organizationId, skip, take) =>
+        prisma.contact.findMany({
+          where: { organizationId, deletedAt: { not: null } },
+          select: contactSelect,
+          orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+          skip,
+          take,
+        }),
+      findDeletedById: (tx, organizationId, id) =>
+        tx.contact.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: contactSelect,
+        }),
+      restore: async (tx, organizationId, id, version) =>
+        (
+          await tx.contact.updateMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+            data: { deletedAt: null, version: { increment: 1 } },
+          })
+        ).count,
+      purge: async (tx, organizationId, id, version) =>
+        (
+          await tx.contact.deleteMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+          })
+        ).count,
+      displayName: (record) => `${record.firstName} ${record.lastName}`.trim(),
+      toItem: (record) => ({
+        id: record.id,
+        displayName: `${record.firstName} ${record.lastName}`.trim(),
+        subtitle: record.email ?? record.jobTitle,
+        deletedAt: requireDeletedAt("Contact", record.deletedAt),
+        deletedById: null,
+        metadataJson: {
+          companyId: record.companyId,
+          ownerId: record.ownerId,
+        },
+      }),
+    }),
+    createAdapter<CompanyRecord>({
+      entityType: "COMPANY",
+      countDeleted: (prisma, organizationId) =>
+        prisma.company.count({ where: { organizationId, deletedAt: { not: null } } }),
+      findDeleted: (prisma, organizationId, skip, take) =>
+        prisma.company.findMany({
+          where: { organizationId, deletedAt: { not: null } },
+          select: companySelect,
+          orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+          skip,
+          take,
+        }),
+      findDeletedById: (tx, organizationId, id) =>
+        tx.company.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: companySelect,
+        }),
+      restore: async (tx, organizationId, id, version) =>
+        (
+          await tx.company.updateMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+            data: { deletedAt: null, version: { increment: 1 } },
+          })
+        ).count,
+      purge: async (tx, organizationId, id, version) =>
+        (
+          await tx.company.deleteMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+          })
+        ).count,
+      displayName: (record) => record.name,
+      toItem: (record) => ({
+        id: record.id,
+        displayName: record.name,
+        subtitle: record.website ?? record.industry,
+        deletedAt: requireDeletedAt("Company", record.deletedAt),
+        deletedById: null,
+        metadataJson: {
+          industry: record.industry,
+          phone: record.phone,
+          ownerId: record.ownerId,
+        },
+      }),
+    }),
+    createAdapter<DealRecord>({
+      entityType: "DEAL",
+      countDeleted: (prisma, organizationId) =>
+        prisma.deal.count({ where: { organizationId, deletedAt: { not: null } } }),
+      findDeleted: (prisma, organizationId, skip, take) =>
+        prisma.deal.findMany({
+          where: { organizationId, deletedAt: { not: null } },
+          select: dealSelect,
+          orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+          skip,
+          take,
+        }),
+      findDeletedById: (tx, organizationId, id) =>
+        tx.deal.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: dealSelect,
+        }),
+      restore: async (tx, organizationId, id, version) =>
+        (
+          await tx.deal.updateMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+            data: { deletedAt: null, version: { increment: 1 } },
+          })
+        ).count,
+      purge: async (tx, organizationId, id, version) =>
+        (
+          await tx.deal.deleteMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+          })
+        ).count,
+      displayName: (record) => record.title,
+      toItem: (record) => ({
+        id: record.id,
+        displayName: record.title,
+        subtitle: `${record.status} | ${record.value.toString()} ${record.currency}`,
+        deletedAt: requireDeletedAt("Deal", record.deletedAt),
+        deletedById: null,
+        metadataJson: {
+          status: record.status,
+          value: record.value.toString(),
+          currency: record.currency,
+          ownerId: record.ownerId,
+        },
+      }),
+    }),
+  ];
+
+  for (const adapter of adapters) {
+    if (!registry.get(adapter.entityType)) {
+      registry.register(adapter);
+    }
+  }
+}
