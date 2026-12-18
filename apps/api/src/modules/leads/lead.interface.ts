@@ -43,6 +43,25 @@ export interface CreateLeadInput {
   estimatedValue?: string | null;
   notes?: string | null;
   ownerId?: string | null;
+  dedupPolicy?: LeadDedupPolicy;
+}
+
+export type LeadDedupPolicy = "SKIP" | "MERGE" | "ERROR";
+export type LeadDedupAction = "CREATED" | "SKIPPED" | "MERGED";
+export type LeadDuplicateMatchType = "EMAIL" | "PHONE" | "EMAIL_AND_PHONE";
+
+export interface LeadDuplicateMatch {
+  leadId: string;
+  matchType: LeadDuplicateMatchType;
+  matchedNormalizedEmail: string | null;
+  matchedNormalizedPhone: string | null;
+}
+
+export interface LeadDedupResult {
+  action: LeadDedupAction;
+  matchedLeadId: string | null;
+  match: LeadDuplicateMatch | null;
+  lead: LeadDto;
 }
 
 export interface UpdateLeadInput {
@@ -101,6 +120,10 @@ export type LeadCursorPage = CursorPageResult<LeadDto>;
 
 export interface LeadCreateResult {
   lead: LeadDto;
+  dedupAction: LeadDedupAction;
+  matchedLeadId: string | null;
+  duplicateMatch: LeadDuplicateMatch | null;
+  dedup: LeadDedupResult;
 }
 
 export interface LeadUpdateResult {

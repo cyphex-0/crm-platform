@@ -20,6 +20,7 @@ export function createLeadRouter(deps: LeadRouteDependencies): Router {
 
   router.get("/", requireRead, controller.list);
   router.get("/:id", requireRead, controller.getById);
+  router.post("/dedup-check", requireRead, controller.checkDedup);
   router.post("/", requireWrite, controller.create);
   router.patch("/:id", requireWrite, controller.update);
   router.delete("/:id", requireDelete, controller.softDelete);

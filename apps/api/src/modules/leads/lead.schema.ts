@@ -35,7 +35,20 @@ const leadIdentitySchema = z.object({
   lastName: nonEmptyStringSchema.max(100),
   companyName: z.string().trim().max(160).nullish(),
   email: emailSchema.nullish(),
-  phone: z.string().trim().max(64).nullish(),
+  phone: z
+    .union([
+      z.string().trim().min(1).transform((value, ctx) => {
+        const normalized = normalizePhone(value);
+        if (!normalized) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Phone must be a valid E.164 number" });
+          return z.NEVER;
+        }
+        return normalized;
+      }),
+      z.literal("").transform(() => null),
+      z.null(),
+    ])
+    .nullish(),
   status: z.enum(LEAD_STATUSES),
   source: z.enum(LEAD_SOURCES),
   score: z.number().int().min(0).max(100).optional(),
@@ -48,7 +61,13 @@ const leadIdentitySchema = z.object({
   ownerId: uuidSchema.nullish(),
 });
 
-export const createLeadSchema = leadIdentitySchema;
+export const leadDedupPolicySchema = z.enum(["SKIP", "MERGE", "ERROR"]);
+
+export const createLeadSchema = leadIdentitySchema.extend({
+  dedupPolicy: leadDedupPolicySchema.optional().default("SKIP"),
+});
+
+export const importLeadRowSchema = createLeadSchema;
 
 export const updateLeadSchema = leadIdentitySchema
   .partial()

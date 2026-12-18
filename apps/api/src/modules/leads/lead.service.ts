@@ -1,4 +1,5 @@
 import {
+  BadRequestError,
   ConflictError,
   NotFoundError,
   Permission,
@@ -27,6 +28,8 @@ import type {
   LeadOffsetPagination,
   LeadUpdateResult,
   UpdateLeadInput,
+  LeadDuplicateMatch,
+  LeadDedupPolicy,
 } from "./lead.interface.js";
 
 type LeadRecord = Prisma.LeadGetPayload<Record<string, never>>;
@@ -168,6 +171,70 @@ export class LeadService {
     }
   }
 
+  private async findDuplicate(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    normalizedEmail: string | null,
+    normalizedPhone: string | null,
+  ): Promise<{ lead: LeadRecord; match: LeadDuplicateMatch } | null> {
+    const conditions: Prisma.LeadWhereInput[] = [];
+    if (normalizedEmail) conditions.push({ normalizedEmail });
+    if (normalizedPhone) conditions.push({ normalizedPhone });
+    if (conditions.length === 0) return null;
+
+    const lead = await tx.lead.findFirst({
+      where: {
+        organizationId,
+        deletedAt: null,
+        OR: conditions,
+      },
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    });
+    if (!lead) return null;
+
+    const emailMatched =
+      normalizedEmail !== null && lead.normalizedEmail === normalizedEmail;
+    const phoneMatched =
+      normalizedPhone !== null && lead.normalizedPhone === normalizedPhone;
+    return {
+      lead,
+      match: {
+        leadId: lead.id,
+        matchType:
+          emailMatched && phoneMatched
+            ? "EMAIL_AND_PHONE"
+            : emailMatched
+              ? "EMAIL"
+              : "PHONE",
+        matchedNormalizedEmail: emailMatched ? lead.normalizedEmail : null,
+        matchedNormalizedPhone: phoneMatched ? lead.normalizedPhone : null,
+      },
+    };
+  }
+
+  async checkLeadDuplicate(
+    actor: AuthContext,
+    input: Pick<CreateLeadInput, "email" | "phone">,
+  ): Promise<LeadDuplicateMatch | null> {
+    assertPermission(actor.role, Permission.LEADS_READ);
+    const normalizedEmail = normalizeOptionalEmail(input.email);
+    const normalizedPhone = normalizePhone(input.phone);
+
+    if (input.phone && !normalizedPhone) {
+      throw new BadRequestError("Phone must be a valid E.164 number");
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const match = await this.findDuplicate(
+        tx,
+        actor.organizationId,
+        normalizedEmail,
+        normalizedPhone,
+      );
+      return match?.match ?? null;
+    });
+  }
+
   async createLead(
     actor: AuthContext,
     input: CreateLeadInput,
@@ -177,8 +244,120 @@ export class LeadService {
 
     const normalizedEmail = normalizeOptionalEmail(input.email);
     const normalizedPhone = normalizePhone(input.phone);
+    if (input.phone && !normalizedPhone) {
+      throw new BadRequestError("Phone must be a valid E.164 number");
+    }
 
     return this.prisma.$transaction(async (tx) => {
+      const duplicate = await this.findDuplicate(
+        tx,
+        actor.organizationId,
+        normalizedEmail,
+        normalizedPhone,
+      );
+      if (duplicate) {
+        const policy: LeadDedupPolicy = input.dedupPolicy ?? "SKIP";
+        if (policy === "ERROR") {
+          throw new ConflictError("A lead already matches this email or phone", {
+            duplicateMatch: duplicate.match,
+          });
+        }
+        if (policy === "SKIP") {
+          const lead = toLeadDto(duplicate.lead);
+          const dedup = {
+            action: "SKIPPED" as const,
+            matchedLeadId: duplicate.lead.id,
+            match: duplicate.match,
+            lead,
+          };
+          return {
+            lead,
+            dedupAction: dedup.action,
+            matchedLeadId: dedup.matchedLeadId,
+            duplicateMatch: dedup.match,
+            dedup,
+          };
+        }
+
+        const existing = duplicate.lead;
+        const data: Prisma.LeadUpdateManyMutationInput & {
+          email?: string | null;
+          normalizedEmail?: string | null;
+          phone?: string | null;
+          normalizedPhone?: string | null;
+          companyName?: string | null;
+          estimatedValue?: Prisma.Decimal | null;
+          ownerId?: string | null;
+        } = { version: { increment: 1 } };
+
+        if (!existing.firstName.trim() && input.firstName.trim()) data.firstName = input.firstName;
+        if (!existing.lastName.trim() && input.lastName.trim()) data.lastName = input.lastName;
+        if (!existing.companyName?.trim() && input.companyName?.trim()) {
+          data.companyName = input.companyName.trim();
+        }
+        if (!existing.email && input.email) {
+          data.email = input.email.trim();
+          data.normalizedEmail = normalizedEmail;
+        }
+        if (!existing.phone && normalizedPhone) {
+          data.phone = normalizedPhone;
+          data.normalizedPhone = normalizedPhone;
+        }
+        if (existing.score === 0 && input.score && input.score > 0) data.score = input.score;
+        if (existing.estimatedValue === null && input.estimatedValue) {
+          data.estimatedValue = toDecimal(input.estimatedValue);
+        }
+        if (!existing.notes?.trim() && input.notes?.trim()) data.notes = input.notes.trim();
+        if (!existing.ownerId && input.ownerId) data.ownerId = input.ownerId;
+
+        const mergedCount = await tx.lead.updateMany({
+          where: {
+            id: existing.id,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            version: existing.version,
+          },
+          data,
+        });
+        if (mergedCount.count !== 1) {
+          throw new ConflictError("Lead changed while duplicate information was being merged");
+        }
+
+        const merged = await tx.lead.findFirst({
+          where: { id: existing.id, organizationId: actor.organizationId, deletedAt: null },
+        });
+        if (!merged) {
+          throw new ConflictError("Lead changed while duplicate information was being merged");
+        }
+
+        await this.auditLog.record(tx, {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "LEAD_DUPLICATE_MERGED",
+          entityType: "LEAD",
+          entityId: existing.id,
+          beforeJson: leadDtoToAuditJson(toLeadDto(existing)),
+          afterJson: leadDtoToAuditJson(toLeadDto(merged)),
+          ...meta,
+        });
+
+        const lead = toLeadDto(merged);
+        const dedup = {
+          action: "MERGED" as const,
+          matchedLeadId: existing.id,
+          match: duplicate.match,
+          lead,
+        };
+        return {
+          lead,
+          dedupAction: dedup.action,
+          matchedLeadId: dedup.matchedLeadId,
+          duplicateMatch: dedup.match,
+          dedup,
+        };
+      }
+
       await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
 
       const lead = await tx.lead.create({
@@ -215,7 +394,20 @@ export class LeadService {
         ...meta,
       });
 
-      return { lead: toLeadDto(lead) };
+      const leadDto = toLeadDto(lead);
+      const dedup = {
+        action: "CREATED" as const,
+        matchedLeadId: null,
+        match: null,
+        lead: leadDto,
+      };
+      return {
+        lead: leadDto,
+        dedupAction: dedup.action,
+        matchedLeadId: null,
+        duplicateMatch: null,
+        dedup,
+      };
     });
   }
 

@@ -19,6 +19,16 @@ function extractRequestMeta(req: Request): RequestMeta {
 
 export function createLeadController(service: LeadService) {
   return {
+    async checkDedup(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const input = createLeadSchema.parse(req.body);
+        const match = await service.checkLeadDuplicate(req.auth!, input);
+        res.status(200).json({ match });
+      } catch (error) {
+        next(error);
+      }
+    },
+
     async create(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const input = createLeadSchema.parse(req.body);
