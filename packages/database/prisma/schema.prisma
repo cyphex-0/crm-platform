@@ -42,6 +42,10 @@ enum UserStatus {
   DEACTIVATED
 }
 
+enum SequenceType {
+  QUOTATION
+}
+
 model Organization {
   id             String             @id @default(uuid()) @db.Uuid
   name           String             @db.VarChar(160)
@@ -60,6 +64,19 @@ model Organization {
   refreshSessions  RefreshSession[]
   invitations      Invitation[]
   auditLogs        AuditLog[]
+  sequences        OrganizationSequence[]
+}
+
+model OrganizationSequence {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  sequenceType   SequenceType
+  periodYear     Int
+  currentValue   Int          @default(0)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, sequenceType, periodYear])
 }
 
 model OrganizationSettings {
