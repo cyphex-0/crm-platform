@@ -1,15 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-} from "lucide-react";
-import { useState } from "react";
+import { useApolloClient } from "@apollo/client";
+import { ArrowDownToLine, ArrowUpFromLine, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -57,13 +51,19 @@ const leadFormSchema = z.object({
   phone: z
     .string()
     .trim()
-    .refine((value) => value === "" || /^\+[1-9]\d{7,14}$/.test(value), "Use an E.164 phone number"),
+    .refine(
+      (value) => value === "" || /^\+[1-9]\d{7,14}$/.test(value),
+      "Use an E.164 phone number",
+    ),
   status: z.nativeEnum(LeadStatus),
   source: z.nativeEnum(LeadSource),
   score: z.number().int().min(0).max(100),
   estimatedValue: z
     .string()
-    .refine((value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value), "Enter a non-negative amount"),
+    .refine(
+      (value) => value === "" || /^\d+(\.\d{1,2})?$/.test(value),
+      "Enter a non-negative amount",
+    ),
   notes: z.string().max(50_000),
 });
 
@@ -128,6 +128,7 @@ function leadDisplayName(lead: Pick<LeadRow, "firstName" | "lastName">): string 
 }
 
 export default function LeadsPage() {
+  const client = useApolloClient();
   const { user } = useAuth();
   const { showToast } = useToast();
   const role = user?.role;
@@ -163,6 +164,7 @@ export default function LeadsPage() {
   const [conversionTitle, setConversionTitle] = useState("");
   const [conversionValue, setConversionValue] = useState("");
   const [conversionStageId, setConversionStageId] = useState("");
+  const conversionInFlight = useRef(false);
 
   const { data, loading, error, refetch } = useLeadsQuery({
     variables: {
@@ -417,7 +419,8 @@ export default function LeadsPage() {
   };
 
   const handleConvert = async () => {
-    if (!convertTarget || !conversionStageId) return;
+    if (!convertTarget || !conversionStageId || conversionInFlight.current) return;
+    conversionInFlight.current = true;
     try {
       await convertLead({
         variables: {
@@ -429,14 +432,27 @@ export default function LeadsPage() {
             value: conversionValue || undefined,
           },
         },
-        refetchQueries: ["Leads", "LeadById", "Deals"],
+        fetchPolicy: "no-cache",
       });
-      setConvertTarget(null);
-      showToast({ title: "Lead converted to deal", variant: "success" });
     } catch (conversionError) {
+      conversionInFlight.current = false;
       showToast({
         title: "Unable to convert lead",
         description: conversionError instanceof Error ? conversionError.message : undefined,
+        variant: "error",
+      });
+      return;
+    }
+
+    conversionInFlight.current = false;
+    setConvertTarget(null);
+    showToast({ title: "Lead converted to deal", variant: "success" });
+    try {
+      await client.refetchQueries({ include: ["Leads", "LeadById", "Deals"] });
+    } catch (refreshError) {
+      showToast({
+        title: "Lead converted, but the page could not be refreshed",
+        description: refreshError instanceof Error ? refreshError.message : undefined,
         variant: "error",
       });
     }
@@ -499,7 +515,10 @@ export default function LeadsPage() {
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-[minmax(14rem,2fr)_1fr_1fr]">
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <Search
+                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
               <Input
                 aria-label="Search leads"
                 placeholder="Search name, company, email, phone…"
@@ -521,7 +540,9 @@ export default function LeadsPage() {
             >
               <option value="">All statuses</option>
               {Object.values(LeadStatus).map((status) => (
-                <option key={status} value={status}>{status}</option>
+                <option key={status} value={status}>
+                  {status}
+                </option>
               ))}
             </SelectField>
             <SelectField
@@ -534,7 +555,9 @@ export default function LeadsPage() {
             >
               <option value="">All sources</option>
               {Object.values(LeadSource).map((source) => (
-                <option key={source} value={source}>{source.replaceAll("_", " ")}</option>
+                <option key={source} value={source}>
+                  {source.replaceAll("_", " ")}
+                </option>
               ))}
             </SelectField>
           </div>
@@ -571,24 +594,48 @@ export default function LeadsPage() {
                         >
                           {leadDisplayName(lead)}
                         </button>
-                        <div className="text-xs text-muted-foreground">{lead.email ?? lead.phone ?? "No contact details"}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {lead.email ?? lead.phone ?? "No contact details"}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{lead.companyName ?? "—"}</td>
-                      <td className="px-4 py-3"><Badge variant={lead.status === LeadStatus.Qualified ? "success" : "neutral"}>{lead.status}</Badge></td>
-                      <td className="px-4 py-3 text-muted-foreground">{lead.source.replaceAll("_", " ")}</td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={lead.status === LeadStatus.Qualified ? "success" : "neutral"}
+                        >
+                          {lead.status}
+                        </Badge>
+                      </td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {lead.source.replaceAll("_", " ")}
+                      </td>
                       <td className="px-4 py-3 tabular-nums">{lead.score}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
                           {canWrite ? (
-                            <Button variant="ghost" size="sm" aria-label={`Edit ${leadDisplayName(lead)}`} onClick={() => openEdit(lead)}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Edit ${leadDisplayName(lead)}`}
+                              onClick={() => openEdit(lead)}
+                            >
                               <Pencil className="h-4 w-4" aria-hidden="true" />
                             </Button>
                           ) : null}
-                          {canConvert && !lead.convertedAt && lead.status !== LeadStatus.Converted ? (
-                            <Button variant="secondary" size="sm" onClick={() => openConvert(lead)}>Convert</Button>
+                          {canConvert &&
+                          !lead.convertedAt &&
+                          lead.status !== LeadStatus.Converted ? (
+                            <Button variant="secondary" size="sm" onClick={() => openConvert(lead)}>
+                              Convert
+                            </Button>
                           ) : null}
                           {canDelete ? (
-                            <Button variant="ghost" size="sm" aria-label={`Delete ${leadDisplayName(lead)}`} onClick={() => setDeleteTarget(lead)}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Delete ${leadDisplayName(lead)}`}
+                              onClick={() => setDeleteTarget(lead)}
+                            >
                               <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
                             </Button>
                           ) : null}
@@ -603,10 +650,26 @@ export default function LeadsPage() {
 
           {pageInfo && pageInfo.totalPages > 1 ? (
             <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>Page {pageInfo.page} of {pageInfo.totalPages}</span>
+              <span>
+                Page {pageInfo.page} of {pageInfo.totalPages}
+              </span>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
-                <Button variant="secondary" size="sm" disabled={page >= pageInfo.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((value) => value - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page >= pageInfo.totalPages}
+                  onClick={() => setPage((value) => value + 1)}
+                >
+                  Next
+                </Button>
               </div>
             </div>
           ) : null}
@@ -621,47 +684,111 @@ export default function LeadsPage() {
       >
         <form onSubmit={(event) => void form.handleSubmit(submitLead)(event)} className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormInput id="lead-first-name" label="First name" error={form.formState.errors.firstName?.message} {...form.register("firstName")} />
-            <FormInput id="lead-last-name" label="Last name" error={form.formState.errors.lastName?.message} {...form.register("lastName")} />
-            <FormInput id="lead-company" label="Company" error={form.formState.errors.companyName?.message} {...form.register("companyName")} />
-            <FormInput id="lead-email" label="Email" type="email" error={form.formState.errors.email?.message} {...form.register("email")} />
-            <FormInput id="lead-phone" label="Phone (E.164)" error={form.formState.errors.phone?.message} {...form.register("phone")} />
+            <FormInput
+              id="lead-first-name"
+              label="First name"
+              error={form.formState.errors.firstName?.message}
+              {...form.register("firstName")}
+            />
+            <FormInput
+              id="lead-last-name"
+              label="Last name"
+              error={form.formState.errors.lastName?.message}
+              {...form.register("lastName")}
+            />
+            <FormInput
+              id="lead-company"
+              label="Company"
+              error={form.formState.errors.companyName?.message}
+              {...form.register("companyName")}
+            />
+            <FormInput
+              id="lead-email"
+              label="Email"
+              type="email"
+              error={form.formState.errors.email?.message}
+              {...form.register("email")}
+            />
+            <FormInput
+              id="lead-phone"
+              label="Phone (E.164)"
+              error={form.formState.errors.phone?.message}
+              {...form.register("phone")}
+            />
             <div className="space-y-1.5">
-              <label htmlFor="lead-status" className="text-sm font-medium">Status</label>
+              <label htmlFor="lead-status" className="text-sm font-medium">
+                Status
+              </label>
               <SelectField id="lead-status" {...form.register("status")}>
-                {Object.values(LeadStatus).map((status) => <option key={status} value={status}>{status}</option>)}
+                {Object.values(LeadStatus).map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
               </SelectField>
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="lead-source" className="text-sm font-medium">Source</label>
+              <label htmlFor="lead-source" className="text-sm font-medium">
+                Source
+              </label>
               <SelectField id="lead-source" {...form.register("source")}>
-                {Object.values(LeadSource).map((source) => <option key={source} value={source}>{source.replaceAll("_", " ")}</option>)}
+                {Object.values(LeadSource).map((source) => (
+                  <option key={source} value={source}>
+                    {source.replaceAll("_", " ")}
+                  </option>
+                ))}
               </SelectField>
             </div>
-            <FormInput id="lead-score" label="Score (0-100)" type="number" error={form.formState.errors.score?.message} {...form.register("score", { valueAsNumber: true })} />
-            <FormInput id="lead-value" label="Estimated value" inputMode="decimal" error={form.formState.errors.estimatedValue?.message} {...form.register("estimatedValue")} />
+            <FormInput
+              id="lead-score"
+              label="Score (0-100)"
+              type="number"
+              error={form.formState.errors.score?.message}
+              {...form.register("score", { valueAsNumber: true })}
+            />
+            <FormInput
+              id="lead-value"
+              label="Estimated value"
+              inputMode="decimal"
+              error={form.formState.errors.estimatedValue?.message}
+              {...form.register("estimatedValue")}
+            />
           </div>
           <div className="space-y-1.5">
-            <label htmlFor="lead-notes" className="text-sm font-medium">Notes</label>
+            <label htmlFor="lead-notes" className="text-sm font-medium">
+              Notes
+            </label>
             <Textarea id="lead-notes" rows={3} {...form.register("notes")} />
           </div>
           {!editingLead ? (
             <div className="flex justify-start">
-              <Button variant="secondary" size="sm" type="button" disabled={checkingDuplicate} onClick={() => void handleDuplicateCheck()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                type="button"
+                disabled={checkingDuplicate}
+                onClick={() => void handleDuplicateCheck()}
+              >
                 {checkingDuplicate ? "Checking…" : "Check for duplicates"}
               </Button>
             </div>
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setFormOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={creating || updating}>{creating || updating ? "Saving…" : "Save lead"}</Button>
+            <Button variant="secondary" onClick={() => setFormOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={creating || updating}>
+              {creating || updating ? "Saving…" : "Save lead"}
+            </Button>
           </div>
         </form>
       </ModalDialog>
 
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
         title="Delete lead?"
         description={`"${deleteTarget ? leadDisplayName(deleteTarget) : ""}" will be soft-deleted and can be restored from the recycle bin.`}
         confirmLabel="Delete lead"
@@ -672,12 +799,19 @@ export default function LeadsPage() {
 
       <ModalDialog
         open={Boolean(detailId)}
-        onOpenChange={(open) => { if (!open) setDetailId(null); }}
+        onOpenChange={(open) => {
+          if (!open) setDetailId(null);
+        }}
         title="Lead details"
       >
-        {detailLoading ? <p className="text-sm text-muted-foreground">Loading lead…</p> : detailData?.lead ? (
+        {detailLoading ? (
+          <p className="text-sm text-muted-foreground">Loading lead…</p>
+        ) : detailData?.lead ? (
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <DetailItem label="Name" value={`${detailData.lead.firstName} ${detailData.lead.lastName}`} />
+            <DetailItem
+              label="Name"
+              value={`${detailData.lead.firstName} ${detailData.lead.lastName}`}
+            />
             <DetailItem label="Company" value={detailData.lead.companyName} />
             <DetailItem label="Email" value={detailData.lead.email} />
             <DetailItem label="Phone" value={detailData.lead.phone} />
@@ -685,7 +819,9 @@ export default function LeadsPage() {
             <DetailItem label="Source" value={detailData.lead.source} />
             <DetailItem label="Notes" value={detailData.lead.notes} />
           </dl>
-        ) : <p className="text-sm text-muted-foreground">Lead details are unavailable.</p>}
+        ) : (
+          <p className="text-sm text-muted-foreground">Lead details are unavailable.</p>
+        )}
       </ModalDialog>
 
       <ModalDialog
@@ -710,40 +846,67 @@ export default function LeadsPage() {
           />
           {importFile ? (
             <>
-              <p className="text-xs text-muted-foreground">{importFile.name} · {(importFile.size / 1024).toFixed(1)} KB</p>
+              <p className="text-xs text-muted-foreground">
+                {importFile.name} · {(importFile.size / 1024).toFixed(1)} KB
+              </p>
               {previewRows.length > 0 ? (
                 <div className="overflow-x-auto rounded-md border border-border">
                   <table className="w-full text-left text-xs">
                     <thead className="bg-muted/50">
-                      <tr>{previewRows[0]?.map((heading, index) => <th key={`${heading}-${index}`} className="px-2 py-2 font-medium">{heading}</th>)}</tr>
+                      <tr>
+                        {previewRows[0]?.map((heading, index) => (
+                          <th key={`${heading}-${index}`} className="px-2 py-2 font-medium">
+                            {heading}
+                          </th>
+                        ))}
+                      </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
                       {previewRows.slice(1).map((row, rowIndex) => (
                         <tr key={rowIndex}>
-                          {previewRows[0]?.map((_, columnIndex) => <td key={columnIndex} className="max-w-40 truncate px-2 py-2">{row[columnIndex] ?? ""}</td>)}
+                          {previewRows[0]?.map((_, columnIndex) => (
+                            <td key={columnIndex} className="max-w-40 truncate px-2 py-2">
+                              {row[columnIndex] ?? ""}
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-              ) : <p className="text-sm text-muted-foreground">No preview rows found.</p>}
+              ) : (
+                <p className="text-sm text-muted-foreground">No preview rows found.</p>
+              )}
               <div className="space-y-1.5">
-                <label htmlFor="lead-dedup-policy" className="text-sm font-medium">Duplicate handling</label>
-                <SelectField id="lead-dedup-policy" value={dedupPolicy} onChange={(event) => setDedupPolicy(event.target.value as LeadDedupPolicy)}>
+                <label htmlFor="lead-dedup-policy" className="text-sm font-medium">
+                  Duplicate handling
+                </label>
+                <SelectField
+                  id="lead-dedup-policy"
+                  value={dedupPolicy}
+                  onChange={(event) => setDedupPolicy(event.target.value as LeadDedupPolicy)}
+                >
                   <option value={LeadDedupPolicy.Skip}>Skip duplicates</option>
                   <option value={LeadDedupPolicy.Merge}>Merge missing fields</option>
                   <option value={LeadDedupPolicy.Error}>Report duplicates as errors</option>
                 </SelectField>
               </div>
             </>
-          ) : <p className="text-sm text-muted-foreground">Select a CSV file up to 10 MB to preview.</p>}
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Select a CSV file up to 10 MB to preview.
+            </p>
+          )}
           {importResult ? (
             <div role="status" className="rounded-md border border-border bg-muted/30 p-3 text-sm">
-              Imported: {importResult.created} created, {importResult.merged} merged, {importResult.skipped} skipped, {importResult.failed} failed.
+              Imported: {importResult.created} created, {importResult.merged} merged,{" "}
+              {importResult.skipped} skipped, {importResult.failed} failed.
             </div>
           ) : null}
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setImportOpen(false)}>Close</Button>
+            <Button variant="secondary" onClick={() => setImportOpen(false)}>
+              Close
+            </Button>
             <Button disabled={!importFile || importing} onClick={() => void handleImport()}>
               {importing ? "Importing…" : "Import CSV"}
             </Button>
@@ -753,23 +916,58 @@ export default function LeadsPage() {
 
       <ModalDialog
         open={Boolean(convertTarget)}
-        onOpenChange={(open) => { if (!open) setConvertTarget(null); }}
+        onOpenChange={(open) => {
+          if (!open) setConvertTarget(null);
+        }}
         title="Convert lead to deal"
         description="A company and contact will be created or linked from the lead where possible."
       >
-        <form onSubmit={(event) => { event.preventDefault(); void handleConvert(); }} className="space-y-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleConvert();
+          }}
+          className="space-y-4"
+        >
           <div className="space-y-1.5">
-            <label htmlFor="conversion-stage" className="text-sm font-medium">Pipeline stage</label>
-            <SelectField id="conversion-stage" value={conversionStageId} onChange={(event) => setConversionStageId(event.target.value)} required>
+            <label htmlFor="conversion-stage" className="text-sm font-medium">
+              Pipeline stage
+            </label>
+            <SelectField
+              id="conversion-stage"
+              value={conversionStageId}
+              onChange={(event) => setConversionStageId(event.target.value)}
+              required
+            >
               <option value="">Select a stage</option>
-              {stagesData?.pipelineStages.map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
+              {stagesData?.pipelineStages.map((stage) => (
+                <option key={stage.id} value={stage.id}>
+                  {stage.name}
+                </option>
+              ))}
             </SelectField>
           </div>
-          <FormInput id="conversion-title" label="Deal title" value={conversionTitle} onChange={(event) => setConversionTitle(event.target.value)} maxLength={160} />
-          <FormInput id="conversion-value" label="Deal value" value={conversionValue} onChange={(event) => setConversionValue(event.target.value)} inputMode="decimal" />
+          <FormInput
+            id="conversion-title"
+            label="Deal title"
+            value={conversionTitle}
+            onChange={(event) => setConversionTitle(event.target.value)}
+            maxLength={160}
+          />
+          <FormInput
+            id="conversion-value"
+            label="Deal value"
+            value={conversionValue}
+            onChange={(event) => setConversionValue(event.target.value)}
+            inputMode="decimal"
+          />
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setConvertTarget(null)}>Cancel</Button>
-            <Button type="submit" disabled={converting || !conversionStageId}>{converting ? "Converting…" : "Convert to deal"}</Button>
+            <Button variant="secondary" onClick={() => setConvertTarget(null)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={converting || !conversionStageId}>
+              {converting ? "Converting…" : "Convert to deal"}
+            </Button>
           </div>
         </form>
       </ModalDialog>
@@ -785,7 +983,9 @@ function FormInput({
 }: React.ComponentProps<typeof Input> & { id: string; label: string; error?: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
       <Input id={id} hasError={Boolean(error)} {...props} />
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>

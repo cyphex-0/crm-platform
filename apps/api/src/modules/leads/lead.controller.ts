@@ -1,6 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import type { RequestMeta } from "../common/request-meta.js";
 import {
+  checkLeadDuplicateSchema,
   createLeadSchema,
   convertLeadSchema,
   deleteLeadSchema,
@@ -22,7 +23,7 @@ export function createLeadController(service: LeadService) {
   return {
     async checkDedup(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
-        const input = createLeadSchema.parse(req.body);
+        const input = checkLeadDuplicateSchema.parse(req.body);
         const match = await service.checkLeadDuplicate(req.auth!, input);
         res.status(200).json({ match });
       } catch (error) {

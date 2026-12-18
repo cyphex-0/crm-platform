@@ -1,9 +1,4 @@
-import type {
-  BizPilotPrismaClient,
-  Organization,
-  Prisma,
-  User,
-} from "@bizpilot/database";
+import type { BizPilotPrismaClient, Organization, Prisma, User } from "@bizpilot/database";
 import DataLoader from "dataloader";
 
 type Company = Prisma.CompanyGetPayload<Record<string, never>>;
@@ -50,9 +45,7 @@ function createEntityLoader<T extends { id: string }>(
       );
       const rows = ids.length > 0 ? await fetch(organizationId, ids) : [];
       const found = new Map(rows.map((row) => [row.id, row]));
-      return keys.map((key) =>
-        key.orgId === organizationId ? found.get(key.id) ?? null : null,
-      );
+      return keys.map((key) => (key.orgId === organizationId ? (found.get(key.id) ?? null) : null));
     },
     { cacheKeyFn: (key) => `${key.orgId}:${key.id}` },
   );
@@ -77,9 +70,7 @@ function createCompanyCollectionLoader<T extends { companyId: string | null }>(
         group.push(row);
         grouped.set(row.companyId, group);
       }
-      return keys.map((key) =>
-        key.orgId === organizationId ? grouped.get(key.id) ?? [] : [],
-      );
+      return keys.map((key) => (key.orgId === organizationId ? (grouped.get(key.id) ?? []) : []));
     },
     { cacheKeyFn: (key) => `${key.orgId}:${key.id}` },
   );
@@ -163,17 +154,21 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
       where: { organizationId, id: { in: ids }, deletedAt: null },
     }),
   );
-  const contactsByCompanyLoader = createCompanyCollectionLoader<Contact>(deps, (organizationId, companyIds) =>
-    deps.prisma.contact.findMany({
-      where: { organizationId, companyId: { in: companyIds }, deletedAt: null },
-      orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
-    }),
+  const contactsByCompanyLoader = createCompanyCollectionLoader<Contact>(
+    deps,
+    (organizationId, companyIds) =>
+      deps.prisma.contact.findMany({
+        where: { organizationId, companyId: { in: companyIds }, deletedAt: null },
+        orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+      }),
   );
-  const dealsByCompanyLoader = createCompanyCollectionLoader<Deal>(deps, (organizationId, companyIds) =>
-    deps.prisma.deal.findMany({
-      where: { organizationId, companyId: { in: companyIds }, deletedAt: null },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    }),
+  const dealsByCompanyLoader = createCompanyCollectionLoader<Deal>(
+    deps,
+    (organizationId, companyIds) =>
+      deps.prisma.deal.findMany({
+        where: { organizationId, companyId: { in: companyIds }, deletedAt: null },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
   );
 
   return {

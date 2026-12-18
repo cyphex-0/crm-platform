@@ -2,11 +2,19 @@ import { nonEmptyStringSchema, uuidSchema } from "@bizpilot/shared";
 import { z } from "zod";
 
 const dealStatusSchema = z.enum(["OPEN", "WON", "LOST"]);
-const decimalValueSchema = z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Value must be a non-negative decimal");
+const decimalValueSchema = z
+  .string()
+  .trim()
+  .regex(/^\d+(\.\d{1,2})?$/, "Value must be a non-negative decimal");
 const dealFields = z.object({
   title: nonEmptyStringSchema.max(160),
   value: decimalValueSchema,
-  currency: z.string().trim().length(3).transform((value) => value.toUpperCase()).optional(),
+  currency: z
+    .string()
+    .trim()
+    .length(3)
+    .transform((value) => value.toUpperCase())
+    .optional(),
   status: dealStatusSchema.optional(),
   expectedCloseDate: z.coerce.date().nullable().optional(),
   stageId: uuidSchema,

@@ -61,7 +61,11 @@ export class ContactService {
     private readonly maxPageSize: number,
   ) {}
 
-  private async assertOwner(tx: Prisma.TransactionClient, organizationId: string, ownerId?: string | null) {
+  private async assertOwner(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    ownerId?: string | null,
+  ) {
     if (!ownerId) return;
     const user = await tx.user.findFirst({
       where: { id: ownerId, organizationId, status: "ACTIVE" },
@@ -70,7 +74,11 @@ export class ContactService {
     if (!user) throw new NotFoundError("Contact owner not found in organization", { ownerId });
   }
 
-  private async assertCompany(tx: Prisma.TransactionClient, organizationId: string, companyId?: string | null) {
+  private async assertCompany(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    companyId?: string | null,
+  ) {
     if (!companyId) return;
     const company = await tx.company.findFirst({
       where: { id: companyId, organizationId, deletedAt: null },
@@ -89,14 +97,19 @@ export class ContactService {
     return contact;
   }
 
-  async create(actor: AuthContext, input: CreateContactInput, meta: RequestMeta = {}): Promise<ContactDto> {
+  async create(
+    actor: AuthContext,
+    input: CreateContactInput,
+    meta: RequestMeta = {},
+  ): Promise<ContactDto> {
     assertPermission(actor.role, Permission.CONTACTS_WRITE);
     return this.prisma.$transaction(async (tx) => {
       await this.assertCompany(tx, actor.organizationId, input.companyId);
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
       const normalizedEmail = normalizeOptionalEmail(input.email);
       const normalizedPhone = normalizePhone(input.phone);
-      if (input.phone && !normalizedPhone) throw new ConflictError("Phone must be a valid E.164 number");
+      if (input.phone && !normalizedPhone)
+        throw new ConflictError("Phone must be a valid E.164 number");
       const contact = await tx.contact.create({
         data: {
           organizationId: actor.organizationId,
@@ -113,9 +126,14 @@ export class ContactService {
       });
       const dto = toDto(contact);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "CONTACT_CREATED", entityType: "CONTACT", entityId: contact.id,
-        afterJson: auditJson(dto), ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "CONTACT_CREATED",
+        entityType: "CONTACT",
+        entityId: contact.id,
+        afterJson: auditJson(dto),
+        ...meta,
       });
       return dto;
     });
@@ -144,25 +162,32 @@ export class ContactService {
       ...(filters.companyId ? { companyId: filters.companyId } : {}),
       ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
       ...(filters.search
-        ? { OR: [
-            { firstName: { contains: filters.search, mode: "insensitive" } },
-            { lastName: { contains: filters.search, mode: "insensitive" } },
-            { email: { contains: filters.search, mode: "insensitive" } },
-            { normalizedEmail: { contains: filters.search.toLowerCase(), mode: "insensitive" } },
-            { phone: { contains: filters.search, mode: "insensitive" } },
-            { normalizedPhone: { contains: filters.search, mode: "insensitive" } },
-          ] }
+        ? {
+            OR: [
+              { firstName: { contains: filters.search, mode: "insensitive" } },
+              { lastName: { contains: filters.search, mode: "insensitive" } },
+              { email: { contains: filters.search, mode: "insensitive" } },
+              { normalizedEmail: { contains: filters.search.toLowerCase(), mode: "insensitive" } },
+              { phone: { contains: filters.search, mode: "insensitive" } },
+              { normalizedPhone: { contains: filters.search, mode: "insensitive" } },
+            ],
+          }
         : {}),
     };
     const [totalCount, records] = await Promise.all([
       this.prisma.contact.count({ where }),
       this.prisma.contact.findMany({
-        where, orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
-        skip: (page - 1) * pageSize, take: pageSize,
+        where,
+        orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
       }),
     ]);
     return {
-      items: records.map(toDto), totalCount, page, pageSize,
+      items: records.map(toDto),
+      totalCount,
+      page,
+      pageSize,
       totalPages: totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize),
     };
   }
@@ -176,7 +201,8 @@ export class ContactService {
     assertPermission(actor.role, Permission.CONTACTS_WRITE);
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireContact(tx, actor.organizationId, id);
-      if (current.version !== input.version) throw new VersionConflictError(input.version, current.version);
+      if (current.version !== input.version)
+        throw new VersionConflictError(input.version, current.version);
       await this.assertCompany(tx, actor.organizationId, input.companyId);
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
       const data: Prisma.ContactUpdateManyMutationInput & {
@@ -191,7 +217,8 @@ export class ContactService {
       }
       if (input.phone !== undefined) {
         const normalizedPhone = normalizePhone(input.phone);
-        if (input.phone && !normalizedPhone) throw new ConflictError("Phone must be a valid E.164 number");
+        if (input.phone && !normalizedPhone)
+          throw new ConflictError("Phone must be a valid E.164 number");
         data.phone = normalizedPhone;
         data.normalizedPhone = normalizedPhone;
       }
@@ -199,23 +226,37 @@ export class ContactService {
       if (input.companyId !== undefined) data.companyId = input.companyId;
       if (input.ownerId !== undefined) data.ownerId = input.ownerId;
       const result = await tx.contact.updateMany({
-        where: { id, organizationId: actor.organizationId, deletedAt: null, version: input.version },
+        where: {
+          id,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          version: input.version,
+        },
         data,
       });
       if (result.count !== 1) throw new VersionConflictError(input.version, current.version);
       const updated = await this.requireContact(tx, actor.organizationId, id);
       const dto = toDto(updated);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "CONTACT_UPDATED", entityType: "CONTACT", entityId: id,
-        beforeJson: auditJson(toDto(current)), afterJson: auditJson(dto), ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "CONTACT_UPDATED",
+        entityType: "CONTACT",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: auditJson(dto),
+        ...meta,
       });
       return dto;
     });
   }
 
   async softDelete(
-    actor: AuthContext, id: string, version: number, meta: RequestMeta = {},
+    actor: AuthContext,
+    id: string,
+    version: number,
+    meta: RequestMeta = {},
   ): Promise<ContactDeleteResult> {
     assertPermission(actor.role, Permission.CONTACTS_DELETE);
     return this.prisma.$transaction(async (tx) => {
@@ -229,9 +270,15 @@ export class ContactService {
       if (result.count !== 1) throw new VersionConflictError(version, current.version);
       const deleted = { id, deletedAt, version: version + 1 };
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "CONTACT_SOFT_DELETED", entityType: "CONTACT", entityId: id,
-        beforeJson: auditJson(toDto(current)), afterJson: deleted, ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "CONTACT_SOFT_DELETED",
+        entityType: "CONTACT",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: deleted,
+        ...meta,
       });
       return deleted;
     });
@@ -246,19 +293,31 @@ export class ContactService {
     assertPermission(actor.role, Permission.CONTACTS_WRITE);
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireContact(tx, actor.organizationId, id);
-      if (current.version !== input.version) throw new VersionConflictError(input.version, current.version);
+      if (current.version !== input.version)
+        throw new VersionConflictError(input.version, current.version);
       await this.assertCompany(tx, actor.organizationId, input.companyId);
       const result = await tx.contact.updateMany({
-        where: { id, organizationId: actor.organizationId, deletedAt: null, version: input.version },
+        where: {
+          id,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          version: input.version,
+        },
         data: { companyId: input.companyId, version: { increment: 1 } },
       });
       if (result.count !== 1) throw new VersionConflictError(input.version, current.version);
       const updated = await this.requireContact(tx, actor.organizationId, id);
       const dto = toDto(updated);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "CONTACT_COMPANY_LINK_UPDATED", entityType: "CONTACT", entityId: id,
-        beforeJson: auditJson(toDto(current)), afterJson: auditJson(dto), ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "CONTACT_COMPANY_LINK_UPDATED",
+        entityType: "CONTACT",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: auditJson(dto),
+        ...meta,
       });
       return dto;
     });

@@ -1,5 +1,8 @@
 import { Permission } from "@bizpilot/shared";
-import type { ActivityDto, ActivityListFilters } from "../../modules/activities/activity.interface.js";
+import type {
+  ActivityDto,
+  ActivityListFilters,
+} from "../../modules/activities/activity.interface.js";
 import type { CompanyDto, CompanyListFilters } from "../../modules/companies/company.interface.js";
 import type { ContactDto, ContactListFilters } from "../../modules/contacts/contact.interface.js";
 import type { DealDto, DealListFilters } from "../../modules/deals/deal.interface.js";
@@ -60,10 +63,7 @@ function companyKey(parent: { organizationId: string; id: string }) {
   return { orgId: parent.organizationId, id: parent.id };
 }
 
-function linkedEntityKey(
-  parent: { organizationId: string },
-  id: string | null,
-) {
+function linkedEntityKey(parent: { organizationId: string }, id: string | null) {
   return id ? { orgId: parent.organizationId, id } : null;
 }
 
@@ -99,11 +99,15 @@ export const phase2Resolvers = {
       ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
-      const query = listCompaniesSchema.parse({ ...(args.filter ?? {}), ...(args.pagination ?? {}) });
+      const query = listCompaniesSchema.parse({
+        ...(args.filter ?? {}),
+        ...(args.pagination ?? {}),
+      });
       const { page, pageSize, ...filters } = query;
-      return ctx.services.companyService.list(
-        auth, filters, { page: page ?? 1, pageSize: pageSize ?? 25 },
-      );
+      return ctx.services.companyService.list(auth, filters, {
+        page: page ?? 1,
+        pageSize: pageSize ?? 25,
+      });
     },
     contact: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.CONTACTS_READ);
@@ -116,11 +120,15 @@ export const phase2Resolvers = {
       ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.CONTACTS_READ);
-      const query = listContactsSchema.parse({ ...(args.filter ?? {}), ...(args.pagination ?? {}) });
+      const query = listContactsSchema.parse({
+        ...(args.filter ?? {}),
+        ...(args.pagination ?? {}),
+      });
       const { page, pageSize, ...filters } = query;
-      return ctx.services.contactService.list(
-        auth, filters, { page: page ?? 1, pageSize: pageSize ?? 25 },
-      );
+      return ctx.services.contactService.list(auth, filters, {
+        page: page ?? 1,
+        pageSize: pageSize ?? 25,
+      });
     },
     deal: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.DEALS_READ);
@@ -135,9 +143,10 @@ export const phase2Resolvers = {
       const auth = await requireGqlPermission(ctx, Permission.DEALS_READ);
       const query = listDealsSchema.parse({ ...(args.filter ?? {}), ...(args.pagination ?? {}) });
       const { page, pageSize, ...filters } = query;
-      return ctx.services.dealService.list(
-        auth, filters, { page: page ?? 1, pageSize: pageSize ?? 25 },
-      );
+      return ctx.services.dealService.list(auth, filters, {
+        page: page ?? 1,
+        pageSize: pageSize ?? 25,
+      });
     },
     activity: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
@@ -150,11 +159,15 @@ export const phase2Resolvers = {
       ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
-      const query = listActivitiesSchema.parse({ ...(args.filter ?? {}), ...(args.pagination ?? {}) });
+      const query = listActivitiesSchema.parse({
+        ...(args.filter ?? {}),
+        ...(args.pagination ?? {}),
+      });
       const { page, pageSize, ...filters } = query;
-      return ctx.services.activityService.list(
-        auth, filters, { page: page ?? 1, pageSize: pageSize ?? 25 },
-      );
+      return ctx.services.activityService.list(auth, filters, {
+        page: page ?? 1,
+        pageSize: pageSize ?? 25,
+      });
     },
   },
 
@@ -162,24 +175,38 @@ export const phase2Resolvers = {
     createLead: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.LEADS_WRITE);
       return ctx.services.leadService.createLead(
-        auth, createLeadSchema.parse(args.input), ctx.requestMeta,
+        auth,
+        createLeadSchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
-    updateLead: async (_parent: unknown, args: { id: string; input: unknown }, ctx: GraphQLContext) => {
+    updateLead: async (
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
+    ) => {
       const auth = await requireGqlPermission(ctx, Permission.LEADS_WRITE);
       const { id } = getLeadByIdSchema.parse({ id: args.id });
       const result = await ctx.services.leadService.updateLead(
-        auth, id, updateLeadSchema.parse(args.input), ctx.requestMeta,
+        auth,
+        id,
+        updateLeadSchema.parse(args.input),
+        ctx.requestMeta,
       );
       return result.lead;
     },
     deleteLead: async (
-      _parent: unknown, args: { id: string; version: number }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; version: number },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.LEADS_DELETE);
       const { id } = getLeadByIdSchema.parse({ id: args.id });
       return ctx.services.leadService.softDeleteLead(
-        auth, id, deleteLeadSchema.parse({ version: args.version }).version, ctx.requestMeta,
+        auth,
+        id,
+        deleteLeadSchema.parse({ version: args.version }).version,
+        ctx.requestMeta,
       );
     },
     checkLeadDuplicate: async (
@@ -191,32 +218,46 @@ export const phase2Resolvers = {
       return ctx.services.leadService.checkLeadDuplicate(auth, args);
     },
     convertLeadToDeal: async (
-      _parent: unknown, args: { id: string; input: unknown }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.LEADS_CONVERT);
       await requireGqlPermission(ctx, Permission.DEALS_WRITE);
       const { id } = getLeadByIdSchema.parse({ id: args.id });
       return ctx.services.leadService.convertLeadToDeal(
-        auth, id, convertLeadSchema.parse(args.input), ctx.requestMeta,
+        auth,
+        id,
+        convertLeadSchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     createCompany: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_WRITE);
       return ctx.services.companyService.create(
-        auth, createCompanySchema.parse(args.input), ctx.requestMeta,
+        auth,
+        createCompanySchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     updateCompany: async (
-      _parent: unknown, args: { id: string; input: unknown }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_WRITE);
       const { id } = companyIdSchema.parse({ id: args.id });
       return ctx.services.companyService.update(
-        auth, id, updateCompanySchema.parse(args.input), ctx.requestMeta,
+        auth,
+        id,
+        updateCompanySchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     deleteCompany: async (
-      _parent: unknown, args: { id: string; version: number }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; version: number },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_DELETE);
       const { id } = companyIdSchema.parse({ id: args.id });
@@ -231,10 +272,15 @@ export const phase2Resolvers = {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_WRITE);
       await requireGqlPermission(ctx, Permission.CONTACTS_WRITE);
       const { id, contactId } = companyContactIdSchema.parse({
-        id: args.companyId, contactId: args.contactId,
+        id: args.companyId,
+        contactId: args.contactId,
       });
       await ctx.services.companyService.linkContact(
-        auth, id, contactId, companyLinkSchema.parse({ version: args.version }), ctx.requestMeta,
+        auth,
+        id,
+        contactId,
+        companyLinkSchema.parse({ version: args.version }),
+        ctx.requestMeta,
       );
       return true;
     },
@@ -247,51 +293,76 @@ export const phase2Resolvers = {
       await requireGqlPermission(ctx, Permission.DEALS_WRITE);
       const { id, dealId } = companyDealIdSchema.parse({ id: args.companyId, dealId: args.dealId });
       await ctx.services.companyService.linkDeal(
-        auth, id, dealId, companyLinkSchema.parse({ version: args.version }), ctx.requestMeta,
+        auth,
+        id,
+        dealId,
+        companyLinkSchema.parse({ version: args.version }),
+        ctx.requestMeta,
       );
       return true;
     },
     createContact: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.CONTACTS_WRITE);
       return ctx.services.contactService.create(
-        auth, createContactSchema.parse(args.input), ctx.requestMeta,
+        auth,
+        createContactSchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     updateContact: async (
-      _parent: unknown, args: { id: string; input: unknown }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.CONTACTS_WRITE);
       const { id } = contactIdSchema.parse({ id: args.id });
       return ctx.services.contactService.update(
-        auth, id, updateContactSchema.parse(args.input), ctx.requestMeta,
+        auth,
+        id,
+        updateContactSchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     deleteContact: async (
-      _parent: unknown, args: { id: string; version: number }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; version: number },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.CONTACTS_DELETE);
       const { id } = contactIdSchema.parse({ id: args.id });
       return ctx.services.contactService.softDelete(
-        auth, id, contactDeleteSchema.parse({ version: args.version }).version, ctx.requestMeta,
+        auth,
+        id,
+        contactDeleteSchema.parse({ version: args.version }).version,
+        ctx.requestMeta,
       );
     },
     linkContactCompany: async (
-      _parent: unknown, args: { id: string; input: unknown }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.CONTACTS_WRITE);
       const { id } = contactIdSchema.parse({ id: args.id });
       return ctx.services.contactService.linkToCompany(
-        auth, id, contactCompanyLinkSchema.parse(args.input), ctx.requestMeta,
+        auth,
+        id,
+        contactCompanyLinkSchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     createDeal: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.DEALS_WRITE);
       return ctx.services.dealService.create(
-        auth, createDealSchema.parse(args.input), ctx.requestMeta,
+        auth,
+        createDealSchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     updateDeal: async (
-      _parent: unknown, args: { id: string; input: unknown }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.DEALS_WRITE);
       const { id } = dealIdSchema.parse({ id: args.id });
@@ -300,27 +371,39 @@ export const phase2Resolvers = {
       return ctx.services.dealService.update(auth, id, input, ctx.requestMeta);
     },
     deleteDeal: async (
-      _parent: unknown, args: { id: string; version: number }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; version: number },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.DEALS_DELETE);
       const { id } = dealIdSchema.parse({ id: args.id });
       return ctx.services.dealService.softDelete(
-        auth, id, dealDeleteSchema.parse({ version: args.version }).version, ctx.requestMeta,
+        auth,
+        id,
+        dealDeleteSchema.parse({ version: args.version }).version,
+        ctx.requestMeta,
       );
     },
     createActivity: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
       return ctx.services.activityService.create(
-        auth, createActivitySchema.parse(args.input), ctx.requestMeta,
+        auth,
+        createActivitySchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     updateActivity: async (
-      _parent: unknown, args: { id: string; input: unknown }, ctx: GraphQLContext,
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
       const { id } = activityIdSchema.parse({ id: args.id });
       return ctx.services.activityService.update(
-        auth, id, updateActivitySchema.parse(args.input), ctx.requestMeta,
+        auth,
+        id,
+        updateActivitySchema.parse(args.input),
+        ctx.requestMeta,
       );
     },
     markActivityComplete: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {

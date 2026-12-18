@@ -1,9 +1,5 @@
-import type {
-  LeadSource,
-  LeadStatus,
-  OffsetPageResult,
-  CursorPageResult,
-} from "@bizpilot/shared";
+import type { LeadSource, LeadStatus, OffsetPageResult, CursorPageResult } from "@bizpilot/shared";
+import type { DealDto } from "../deals/deal.interface.js";
 
 export interface LeadDto {
   id: string;
@@ -95,13 +91,7 @@ export interface LeadListFilters {
 }
 
 export type LeadSortField =
-  | "createdAt"
-  | "updatedAt"
-  | "firstName"
-  | "lastName"
-  | "companyName"
-  | "score"
-  | "status";
+  "createdAt" | "updatedAt" | "firstName" | "lastName" | "companyName" | "score" | "status";
 
 export type SortDirection = "asc" | "desc";
 
@@ -144,19 +134,7 @@ export interface LeadConversionResult {
   lead: LeadDto;
   companyId: string | null;
   contactId: string | null;
-  deal: {
-    id: string;
-    organizationId: string;
-    title: string;
-    value: string;
-    currency: string;
-    stageId: string;
-    companyId: string | null;
-    contactId: string | null;
-    ownerId: string | null;
-    expectedCloseDate: Date | null;
-    version: number;
-  };
+  deal: DealDto;
 }
 
 export interface LeadDeleteResult {

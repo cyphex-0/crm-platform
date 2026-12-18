@@ -37,14 +37,21 @@ const leadIdentitySchema = z.object({
   email: emailSchema.nullish(),
   phone: z
     .union([
-      z.string().trim().min(1).transform((value, ctx) => {
-        const normalized = normalizePhone(value);
-        if (!normalized) {
-          ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Phone must be a valid E.164 number" });
-          return z.NEVER;
-        }
-        return normalized;
-      }),
+      z
+        .string()
+        .trim()
+        .min(1)
+        .transform((value, ctx) => {
+          const normalized = normalizePhone(value);
+          if (!normalized) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: "Phone must be a valid E.164 number",
+            });
+            return z.NEVER;
+          }
+          return normalized;
+        }),
       z.literal("").transform(() => null),
       z.null(),
     ])
@@ -65,6 +72,11 @@ export const leadDedupPolicySchema = z.enum(["SKIP", "MERGE", "ERROR"]);
 
 export const createLeadSchema = leadIdentitySchema.extend({
   dedupPolicy: leadDedupPolicySchema.optional().default("SKIP"),
+});
+
+export const checkLeadDuplicateSchema = z.object({
+  email: normalizedEmailSchema,
+  phone: normalizedPhoneSchema,
 });
 
 export const importLeadRowSchema = createLeadSchema;
@@ -120,12 +132,30 @@ export const listLeadsSchema = z
     page: z.coerce.number().int().min(1).optional(),
     pageSize: z.coerce.number().int().min(1).max(100).optional(),
   })
-  .refine((value) => value.minScore === undefined || value.maxScore === undefined || value.minScore <= value.maxScore, {
-    message: "minScore must be less than or equal to maxScore",
-  })
-  .refine((value) => value.createdAfter === undefined || value.createdBefore === undefined || value.createdAfter <= value.createdBefore, {
-    message: "createdAfter must be before or equal to createdBefore",
-  })
-  .refine((value) => value.updatedAfter === undefined || value.updatedBefore === undefined || value.updatedAfter <= value.updatedBefore, {
-    message: "updatedAfter must be before or equal to updatedBefore",
-  });
+  .refine(
+    (value) =>
+      value.minScore === undefined ||
+      value.maxScore === undefined ||
+      value.minScore <= value.maxScore,
+    {
+      message: "minScore must be less than or equal to maxScore",
+    },
+  )
+  .refine(
+    (value) =>
+      value.createdAfter === undefined ||
+      value.createdBefore === undefined ||
+      value.createdAfter <= value.createdBefore,
+    {
+      message: "createdAfter must be before or equal to createdBefore",
+    },
+  )
+  .refine(
+    (value) =>
+      value.updatedAfter === undefined ||
+      value.updatedBefore === undefined ||
+      value.updatedAfter <= value.updatedBefore,
+    {
+      message: "updatedAfter must be before or equal to updatedBefore",
+    },
+  );

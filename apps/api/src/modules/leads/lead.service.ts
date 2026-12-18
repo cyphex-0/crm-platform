@@ -99,10 +99,7 @@ export class LeadService {
     private readonly maxPageSize: number,
   ) {}
 
-  private buildWhere(
-    organizationId: string,
-    filters: LeadListFilters,
-  ): Prisma.LeadWhereInput {
+  private buildWhere(organizationId: string, filters: LeadListFilters): Prisma.LeadWhereInput {
     const where: Prisma.LeadWhereInput = {
       organizationId,
       deletedAt: null,
@@ -194,20 +191,14 @@ export class LeadService {
     });
     if (!lead) return null;
 
-    const emailMatched =
-      normalizedEmail !== null && lead.normalizedEmail === normalizedEmail;
-    const phoneMatched =
-      normalizedPhone !== null && lead.normalizedPhone === normalizedPhone;
+    const emailMatched = normalizedEmail !== null && lead.normalizedEmail === normalizedEmail;
+    const phoneMatched = normalizedPhone !== null && lead.normalizedPhone === normalizedPhone;
     return {
       lead,
       match: {
         leadId: lead.id,
         matchType:
-          emailMatched && phoneMatched
-            ? "EMAIL_AND_PHONE"
-            : emailMatched
-              ? "EMAIL"
-              : "PHONE",
+          emailMatched && phoneMatched ? "EMAIL_AND_PHONE" : emailMatched ? "EMAIL" : "PHONE",
         matchedNormalizedEmail: emailMatched ? lead.normalizedEmail : null,
         matchedNormalizedPhone: phoneMatched ? lead.normalizedPhone : null,
       },
@@ -479,9 +470,7 @@ export class LeadService {
       let companyId: string | null = null;
       const companyName = current.companyName?.trim();
       const identityLockKeys = [
-        ...(companyName
-          ? [`${actor.organizationId}:company:${companyName.toLowerCase()}`]
-          : []),
+        ...(companyName ? [`${actor.organizationId}:company:${companyName.toLowerCase()}`] : []),
         ...(current.normalizedEmail
           ? [`${actor.organizationId}:contact:email:${current.normalizedEmail}`]
           : []),
@@ -491,7 +480,7 @@ export class LeadService {
       ].sort();
 
       for (const identityLockKey of identityLockKeys) {
-        await tx.$queryRaw(Prisma.sql`
+        await tx.$executeRaw(Prisma.sql`
           SELECT pg_advisory_xact_lock(hashtextextended(${identityLockKey}, 0))
         `);
       }
@@ -679,12 +668,16 @@ export class LeadService {
           title: deal.title,
           value: deal.value.toString(),
           currency: deal.currency,
+          status: deal.status,
+          expectedCloseDate: deal.expectedCloseDate,
           stageId: deal.stageId,
           companyId: deal.companyId,
           contactId: deal.contactId,
           ownerId: deal.ownerId,
-          expectedCloseDate: deal.expectedCloseDate,
           version: deal.version,
+          deletedAt: deal.deletedAt,
+          createdAt: deal.createdAt,
+          updatedAt: deal.updatedAt,
         },
       };
     });
@@ -763,7 +756,7 @@ export class LeadService {
       totalCount,
       pageInfo: {
         hasNextPage,
-        endCursor: hasNextPage ? items[items.length - 1]?.id ?? null : null,
+        endCursor: hasNextPage ? (items[items.length - 1]?.id ?? null) : null,
       },
     };
   }

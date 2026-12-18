@@ -65,10 +65,15 @@ export class DealService {
       where: { id: stageId, organizationId, isActive: true },
       select: { id: true },
     });
-    if (!stage) throw new NotFoundError("Active pipeline stage not found in organization", { stageId });
+    if (!stage)
+      throw new NotFoundError("Active pipeline stage not found in organization", { stageId });
   }
 
-  private async assertOwner(tx: Prisma.TransactionClient, organizationId: string, ownerId?: string | null) {
+  private async assertOwner(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    ownerId?: string | null,
+  ) {
     if (!ownerId) return;
     const user = await tx.user.findFirst({
       where: { id: ownerId, organizationId, status: "ACTIVE" },
@@ -109,7 +114,11 @@ export class DealService {
     return deal;
   }
 
-  async create(actor: AuthContext, input: CreateDealInput, meta: RequestMeta = {}): Promise<DealDto> {
+  async create(
+    actor: AuthContext,
+    input: CreateDealInput,
+    meta: RequestMeta = {},
+  ): Promise<DealDto> {
     assertPermission(actor.role, Permission.DEALS_WRITE);
     return this.prisma.$transaction(async (tx) => {
       await this.assertStage(tx, actor.organizationId, input.stageId);
@@ -133,9 +142,14 @@ export class DealService {
       });
       const dto = toDto(deal);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "DEAL_CREATED", entityType: "DEAL", entityId: deal.id,
-        afterJson: auditJson(dto), ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "DEAL_CREATED",
+        entityType: "DEAL",
+        entityId: deal.id,
+        afterJson: auditJson(dto),
+        ...meta,
       });
       return dto;
     });
@@ -171,12 +185,17 @@ export class DealService {
     const [totalCount, records] = await Promise.all([
       this.prisma.deal.count({ where }),
       this.prisma.deal.findMany({
-        where, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        skip: (page - 1) * pageSize, take: pageSize,
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
       }),
     ]);
     return {
-      items: records.map(toDto), totalCount, page, pageSize,
+      items: records.map(toDto),
+      totalCount,
+      page,
+      pageSize,
       totalPages: totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize),
     };
   }
@@ -191,8 +210,10 @@ export class DealService {
     if (input.stageId !== undefined) assertPermission(actor.role, Permission.DEALS_MOVE);
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireDeal(tx, actor.organizationId, id);
-      if (current.version !== input.version) throw new VersionConflictError(input.version, current.version);
-      if (input.stageId !== undefined) await this.assertStage(tx, actor.organizationId, input.stageId);
+      if (current.version !== input.version)
+        throw new VersionConflictError(input.version, current.version);
+      if (input.stageId !== undefined)
+        await this.assertStage(tx, actor.organizationId, input.stageId);
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
       await this.assertLinks(tx, actor.organizationId, input.companyId, input.contactId);
       const data: Prisma.DealUpdateManyMutationInput & {
@@ -215,23 +236,37 @@ export class DealService {
       if (input.contactId !== undefined) data.contactId = input.contactId;
       if (input.ownerId !== undefined) data.ownerId = input.ownerId;
       const result = await tx.deal.updateMany({
-        where: { id, organizationId: actor.organizationId, deletedAt: null, version: input.version },
+        where: {
+          id,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          version: input.version,
+        },
         data,
       });
       if (result.count !== 1) throw new VersionConflictError(input.version, current.version);
       const updated = await this.requireDeal(tx, actor.organizationId, id);
       const dto = toDto(updated);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "DEAL_UPDATED", entityType: "DEAL", entityId: id,
-        beforeJson: auditJson(toDto(current)), afterJson: auditJson(dto), ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "DEAL_UPDATED",
+        entityType: "DEAL",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: auditJson(dto),
+        ...meta,
       });
       return dto;
     });
   }
 
   async softDelete(
-    actor: AuthContext, id: string, version: number, meta: RequestMeta = {},
+    actor: AuthContext,
+    id: string,
+    version: number,
+    meta: RequestMeta = {},
   ): Promise<DealDeleteResult> {
     assertPermission(actor.role, Permission.DEALS_DELETE);
     return this.prisma.$transaction(async (tx) => {
@@ -245,9 +280,15 @@ export class DealService {
       if (result.count !== 1) throw new VersionConflictError(version, current.version);
       const deleted = { id, deletedAt, version: version + 1 };
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "DEAL_SOFT_DELETED", entityType: "DEAL", entityId: id,
-        beforeJson: auditJson(toDto(current)), afterJson: deleted, ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "DEAL_SOFT_DELETED",
+        entityType: "DEAL",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: deleted,
+        ...meta,
       });
       return deleted;
     });

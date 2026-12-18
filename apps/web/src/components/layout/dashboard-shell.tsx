@@ -35,7 +35,12 @@ interface NavItem {
 
 const NAV_ITEMS: readonly NavItem[] = [
   { href: "/dashboard", label: "Workspace", icon: LayoutDashboard, exact: true },
-  { href: "/leads", label: "Leads", icon: UserRoundPlus, requiredPermission: Permission.LEADS_READ },
+  {
+    href: "/leads",
+    label: "Leads",
+    icon: UserRoundPlus,
+    requiredPermission: Permission.LEADS_READ,
+  },
   {
     href: "/contacts",
     label: "Contacts",
@@ -48,7 +53,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     icon: Building2,
     requiredPermission: Permission.COMPANIES_READ,
   },
-  { href: "/deals", label: "Deals", icon: BriefcaseBusiness, requiredPermission: Permission.DEALS_READ },
+  {
+    href: "/deals",
+    label: "Deals",
+    icon: BriefcaseBusiness,
+    requiredPermission: Permission.DEALS_READ,
+  },
   {
     href: "/settings",
     label: "Settings",

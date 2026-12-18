@@ -106,7 +106,9 @@ export default function DealsPage() {
 
   const deals = data?.deals.items ?? [];
   const pageInfo = data?.deals;
-  const stageNames = new Map((stagesData?.pipelineStages ?? []).map((stage) => [stage.id, stage.name]));
+  const stageNames = new Map(
+    (stagesData?.pipelineStages ?? []).map((stage) => [stage.id, stage.name]),
+  );
 
   const openCreate = () => {
     setEditing(null);
@@ -206,7 +208,13 @@ export default function DealsPage() {
   }
   if (loading && !data) return <SkeletonTable rows={5} columns={5} />;
   if (error || !data) {
-    return <ErrorFallback title="Unable to load deals" message={error?.message ?? "Please retry."} onRetry={() => void refetch()} />;
+    return (
+      <ErrorFallback
+        title="Unable to load deals"
+        message={error?.message ?? "Please retry."}
+        onRetry={() => void refetch()}
+      />
+    );
   }
 
   return (
@@ -214,9 +222,16 @@ export default function DealsPage() {
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Deals</h1>
-          <p className="text-sm text-muted-foreground">Track value and progress through your pipeline.</p>
+          <p className="text-sm text-muted-foreground">
+            Track value and progress through your pipeline.
+          </p>
         </div>
-        {canWrite ? <Button onClick={openCreate}><Plus className="h-4 w-4" aria-hidden="true" />New deal</Button> : null}
+        {canWrite ? (
+          <Button onClick={openCreate}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New deal
+          </Button>
+        ) : null}
       </header>
       <Card>
         <CardHeader>
@@ -226,36 +241,116 @@ export default function DealsPage() {
         <CardContent className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-[minmax(14rem,2fr)_1fr]">
             <div className="relative">
-              <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              <Input aria-label="Search deals" placeholder="Search deal titles…" className="pl-9" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+              <Search
+                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                aria-label="Search deals"
+                placeholder="Search deal titles…"
+                className="pl-9"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
             </div>
-            <SelectField aria-label="Filter deals by status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value as DealStatus | ""); setPage(1); }}>
+            <SelectField
+              aria-label="Filter deals by status"
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value as DealStatus | "");
+                setPage(1);
+              }}
+            >
               <option value="">All statuses</option>
-              {Object.values(DealStatus).map((status) => <option key={status} value={status}>{status}</option>)}
+              {Object.values(DealStatus).map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
             </SelectField>
           </div>
           {deals.length === 0 ? (
-            <EmptyState title="No deals found" description="Try another search or add your first deal." action={canWrite ? <Button onClick={openCreate}>Create a deal</Button> : undefined} />
+            <EmptyState
+              title="No deals found"
+              description="Try another search or add your first deal."
+              action={canWrite ? <Button onClick={openCreate}>Create a deal</Button> : undefined}
+            />
           ) : (
             <div className="overflow-x-auto rounded-md border border-border">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-border bg-muted/50 text-xs uppercase text-muted-foreground">
-                  <tr><th className="px-4 py-2.5 font-medium">Deal</th><th className="px-4 py-2.5 font-medium">Stage</th><th className="px-4 py-2.5 font-medium">Value</th><th className="px-4 py-2.5 font-medium">Status</th><th className="px-4 py-2.5 text-right font-medium">Actions</th></tr>
+                  <tr>
+                    <th className="px-4 py-2.5 font-medium">Deal</th>
+                    <th className="px-4 py-2.5 font-medium">Stage</th>
+                    <th className="px-4 py-2.5 font-medium">Value</th>
+                    <th className="px-4 py-2.5 font-medium">Status</th>
+                    <th className="px-4 py-2.5 text-right font-medium">Actions</th>
+                  </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {deals.map((deal) => (
                     <tr key={deal.id}>
                       <td className="px-4 py-3">
-                        <button type="button" className="font-medium text-primary hover:underline" onClick={() => setDetailId(deal.id)}>{deal.title}</button>
-                        <div className="text-xs text-muted-foreground">{deal.expectedCloseDate ? `Close ${new Date(deal.expectedCloseDate).toLocaleDateString()}` : "No close date"}</div>
+                        <button
+                          type="button"
+                          className="font-medium text-primary hover:underline"
+                          onClick={() => setDetailId(deal.id)}
+                        >
+                          {deal.title}
+                        </button>
+                        <div className="text-xs text-muted-foreground">
+                          {deal.expectedCloseDate
+                            ? `Close ${new Date(deal.expectedCloseDate).toLocaleDateString()}`
+                            : "No close date"}
+                        </div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{stageNames.get(deal.stageId) ?? deal.stageId.slice(0, 8)}</td>
-                      <td className="px-4 py-3 tabular-nums">{new Intl.NumberFormat(undefined, { style: "currency", currency: deal.currency }).format(Number(deal.value))}</td>
-                      <td className="px-4 py-3"><Badge variant={deal.status === DealStatus.Won ? "success" : deal.status === DealStatus.Lost ? "destructive" : "neutral"}>{deal.status}</Badge></td>
+                      <td className="px-4 py-3 text-muted-foreground">
+                        {stageNames.get(deal.stageId) ?? deal.stageId.slice(0, 8)}
+                      </td>
+                      <td className="px-4 py-3 tabular-nums">
+                        {new Intl.NumberFormat(undefined, {
+                          style: "currency",
+                          currency: deal.currency,
+                        }).format(Number(deal.value))}
+                      </td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          variant={
+                            deal.status === DealStatus.Won
+                              ? "success"
+                              : deal.status === DealStatus.Lost
+                                ? "destructive"
+                                : "neutral"
+                          }
+                        >
+                          {deal.status}
+                        </Badge>
+                      </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">
-                          {canWrite ? <Button variant="ghost" size="sm" aria-label={`Edit ${deal.title}`} onClick={() => openEdit(deal)}><Pencil className="h-4 w-4" aria-hidden="true" /></Button> : null}
-                          {canDelete ? <Button variant="ghost" size="sm" aria-label={`Delete ${deal.title}`} onClick={() => setDeleteTarget(deal)}><Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" /></Button> : null}
+                          {canWrite ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Edit ${deal.title}`}
+                              onClick={() => openEdit(deal)}
+                            >
+                              <Pencil className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          ) : null}
+                          {canDelete ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`Delete ${deal.title}`}
+                              onClick={() => setDeleteTarget(deal)}
+                            >
+                              <Trash2 className="h-4 w-4 text-destructive" aria-hidden="true" />
+                            </Button>
+                          ) : null}
                         </div>
                       </td>
                     </tr>
@@ -266,70 +361,183 @@ export default function DealsPage() {
           )}
           {pageInfo && pageInfo.totalPages > 1 ? (
             <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>Page {pageInfo.page} of {pageInfo.totalPages}</span>
+              <span>
+                Page {pageInfo.page} of {pageInfo.totalPages}
+              </span>
               <div className="flex gap-2">
-                <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
-                <Button variant="secondary" size="sm" disabled={page >= pageInfo.totalPages} onClick={() => setPage((value) => value + 1)}>Next</Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((value) => value - 1)}
+                >
+                  Previous
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={page >= pageInfo.totalPages}
+                  onClick={() => setPage((value) => value + 1)}
+                >
+                  Next
+                </Button>
               </div>
             </div>
           ) : null}
         </CardContent>
       </Card>
 
-      <ModalDialog open={modalOpen} onOpenChange={setModalOpen} title={editing ? "Edit deal" : "Create deal"} description="Deals are validated against an active pipeline stage in this workspace.">
+      <ModalDialog
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        title={editing ? "Edit deal" : "Create deal"}
+        description="Deals are validated against an active pipeline stage in this workspace."
+      >
         <form onSubmit={(event) => void form.handleSubmit(submit)(event)} className="space-y-4">
-          <DealInput id="deal-title" label="Title" error={form.formState.errors.title?.message} {...form.register("title")} />
+          <DealInput
+            id="deal-title"
+            label="Title"
+            error={form.formState.errors.title?.message}
+            {...form.register("title")}
+          />
           <div className="grid gap-3 sm:grid-cols-2">
-            <DealInput id="deal-value" label="Value" inputMode="decimal" error={form.formState.errors.value?.message} {...form.register("value")} />
-            <DealInput id="deal-currency" label="Currency" maxLength={3} error={form.formState.errors.currency?.message} {...form.register("currency")} />
+            <DealInput
+              id="deal-value"
+              label="Value"
+              inputMode="decimal"
+              error={form.formState.errors.value?.message}
+              {...form.register("value")}
+            />
+            <DealInput
+              id="deal-currency"
+              label="Currency"
+              maxLength={3}
+              error={form.formState.errors.currency?.message}
+              {...form.register("currency")}
+            />
             <div className="space-y-1.5">
-              <label htmlFor="deal-stage" className="text-sm font-medium">Pipeline stage</label>
+              <label htmlFor="deal-stage" className="text-sm font-medium">
+                Pipeline stage
+              </label>
               <SelectField id="deal-stage" {...form.register("stageId")}>
                 <option value="">Select a stage</option>
-                {(stagesData?.pipelineStages ?? []).map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
+                {(stagesData?.pipelineStages ?? []).map((stage) => (
+                  <option key={stage.id} value={stage.id}>
+                    {stage.name}
+                  </option>
+                ))}
               </SelectField>
-              {form.formState.errors.stageId ? <p className="text-xs text-destructive">{form.formState.errors.stageId.message}</p> : null}
+              {form.formState.errors.stageId ? (
+                <p className="text-xs text-destructive">{form.formState.errors.stageId.message}</p>
+              ) : null}
             </div>
             <div className="space-y-1.5">
-              <label htmlFor="deal-status" className="text-sm font-medium">Status</label>
+              <label htmlFor="deal-status" className="text-sm font-medium">
+                Status
+              </label>
               <SelectField id="deal-status" {...form.register("status")}>
-                {Object.values(DealStatus).map((status) => <option key={status} value={status}>{status}</option>)}
+                {Object.values(DealStatus).map((status) => (
+                  <option key={status} value={status}>
+                    {status}
+                  </option>
+                ))}
               </SelectField>
             </div>
-            <DealInput id="deal-close-date" label="Expected close date" type="datetime-local" error={form.formState.errors.expectedCloseDate?.message} {...form.register("expectedCloseDate")} />
-            <DealInput id="deal-company-id" label="Company ID (optional)" error={form.formState.errors.companyId?.message} {...form.register("companyId")} />
-            <DealInput id="deal-contact-id" label="Contact ID (optional)" error={form.formState.errors.contactId?.message} {...form.register("contactId")} />
+            <DealInput
+              id="deal-close-date"
+              label="Expected close date"
+              type="datetime-local"
+              error={form.formState.errors.expectedCloseDate?.message}
+              {...form.register("expectedCloseDate")}
+            />
+            <DealInput
+              id="deal-company-id"
+              label="Company ID (optional)"
+              error={form.formState.errors.companyId?.message}
+              {...form.register("companyId")}
+            />
+            <DealInput
+              id="deal-contact-id"
+              label="Contact ID (optional)"
+              error={form.formState.errors.contactId?.message}
+              {...form.register("contactId")}
+            />
           </div>
           <div className="flex justify-end gap-2">
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={creating || updating}>{creating || updating ? "Saving…" : "Save deal"}</Button>
+            <Button variant="secondary" onClick={() => setModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={creating || updating}>
+              {creating || updating ? "Saving…" : "Save deal"}
+            </Button>
           </div>
         </form>
       </ModalDialog>
 
-      <ConfirmDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }} title="Delete deal?" description={`"${deleteTarget?.title ?? ""}" will be soft-deleted.`} confirmLabel="Delete deal" destructive loading={deleting} onConfirm={handleDelete} />
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteTarget(null);
+        }}
+        title="Delete deal?"
+        description={`"${deleteTarget?.title ?? ""}" will be soft-deleted.`}
+        confirmLabel="Delete deal"
+        destructive
+        loading={deleting}
+        onConfirm={handleDelete}
+      />
 
-      <ModalDialog open={Boolean(detailId)} onOpenChange={(open) => { if (!open) setDetailId(null); }} title="Deal details">
-        {detailLoading ? <p className="text-sm text-muted-foreground">Loading deal…</p> : detailData?.deal ? (
+      <ModalDialog
+        open={Boolean(detailId)}
+        onOpenChange={(open) => {
+          if (!open) setDetailId(null);
+        }}
+        title="Deal details"
+      >
+        {detailLoading ? (
+          <p className="text-sm text-muted-foreground">Loading deal…</p>
+        ) : detailData?.deal ? (
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <DealDetail label="Title" value={detailData.deal.title} />
-            <DealDetail label="Value" value={`${detailData.deal.currency} ${detailData.deal.value}`} />
+            <DealDetail
+              label="Value"
+              value={`${detailData.deal.currency} ${detailData.deal.value}`}
+            />
             <DealDetail label="Status" value={detailData.deal.status} />
-            <DealDetail label="Stage" value={stageNames.get(detailData.deal.stageId) ?? detailData.deal.stageId} />
+            <DealDetail
+              label="Stage"
+              value={stageNames.get(detailData.deal.stageId) ?? detailData.deal.stageId}
+            />
             <DealDetail label="Company ID" value={detailData.deal.companyId} />
             <DealDetail label="Contact ID" value={detailData.deal.contactId} />
-            <DealDetail label="Expected close" value={detailData.deal.expectedCloseDate ? new Date(detailData.deal.expectedCloseDate).toLocaleString() : null} />
+            <DealDetail
+              label="Expected close"
+              value={
+                detailData.deal.expectedCloseDate
+                  ? new Date(detailData.deal.expectedCloseDate).toLocaleString()
+                  : null
+              }
+            />
           </dl>
-        ) : <p className="text-sm text-muted-foreground">Deal details are unavailable.</p>}
+        ) : (
+          <p className="text-sm text-muted-foreground">Deal details are unavailable.</p>
+        )}
       </ModalDialog>
     </div>
   );
 }
 
-function DealInput({ id, label, error, ...props }: React.ComponentProps<typeof Input> & { id: string; label: string; error?: string }) {
+function DealInput({
+  id,
+  label,
+  error,
+  ...props
+}: React.ComponentProps<typeof Input> & { id: string; label: string; error?: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="text-sm font-medium">
+        {label}
+      </label>
       <Input id={id} hasError={Boolean(error)} {...props} />
       {error ? <p className="text-xs text-destructive">{error}</p> : null}
     </div>
@@ -337,5 +545,10 @@ function DealInput({ id, label, error, ...props }: React.ComponentProps<typeof I
 }
 
 function DealDetail({ label, value }: { label: string; value?: string | null }) {
-  return <div><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-0.5 break-words font-medium">{value || "—"}</dd></div>;
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-0.5 break-words font-medium">{value || "—"}</dd>
+    </div>
+  );
 }

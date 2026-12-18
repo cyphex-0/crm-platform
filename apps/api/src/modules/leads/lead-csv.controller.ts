@@ -10,11 +10,7 @@ import { parse } from "csv-parse";
 import { stringify } from "csv-stringify";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import multer, { MulterError } from "multer";
-import {
-  BadRequestError,
-  ConflictError,
-  NotFoundError,
-} from "@bizpilot/shared";
+import { BadRequestError, ConflictError, NotFoundError } from "@bizpilot/shared";
 import type { BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
 import type { RequestMeta } from "../common/request-meta.js";
@@ -24,6 +20,7 @@ import type { LeadService } from "./lead.service.js";
 const MAX_CSV_BYTES = 10 * 1024 * 1024;
 const MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 const MAX_REQUEST_BYTES = MAX_CSV_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
+const MAX_MULTIPART_PARTS = 20;
 const MAX_CSV_ROWS = 10_000;
 const MAX_CSV_RECORD_BYTES = 64 * 1024;
 const STREAM_BUFFER_BYTES = 16 * 1024;
@@ -111,7 +108,14 @@ function normalizeCsvRow(row: Record<string, unknown>): Record<string, unknown> 
   for (const metadataField of ["id", "normalizedEmail", "normalizedPhone", "createdAt"]) {
     delete normalized[metadataField];
   }
-  for (const nullableField of ["companyName", "email", "phone", "estimatedValue", "notes", "ownerId"]) {
+  for (const nullableField of [
+    "companyName",
+    "email",
+    "phone",
+    "estimatedValue",
+    "notes",
+    "ownerId",
+  ]) {
     if (normalized[nullableField] === "") normalized[nullableField] = null;
   }
   if (typeof normalized.score === "string") {
@@ -140,7 +144,7 @@ function createUploadMiddleware(): RequestHandler {
       fields: 1,
       fieldSize: 16,
       fieldNameSize: 32,
-      parts: 2,
+      parts: MAX_MULTIPART_PARTS,
       headerPairs: 100,
     },
   }).single("file");
@@ -156,10 +160,7 @@ function createUploadMiddleware(): RequestHandler {
       MAX_REQUEST_BYTES,
       `Multipart request exceeds ${MAX_REQUEST_BYTES} bytes`,
     );
-    guardedRequest.pipe = ((
-      destination: NodeJS.WritableStream,
-      options?: { end?: boolean },
-    ) => {
+    guardedRequest.pipe = ((destination: NodeJS.WritableStream, options?: { end?: boolean }) => {
       const downstream = destination as NodeJS.WritableStream & NodeJS.EventEmitter;
       wireLimit.once("error", (error: Error) => {
         req.unpipe(wireLimit);
@@ -188,6 +189,14 @@ function createUploadMiddleware(): RequestHandler {
       if (error instanceof MulterError) {
         if (error.code === "LIMIT_FILE_SIZE") {
           next(new BadRequestError(`CSV file exceeds ${MAX_CSV_BYTES} bytes`));
+          return;
+        }
+        if (error.code === "LIMIT_PART_COUNT") {
+          next(
+            new BadRequestError(
+              `Invalid CSV upload: too many parts (maximum ${MAX_MULTIPART_PARTS})`,
+            ),
+          );
           return;
         }
         next(new BadRequestError(`Invalid CSV upload: ${error.message}`));
@@ -335,7 +344,9 @@ async function importCsvStream(
       if (!validated.success) {
         addError(
           rowsRead + 1,
-          validated.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; "),
+          validated.error.issues
+            .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+            .join("; "),
         );
         continue;
       }
@@ -432,7 +443,10 @@ export function createLeadCsvController(
         }
 
         const contentLength = Number(req.header("content-length"));
-        if (Number.isFinite(contentLength) && contentLength > (isMultipart ? MAX_REQUEST_BYTES : MAX_CSV_BYTES)) {
+        if (
+          Number.isFinite(contentLength) &&
+          contentLength > (isMultipart ? MAX_REQUEST_BYTES : MAX_CSV_BYTES)
+        ) {
           throw new BadRequestError(`CSV request exceeds the ${MAX_CSV_BYTES}-byte file limit`);
         }
 
@@ -458,7 +472,12 @@ export function createLeadCsvController(
           try {
             await rm(stagedPath, { force: true });
           } catch (cleanupError) {
-            next(new AggregateError([error, cleanupError], "CSV import failed and temporary upload cleanup failed"));
+            next(
+              new AggregateError(
+                [error, cleanupError],
+                "CSV import failed and temporary upload cleanup failed",
+              ),
+            );
             return;
           }
         }
@@ -487,7 +506,9 @@ export function createLeadCsvController(
       } catch (error) {
         if (res.destroyed) return;
         if (res.headersSent) {
-          res.destroy(error instanceof Error ? error : new Error("CSV export failed", { cause: error }));
+          res.destroy(
+            error instanceof Error ? error : new Error("CSV export failed", { cause: error }),
+          );
           return;
         }
         next(error);

@@ -45,8 +45,12 @@ function toDto(record: CompanyRecord): CompanyDto {
 }
 
 function auditJson(record: CompanyDto): Record<string, unknown> {
-  return { ...record, deletedAt: record.deletedAt?.toISOString() ?? null,
-    createdAt: record.createdAt.toISOString(), updatedAt: record.updatedAt.toISOString() };
+  return {
+    ...record,
+    deletedAt: record.deletedAt?.toISOString() ?? null,
+    createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
+  };
 }
 
 export class CompanyService {
@@ -56,7 +60,11 @@ export class CompanyService {
     private readonly maxPageSize: number,
   ) {}
 
-  private async assertOwner(tx: Prisma.TransactionClient, organizationId: string, ownerId?: string | null) {
+  private async assertOwner(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    ownerId?: string | null,
+  ) {
     if (!ownerId) return;
     const user = await tx.user.findFirst({
       where: { id: ownerId, organizationId, status: "ACTIVE" },
@@ -75,7 +83,11 @@ export class CompanyService {
     return company;
   }
 
-  async create(actor: AuthContext, input: CreateCompanyInput, meta: RequestMeta = {}): Promise<CompanyDto> {
+  async create(
+    actor: AuthContext,
+    input: CreateCompanyInput,
+    meta: RequestMeta = {},
+  ): Promise<CompanyDto> {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
     return this.prisma.$transaction(async (tx) => {
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
@@ -96,9 +108,14 @@ export class CompanyService {
       });
       const dto = toDto(company);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "COMPANY_CREATED", entityType: "COMPANY", entityId: company.id,
-        afterJson: auditJson(dto), ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "COMPANY_CREATED",
+        entityType: "COMPANY",
+        entityId: company.id,
+        afterJson: auditJson(dto),
+        ...meta,
       });
       return dto;
     });
@@ -126,22 +143,29 @@ export class CompanyService {
       deletedAt: null,
       ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
       ...(filters.search
-        ? { OR: [
-            { name: { contains: filters.search, mode: "insensitive" } },
-            { industry: { contains: filters.search, mode: "insensitive" } },
-            { phone: { contains: filters.search, mode: "insensitive" } },
-          ] }
+        ? {
+            OR: [
+              { name: { contains: filters.search, mode: "insensitive" } },
+              { industry: { contains: filters.search, mode: "insensitive" } },
+              { phone: { contains: filters.search, mode: "insensitive" } },
+            ],
+          }
         : {}),
     };
     const [totalCount, records] = await Promise.all([
       this.prisma.company.count({ where }),
       this.prisma.company.findMany({
-        where, orderBy: [{ name: "asc" }, { id: "asc" }],
-        skip: (page - 1) * pageSize, take: pageSize,
+        where,
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
       }),
     ]);
     return {
-      items: records.map(toDto), totalCount, page, pageSize,
+      items: records.map(toDto),
+      totalCount,
+      page,
+      pageSize,
       totalPages: totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize),
     };
   }
@@ -155,7 +179,8 @@ export class CompanyService {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireCompany(tx, actor.organizationId, id);
-      if (current.version !== input.version) throw new VersionConflictError(input.version, current.version);
+      if (current.version !== input.version)
+        throw new VersionConflictError(input.version, current.version);
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
       const data: Prisma.CompanyUpdateManyMutationInput & { ownerId?: string | null } = {
         version: { increment: 1 },
@@ -173,23 +198,37 @@ export class CompanyService {
       if (input.notes !== undefined) data.notes = input.notes;
       if (input.ownerId !== undefined) data.ownerId = input.ownerId;
       const updatedCount = await tx.company.updateMany({
-        where: { id, organizationId: actor.organizationId, deletedAt: null, version: input.version },
+        where: {
+          id,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          version: input.version,
+        },
         data,
       });
       if (updatedCount.count !== 1) throw new VersionConflictError(input.version, current.version);
       const updated = await this.requireCompany(tx, actor.organizationId, id);
       const dto = toDto(updated);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "COMPANY_UPDATED", entityType: "COMPANY", entityId: id,
-        beforeJson: auditJson(toDto(current)), afterJson: auditJson(dto), ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "COMPANY_UPDATED",
+        entityType: "COMPANY",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: auditJson(dto),
+        ...meta,
       });
       return dto;
     });
   }
 
   async softDelete(
-    actor: AuthContext, id: string, version: number, meta: RequestMeta = {},
+    actor: AuthContext,
+    id: string,
+    version: number,
+    meta: RequestMeta = {},
   ): Promise<CompanyDeleteResult> {
     assertPermission(actor.role, Permission.COMPANIES_DELETE);
     return this.prisma.$transaction(async (tx) => {
@@ -203,9 +242,15 @@ export class CompanyService {
       if (result.count !== 1) throw new VersionConflictError(version, current.version);
       const deleted = { id, deletedAt, version: version + 1 };
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "COMPANY_SOFT_DELETED", entityType: "COMPANY", entityId: id,
-        beforeJson: auditJson(toDto(current)), afterJson: deleted, ...meta,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "COMPANY_SOFT_DELETED",
+        entityType: "COMPANY",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: deleted,
+        ...meta,
       });
       return deleted;
     });
@@ -238,13 +283,21 @@ export class CompanyService {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     return deals.map((deal) => ({
-      id: deal.id, title: deal.title, value: deal.value.toString(), currency: deal.currency,
-      status: deal.status, stageId: deal.stageId, version: deal.version,
+      id: deal.id,
+      title: deal.title,
+      value: deal.value.toString(),
+      currency: deal.currency,
+      status: deal.status,
+      stageId: deal.stageId,
+      version: deal.version,
     }));
   }
 
   async linkContact(
-    actor: AuthContext, companyId: string, contactId: string, input: CompanyLinkInput,
+    actor: AuthContext,
+    companyId: string,
+    contactId: string,
+    input: CompanyLinkInput,
     meta: RequestMeta = {},
   ): Promise<void> {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
@@ -255,23 +308,37 @@ export class CompanyService {
         where: { id: contactId, organizationId: actor.organizationId, deletedAt: null },
       });
       if (!contact) throw new NotFoundError("Contact not found in organization", { contactId });
-      if (contact.version !== input.version) throw new VersionConflictError(input.version, contact.version);
+      if (contact.version !== input.version)
+        throw new VersionConflictError(input.version, contact.version);
       const result = await tx.contact.updateMany({
-        where: { id: contactId, organizationId: actor.organizationId, deletedAt: null, version: input.version },
+        where: {
+          id: contactId,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          version: input.version,
+        },
         data: { companyId, version: { increment: 1 } },
       });
       if (result.count !== 1) throw new VersionConflictError(input.version, contact.version);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "CONTACT_LINKED_TO_COMPANY", entityType: "CONTACT", entityId: contactId,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "CONTACT_LINKED_TO_COMPANY",
+        entityType: "CONTACT",
+        entityId: contactId,
         beforeJson: { companyId: contact.companyId, version: contact.version },
-        afterJson: { companyId, version: contact.version + 1 }, ...meta,
+        afterJson: { companyId, version: contact.version + 1 },
+        ...meta,
       });
     });
   }
 
   async linkDeal(
-    actor: AuthContext, companyId: string, dealId: string, input: CompanyLinkInput,
+    actor: AuthContext,
+    companyId: string,
+    dealId: string,
+    input: CompanyLinkInput,
     meta: RequestMeta = {},
   ): Promise<void> {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
@@ -282,17 +349,28 @@ export class CompanyService {
         where: { id: dealId, organizationId: actor.organizationId, deletedAt: null },
       });
       if (!deal) throw new NotFoundError("Deal not found in organization", { dealId });
-      if (deal.version !== input.version) throw new VersionConflictError(input.version, deal.version);
+      if (deal.version !== input.version)
+        throw new VersionConflictError(input.version, deal.version);
       const result = await tx.deal.updateMany({
-        where: { id: dealId, organizationId: actor.organizationId, deletedAt: null, version: input.version },
+        where: {
+          id: dealId,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          version: input.version,
+        },
         data: { companyId, version: { increment: 1 } },
       });
       if (result.count !== 1) throw new VersionConflictError(input.version, deal.version);
       await this.auditLog.record(tx, {
-        organizationId: actor.organizationId, actorId: actor.userId, actorRole: actor.role,
-        action: "DEAL_LINKED_TO_COMPANY", entityType: "DEAL", entityId: dealId,
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "DEAL_LINKED_TO_COMPANY",
+        entityType: "DEAL",
+        entityId: dealId,
         beforeJson: { companyId: deal.companyId, version: deal.version },
-        afterJson: { companyId, version: deal.version + 1 }, ...meta,
+        afterJson: { companyId, version: deal.version + 1 },
+        ...meta,
       });
     });
   }
