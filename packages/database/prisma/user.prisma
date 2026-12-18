@@ -1,0 +1,97 @@
+enum UserRole {
+  ADMIN
+  MANAGER
+  REP
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
+}
+
+model User {
+  id                    String     @id @default(uuid()) @db.Uuid
+  organizationId        String     @db.Uuid
+  email                 String     @db.VarChar(320)
+  normalizedEmail       String     @unique @db.VarChar(320)
+  passwordHash          String?    @db.Text
+  fullName              String     @db.VarChar(160)
+  avatarStorageKey      String?    @db.VarChar(512)
+  role                  UserRole
+  status                UserStatus @default(ACTIVE)
+  isRoutingEligible     Boolean    @default(true)
+  isAvailableForRouting Boolean    @default(true)
+  maxActiveLeads        Int?
+  failedLoginAttempts   Int        @default(0)
+  lockedUntil           DateTime?  @db.Timestamptz(6)
+  notificationPrefsJson Json       @default("{}") @db.JsonB
+  lastLoginAt           DateTime?  @db.Timestamptz(6)
+  createdAt             DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime   @updatedAt @db.Timestamptz(6)
+
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  refreshSessions     RefreshSession[]
+  sentInvitations     Invitation[]         @relation("InvitationSender")
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]           @relation("AuditLogActor")
+  ownedCompanies      Company[]             @relation("CompanyOwner")
+  ownedContacts       Contact[]             @relation("ContactOwner")
+  ownedLeads          Lead[]                @relation("LeadOwner")
+  ownedDeals          Deal[]                @relation("DealOwner")
+  activities          Activity[]            @relation("ActivityActor")
+
+  @@index([organizationId, status, role])
+}
+
+model RefreshSession {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userId              String    @db.Uuid
+  organizationId      String    @db.Uuid
+  tokenFamilyId       String    @db.Uuid
+  tokenHash           String    @unique @db.VarChar(64)
+  expiresAt           DateTime  @db.Timestamptz(6)
+  revokedAt           DateTime? @db.Timestamptz(6)
+  replacedBySessionId String?   @db.Uuid
+  ipAddress           String?   @db.VarChar(64)
+  userAgent           String?   @db.VarChar(512)
+  createdAt           DateTime  @default(now()) @db.Timestamptz(6)
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([tokenFamilyId])
+  @@index([userId, revokedAt])
+}
+
+model Invitation {
+  id              String    @id @default(uuid()) @db.Uuid
+  organizationId  String    @db.Uuid
+  email           String    @db.VarChar(320)
+  normalizedEmail String    @db.VarChar(320)
+  role            UserRole
+  tokenHash       String    @unique @db.VarChar(64)
+  invitedById     String    @db.Uuid
+  expiresAt       DateTime  @db.Timestamptz(6)
+  acceptedAt      DateTime? @db.Timestamptz(6)
+  revokedAt       DateTime? @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invitedBy    User         @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, normalizedEmail])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique @db.VarChar(64)
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
