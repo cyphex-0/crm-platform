@@ -80,6 +80,25 @@ export const getLeadByIdSchema = z.object({ id: uuidSchema });
 
 export const deleteLeadSchema = z.object({ version: z.number().int().min(1) });
 
+export const convertLeadSchema = z.object({
+  stageId: uuidSchema,
+  version: z.number().int().min(1).optional(),
+  title: nonEmptyStringSchema.max(160).optional(),
+  value: z
+    .string()
+    .trim()
+    .regex(/^\d+(\.\d{1,2})?$/, "Deal value must be a non-negative decimal")
+    .optional(),
+  currency: z
+    .string()
+    .trim()
+    .length(3)
+    .transform((value) => value.toUpperCase())
+    .optional(),
+  expectedCloseDate: z.coerce.date().optional(),
+  ownerId: uuidSchema.nullish(),
+});
+
 const dateSchema = z.coerce.date();
 
 export const listLeadsSchema = z

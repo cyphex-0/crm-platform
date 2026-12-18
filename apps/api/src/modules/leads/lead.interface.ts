@@ -130,6 +130,35 @@ export interface LeadUpdateResult {
   lead: LeadDto;
 }
 
+export interface ConvertLeadInput {
+  stageId: string;
+  version?: number;
+  title?: string;
+  value?: string;
+  currency?: string;
+  expectedCloseDate?: Date;
+  ownerId?: string | null;
+}
+
+export interface LeadConversionResult {
+  lead: LeadDto;
+  companyId: string | null;
+  contactId: string | null;
+  deal: {
+    id: string;
+    organizationId: string;
+    title: string;
+    value: string;
+    currency: string;
+    stageId: string;
+    companyId: string | null;
+    contactId: string | null;
+    ownerId: string | null;
+    expectedCloseDate: Date | null;
+    version: number;
+  };
+}
+
 export interface LeadDeleteResult {
   id: string;
   deletedAt: Date;

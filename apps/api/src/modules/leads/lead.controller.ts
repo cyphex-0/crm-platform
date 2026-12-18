@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from "express";
 import type { RequestMeta } from "../common/request-meta.js";
 import {
   createLeadSchema,
+  convertLeadSchema,
   deleteLeadSchema,
   getLeadByIdSchema,
   listLeadsSchema,
@@ -44,6 +45,22 @@ export function createLeadController(service: LeadService) {
         const { id } = getLeadByIdSchema.parse({ id: req.params["id"] });
         const lead = await service.getLeadById(req.auth!, id);
         res.status(200).json(lead);
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    async convert(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { id } = getLeadByIdSchema.parse({ id: req.params["id"] });
+        const input = convertLeadSchema.parse(req.body);
+        const result = await service.convertLeadToDeal(
+          req.auth!,
+          id,
+          input,
+          extractRequestMeta(req),
+        );
+        res.status(201).json(result);
       } catch (error) {
         next(error);
       }

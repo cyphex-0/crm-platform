@@ -17,11 +17,14 @@ export function createLeadRouter(deps: LeadRouteDependencies): Router {
   const requireRead = createRequirePermission(deps.prisma, Permission.LEADS_READ);
   const requireWrite = createRequirePermission(deps.prisma, Permission.LEADS_WRITE);
   const requireDelete = createRequirePermission(deps.prisma, Permission.LEADS_DELETE);
+  const requireConvert = createRequirePermission(deps.prisma, Permission.LEADS_CONVERT);
+  const requireDealWrite = createRequirePermission(deps.prisma, Permission.DEALS_WRITE);
 
   router.get("/", requireRead, controller.list);
   router.get("/:id", requireRead, controller.getById);
   router.post("/dedup-check", requireRead, controller.checkDedup);
   router.post("/", requireWrite, controller.create);
+  router.post("/:id/convert", requireConvert, requireDealWrite, controller.convert);
   router.patch("/:id", requireWrite, controller.update);
   router.delete("/:id", requireDelete, controller.softDelete);
 
