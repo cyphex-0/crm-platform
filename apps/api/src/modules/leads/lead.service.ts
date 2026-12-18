@@ -65,6 +65,7 @@ function toLeadDto(record: LeadRecord): LeadDto {
     score: record.score,
     estimatedValue: record.estimatedValue?.toString() ?? null,
     notes: record.notes,
+    tags: record.tags,
     ownerId: record.ownerId,
     convertedAt: record.convertedAt,
     convertedContactId: record.convertedContactId,
@@ -93,6 +94,7 @@ function leadDtoToAuditJson(record: LeadDto): Record<string, unknown> {
     score: record.score,
     estimatedValue: record.estimatedValue,
     notes: record.notes,
+    tags: record.tags,
     ownerId: record.ownerId,
     convertedAt: record.convertedAt?.toISOString() ?? null,
     convertedContactId: record.convertedContactId,
@@ -1363,11 +1365,15 @@ export class LeadService {
     actor: AuthContext,
     leadIds: string[],
     tags: string[],
+    mode: "ADD" | "REMOVE" = "ADD",
     meta: RequestMeta = {},
   ): Promise<BulkLeadOperationResult> {
     assertPermission(actor.role, Permission.LEADS_WRITE);
     return this.processBulkLeadIds(actor, leadIds, meta, async (tx, lead) => {
-      const nextTags = [...new Set([...lead.tags, ...tags])];
+      const nextTags =
+        mode === "REMOVE"
+          ? lead.tags.filter((tag) => !tags.includes(tag))
+          : [...new Set([...lead.tags, ...tags])];
       if (nextTags.length === lead.tags.length && nextTags.every((tag) => lead.tags.includes(tag))) {
         return {};
       }
@@ -1388,8 +1394,8 @@ export class LeadService {
         action: "LEAD_BULK_TAGGED",
         entityType: "LEAD",
         entityId: lead.id,
-        beforeJson: { tags: lead.tags, version: lead.version },
-        afterJson: { tags: nextTags, version: lead.version + 1 },
+        beforeJson: { tags: lead.tags, version: lead.version, mode },
+        afterJson: { tags: nextTags, version: lead.version + 1, mode },
         ...meta,
       });
       return {};

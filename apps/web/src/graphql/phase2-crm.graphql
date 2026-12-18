@@ -38,6 +38,19 @@ query LeadById($id: UUID!) {
     score
     estimatedValue
     notes
+    tags
+    ownershipHistory {
+      id
+      leadId
+      previousOwnerId
+      previousOwner { id fullName }
+      newOwnerId
+      newOwner { id fullName }
+      changedById
+      changedBy { id fullName }
+      assignmentMode
+      changedAt
+    }
     ownerId
     convertedAt
     convertedCompanyId

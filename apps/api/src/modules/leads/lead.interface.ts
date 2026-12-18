@@ -16,6 +16,7 @@ export interface LeadDto {
   score: number;
   estimatedValue: string | null;
   notes: string | null;
+  tags: string[];
   ownerId: string | null;
   convertedAt: Date | null;
   convertedContactId: string | null;

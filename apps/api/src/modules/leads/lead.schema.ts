@@ -75,6 +75,7 @@ export const bulkAssignLeadsSchema = z.object({
 export const bulkTagLeadsSchema = z.object({
   leadIds: uniqueLeadIdsSchema,
   tags: z.array(nonEmptyStringSchema.max(64)).max(50),
+  mode: z.enum(["ADD", "REMOVE"]).optional().default("ADD"),
 });
 
 export const bulkSoftDeleteLeadsSchema = z.object({
@@ -91,6 +92,7 @@ export const csvImportJobQuerySchema = z.object({
 export const csvImportParseSchema = z.object({
   storageKey: z.string().trim().min(1).max(512),
   originalFilename: z.string().trim().max(255).optional(),
+  columnMapping: z.record(z.string().trim().min(1).max(255)).optional(),
 });
 
 export const csvImportCommitSchema = z.object({

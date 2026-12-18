@@ -90,6 +90,51 @@ function cleanCsvRow(row: Record<string, unknown>): Record<string, unknown> {
   return clean;
 }
 
+const CSV_LEAD_FIELDS = new Set([
+  "firstName",
+  "lastName",
+  "companyName",
+  "email",
+  "phone",
+  "status",
+  "source",
+  "score",
+  "estimatedValue",
+  "notes",
+  "ownerId",
+]);
+
+function applyColumnMapping(
+  sourceRow: Record<string, unknown>,
+  columnMapping?: Record<string, string>,
+): Record<string, unknown> {
+  if (!columnMapping) return sourceRow;
+
+  const targetToHeader: Record<string, string> = {};
+  for (const [left, right] of Object.entries(columnMapping)) {
+    if (CSV_LEAD_FIELDS.has(left)) {
+      targetToHeader[left] = right;
+    } else if (CSV_LEAD_FIELDS.has(right)) {
+      targetToHeader[right] = left;
+    }
+  }
+
+  const mapped: Record<string, unknown> = {};
+  for (const [target, header] of Object.entries(targetToHeader)) {
+    if (Object.prototype.hasOwnProperty.call(sourceRow, header)) {
+      mapped[target] = sourceRow[header];
+    }
+  }
+
+  // Preserve default header matching for unmapped target fields.
+  for (const [header, value] of Object.entries(sourceRow)) {
+    if (CSV_LEAD_FIELDS.has(header) && !Object.prototype.hasOwnProperty.call(mapped, header)) {
+      mapped[header] = value;
+    }
+  }
+  return mapped;
+}
+
 function getMatchType(
   email: string | null,
   phone: string | null,
@@ -167,7 +212,11 @@ export class LeadCsvImportService {
 
   async parseStoredCsv(
     actor: AuthContext,
-    input: { storageKey: string; originalFilename?: string },
+    input: {
+      storageKey: string;
+      originalFilename?: string;
+      columnMapping?: Record<string, string>;
+    },
   ): Promise<{ jobId: string; totalRows: number; readyRows: number; failedRows: number }> {
     const prefix = `organizations/${actor.organizationId}/lead-imports/`;
     if (!input.storageKey.startsWith(prefix) || input.storageKey.includes("..")) {
@@ -312,8 +361,9 @@ export class LeadCsvImportService {
             throw new BadRequestError(`CSV exceeds the ${MAX_CSV_IMPORT_ROWS}-row limit`);
           }
           const sourceRow = record as Record<string, unknown>;
+          const mappedRow = applyColumnMapping(sourceRow, input.columnMapping);
           const validation = importLeadRowSchema.strict().safeParse({
-            ...cleanCsvRow(sourceRow),
+            ...cleanCsvRow(mappedRow),
             dedupPolicy: "SKIP",
           });
           if (!validation.success) {
@@ -714,7 +764,11 @@ export class LeadCsvImportService {
 
       const status = failedRows > 0 ? "FAILED" : "COMPLETED";
       if (failedRows > 0) {
-        await this.writeErrorReport(actor.organizationId, job.id);
+        const errorReportStorageKey = await this.writeErrorReport(actor.organizationId, job.id);
+        await this.prisma.csvImportJob.update({
+          where: { id: job.id },
+          data: { errorReportStorageKey },
+        });
       }
       const completed = await this.prisma.csvImportJob.update({
         where: { id: job.id },

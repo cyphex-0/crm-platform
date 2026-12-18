@@ -275,6 +275,7 @@ export const phase2Resolvers = {
         auth,
         input.leadIds,
         input.tags,
+        input.mode,
         ctx.requestMeta,
       );
     },
@@ -474,10 +475,33 @@ export const phase2Resolvers = {
   },
 
   Lead: {
+    tags: (parent: LeadParent) => parent.tags,
     owner: async (parent: LeadParent, _args: unknown, ctx: GraphQLContext) => {
       await requireGqlPermission(ctx, Permission.LEADS_READ);
       const key = linkedEntityKey(parent, parent.ownerId);
       return key ? ctx.loaders.userLoader.load(key) : null;
+    },
+    ownershipHistory: async (parent: LeadParent, _args: unknown, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.LEADS_READ);
+      const visibilityWhere = await ctx.services.leadService.getLeadVisibilityWhere(auth);
+      const visibleLead = await ctx.prisma.lead.findFirst({
+        where: {
+          id: parent.id,
+          organizationId: parent.organizationId,
+          deletedAt: null,
+          ...visibilityWhere,
+        },
+        select: { id: true },
+      });
+      if (!visibleLead) return [];
+      const history = await ctx.prisma.leadOwnershipHistory.findMany({
+        where: { organizationId: parent.organizationId, leadId: parent.id },
+        orderBy: { createdAt: "desc" },
+      });
+      return history.map((item) => ({
+        ...item,
+        changedAt: item.createdAt,
+      }));
     },
     convertedCompany: async (parent: LeadParent, _args: unknown, ctx: GraphQLContext) => {
       await requireGqlPermission(ctx, Permission.COMPANIES_READ);
@@ -493,6 +517,36 @@ export const phase2Resolvers = {
       await requireGqlPermission(ctx, Permission.DEALS_READ);
       const key = linkedEntityKey(parent, parent.convertedDealId);
       return key ? ctx.loaders.dealLoader.load(key) : null;
+    },
+  },
+
+  LeadOwnershipHistory: {
+    previousOwner: async (
+      parent: { organizationId: string; previousOwnerId: string | null },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.LEADS_READ);
+      const key = linkedEntityKey(parent, parent.previousOwnerId);
+      return key ? ctx.loaders.userLoader.load(key) : null;
+    },
+    newOwner: async (
+      parent: { organizationId: string; newOwnerId: string | null },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.LEADS_READ);
+      const key = linkedEntityKey(parent, parent.newOwnerId);
+      return key ? ctx.loaders.userLoader.load(key) : null;
+    },
+    changedBy: async (
+      parent: { organizationId: string; changedById: string | null },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.LEADS_READ);
+      const key = linkedEntityKey(parent, parent.changedById);
+      return key ? ctx.loaders.userLoader.load(key) : null;
     },
   },
 

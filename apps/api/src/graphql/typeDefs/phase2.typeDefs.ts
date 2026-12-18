@@ -66,6 +66,19 @@ export const phase2TypeDefs = /* GraphQL */ `
     MERGE
   }
 
+  enum BulkTagMode {
+    ADD
+    REMOVE
+  }
+
+  enum LeadAssignmentMode {
+    MANUAL
+    ROUND_ROBIN
+    WORKLOAD_BALANCE
+    REASSIGN_ON_DEACTIVATE
+    IMPORT
+  }
+
   enum DealStatus {
     OPEN
     WON
@@ -99,8 +112,10 @@ export const phase2TypeDefs = /* GraphQL */ `
     score: Int!
     estimatedValue: Decimal
     notes: String
+    tags: [String!]!
     ownerId: UUID
     owner: User
+    ownershipHistory: [LeadOwnershipHistory!]!
     convertedAt: DateTime
     convertedContactId: UUID
     convertedContact: Contact
@@ -112,6 +127,19 @@ export const phase2TypeDefs = /* GraphQL */ `
     deletedAt: DateTime
     createdAt: DateTime!
     updatedAt: DateTime!
+  }
+
+  type LeadOwnershipHistory {
+    id: UUID!
+    leadId: UUID!
+    previousOwnerId: UUID
+    previousOwner: User
+    newOwnerId: UUID
+    newOwner: User
+    changedById: UUID
+    changedBy: User
+    assignmentMode: LeadAssignmentMode!
+    changedAt: DateTime!
   }
 
   type Company {
@@ -239,6 +267,7 @@ export const phase2TypeDefs = /* GraphQL */ `
     mergedRows: Int!
     failedRows: Int!
     errorMessage: String
+    errorReportStorageKey: String
     rows: [CsvImportRow!]!
     totalRowCount: Int!
     page: Int!
@@ -490,6 +519,7 @@ export const phase2TypeDefs = /* GraphQL */ `
   input BulkTagLeadsInput {
     leadIds: [UUID!]!
     tags: [String!]!
+    mode: BulkTagMode = ADD
   }
 
   input BulkSoftDeleteLeadsInput {

@@ -147,7 +147,7 @@ export default function LeadDetailPage() {
             <Detail label="Phone" value={lead.phone} />
             <Detail label="Owner" value={owner?.fullName ?? lead.ownerId ?? "Unassigned"} />
             <Detail label="Estimated value" value={lead.estimatedValue} />
-            <Detail label="Tags" value="No tag data in the Lead GraphQL contract" />
+            <Detail label="Tags" value={lead.tags.length ? lead.tags.join(", ") : "None"} />
             <Detail label="Notes" value={lead.notes} />
           </dl>
         </CardContent>
@@ -159,10 +159,27 @@ export default function LeadDetailPage() {
           <CardDescription>LeadOwnershipHistory assignments and reassignments.</CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground">
-            Ownership history is not exposed by the finalized Lead GraphQL contract. Current owner:{" "}
-            <span className="font-medium text-foreground">{owner?.fullName ?? lead.ownerId ?? "Unassigned"}</span>.
-          </p>
+          {lead.ownershipHistory.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No ownership changes recorded. Current owner:{" "}
+              <span className="font-medium text-foreground">{owner?.fullName ?? lead.ownerId ?? "Unassigned"}</span>.
+            </p>
+          ) : (
+            <ol className="space-y-3">
+              {lead.ownershipHistory.map((change) => (
+                <li key={change.id} className="rounded-md border border-border p-3 text-sm">
+                  <div className="font-medium">
+                    {change.previousOwner?.fullName ?? "Unassigned"} → {change.newOwner?.fullName ?? "Unassigned"}
+                  </div>
+                  <div className="mt-1 text-xs text-muted-foreground">
+                    {change.assignmentMode.replaceAll("_", " ")} ·{" "}
+                    {change.changedBy?.fullName ?? "System"} ·{" "}
+                    {new Date(change.changedAt).toLocaleString()}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </CardContent>
       </Card>
 
