@@ -4,12 +4,7 @@ import type { AppEnv } from "../config/env.js";
 import type { AuditLogService } from "../modules/audit-recycle/audit-log.service.js";
 import type { RecycleBinService } from "../modules/audit-recycle/recycle-bin.service.js";
 import type { AuthService } from "../modules/auth/auth.service.js";
-import type { ActivityService } from "../modules/activities/activity.service.js";
-import type { CompanyService } from "../modules/companies/company.service.js";
 import type { RequestMeta } from "../modules/common/request-meta.js";
-import type { ContactService } from "../modules/contacts/contact.service.js";
-import type { DealService } from "../modules/deals/deal.service.js";
-import type { LeadService } from "../modules/leads/lead.service.js";
 import type { OrganizationService } from "../modules/organizations/organization.service.js";
 import type { PipelineStageService } from "../modules/organizations/pipeline-stage.service.js";
 import type { UserManagementService } from "../modules/organizations/user-management.service.js";
@@ -18,11 +13,6 @@ import type { AppDataLoaders } from "./dataloaders.js";
 
 export interface GraphQLServices {
   authService: AuthService;
-  activityService: ActivityService;
-  companyService: CompanyService;
-  contactService: ContactService;
-  dealService: DealService;
-  leadService: LeadService;
   organizationService: OrganizationService;
   userManagementService: UserManagementService;
   pipelineStageService: PipelineStageService;
