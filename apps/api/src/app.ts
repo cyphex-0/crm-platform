@@ -28,6 +28,7 @@ import { createGlobalErrorHandler, notFoundHandler } from "./middleware/error-ha
 import { createRateLimiter } from "./middleware/rate-limit.js";
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
+import { registerPhase2RecycleBinAdapters } from "./modules/audit-recycle/recycle-bin.adapters.js";
 import {
   RecycleBinRegistry,
   RecycleBinService,
@@ -81,6 +82,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const stageDealMigrationRegistry =
     deps.stageDealMigrationRegistry ?? new StageDealMigrationRegistry();
   const recycleBinRegistry = deps.recycleBinRegistry ?? new RecycleBinRegistry();
+  registerPhase2RecycleBinAdapters(recycleBinRegistry);
 
   const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
   const workspaceBootstrapService = new WorkspaceBootstrapService();
