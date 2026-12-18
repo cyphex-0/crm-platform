@@ -1,0 +1,480 @@
+query Leads($filter: LeadFilterInput, $pagination: OffsetPaginationInput) {
+  leads(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      firstName
+      lastName
+      companyName
+      email
+      phone
+      status
+      source
+      score
+      estimatedValue
+      notes
+      ownerId
+      convertedAt
+      convertedDealId
+      version
+      createdAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+query LeadById($id: UUID!) {
+  lead(id: $id) {
+    id
+    firstName
+    lastName
+    companyName
+    email
+    phone
+    status
+    source
+    score
+    estimatedValue
+    notes
+    ownerId
+    convertedAt
+    convertedCompanyId
+    convertedContactId
+    convertedDealId
+    version
+    createdAt
+    updatedAt
+  }
+}
+
+mutation CreateLead($input: CreateLeadInput!) {
+  createLead(input: $input) {
+    lead {
+      id
+      firstName
+      lastName
+      companyName
+      email
+      phone
+      status
+      source
+      score
+      estimatedValue
+      notes
+      ownerId
+      version
+      createdAt
+    }
+    dedupAction
+    matchedLeadId
+    duplicateMatch {
+      leadId
+      matchType
+      matchedNormalizedEmail
+      matchedNormalizedPhone
+    }
+  }
+}
+
+mutation UpdateLead($id: UUID!, $input: UpdateLeadInput!) {
+  updateLead(id: $id, input: $input) {
+    id
+    firstName
+    lastName
+    companyName
+    email
+    phone
+    status
+    source
+    score
+    estimatedValue
+    notes
+    ownerId
+    version
+    updatedAt
+  }
+}
+
+mutation DeleteLead($id: UUID!, $version: Int!) {
+  deleteLead(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+mutation CheckLeadDuplicate($email: String, $phone: String) {
+  checkLeadDuplicate(email: $email, phone: $phone) {
+    leadId
+    matchType
+    matchedNormalizedEmail
+    matchedNormalizedPhone
+  }
+}
+
+mutation ConvertLeadToDeal($id: UUID!, $input: ConvertLeadToDealInput!) {
+  convertLeadToDeal(id: $id, input: $input) {
+    lead {
+      id
+      status
+      convertedAt
+      convertedCompanyId
+      convertedContactId
+      convertedDealId
+      version
+    }
+    companyId
+    contactId
+    deal {
+      id
+      title
+      value
+      currency
+      status
+      stageId
+      companyId
+      contactId
+      ownerId
+      expectedCloseDate
+      version
+    }
+  }
+}
+
+query Companies($filter: CompanyFilterInput, $pagination: OffsetPaginationInput) {
+  companies(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      name
+      website
+      industry
+      phone
+      address
+      notes
+      ownerId
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+query CompanyById($id: UUID!) {
+  company(id: $id) {
+    id
+    name
+    website
+    industry
+    phone
+    address
+    notes
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+
+mutation CreateCompany($input: CreateCompanyInput!) {
+  createCompany(input: $input) {
+    id
+    name
+    website
+    industry
+    phone
+    address
+    notes
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+
+mutation UpdateCompany($id: UUID!, $input: UpdateCompanyInput!) {
+  updateCompany(id: $id, input: $input) {
+    id
+    name
+    website
+    industry
+    phone
+    address
+    notes
+    ownerId
+    version
+    updatedAt
+  }
+}
+
+mutation DeleteCompany($id: UUID!, $version: Int!) {
+  deleteCompany(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+query Contacts($filter: ContactFilterInput, $pagination: OffsetPaginationInput) {
+  contacts(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      firstName
+      lastName
+      email
+      phone
+      jobTitle
+      companyId
+      ownerId
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+query ContactById($id: UUID!) {
+  contact(id: $id) {
+    id
+    firstName
+    lastName
+    email
+    phone
+    jobTitle
+    companyId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+
+mutation CreateContact($input: CreateContactInput!) {
+  createContact(input: $input) {
+    id
+    firstName
+    lastName
+    email
+    phone
+    jobTitle
+    companyId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+
+mutation UpdateContact($id: UUID!, $input: UpdateContactInput!) {
+  updateContact(id: $id, input: $input) {
+    id
+    firstName
+    lastName
+    email
+    phone
+    jobTitle
+    companyId
+    ownerId
+    version
+    updatedAt
+  }
+}
+
+mutation DeleteContact($id: UUID!, $version: Int!) {
+  deleteContact(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+query Deals($filter: DealFilterInput, $pagination: OffsetPaginationInput) {
+  deals(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      title
+      value
+      currency
+      status
+      expectedCloseDate
+      stageId
+      companyId
+      contactId
+      ownerId
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+query DealById($id: UUID!) {
+  deal(id: $id) {
+    id
+    title
+    value
+    currency
+    status
+    expectedCloseDate
+    stageId
+    companyId
+    contactId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+
+mutation CreateDeal($input: CreateDealInput!) {
+  createDeal(input: $input) {
+    id
+    title
+    value
+    currency
+    status
+    expectedCloseDate
+    stageId
+    companyId
+    contactId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+
+mutation UpdateDeal($id: UUID!, $input: UpdateDealInput!) {
+  updateDeal(id: $id, input: $input) {
+    id
+    title
+    value
+    currency
+    status
+    expectedCloseDate
+    stageId
+    companyId
+    contactId
+    ownerId
+    version
+    updatedAt
+  }
+}
+
+mutation DeleteDeal($id: UUID!, $version: Int!) {
+  deleteDeal(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+query Activities($filter: ActivityFilterInput, $pagination: OffsetPaginationInput) {
+  activities(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      type
+      subject
+      body
+      occurredAt
+      dueAt
+      completedAt
+      actorId
+      leadId
+      contactId
+      companyId
+      dealId
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+query ActivityById($id: UUID!) {
+  activity(id: $id) {
+    id
+    type
+    subject
+    body
+    occurredAt
+    dueAt
+    completedAt
+    actorId
+    leadId
+    contactId
+    companyId
+    dealId
+    createdAt
+    updatedAt
+  }
+}
+
+mutation CreateActivity($input: CreateActivityInput!) {
+  createActivity(input: $input) {
+    id
+    type
+    subject
+    body
+    occurredAt
+    dueAt
+    completedAt
+    actorId
+    leadId
+    contactId
+    companyId
+    dealId
+    createdAt
+    updatedAt
+  }
+}
+
+mutation UpdateActivity($id: UUID!, $input: UpdateActivityInput!) {
+  updateActivity(id: $id, input: $input) {
+    id
+    type
+    subject
+    body
+    occurredAt
+    dueAt
+    completedAt
+    actorId
+    leadId
+    contactId
+    companyId
+    dealId
+    updatedAt
+  }
+}
+
+mutation MarkActivityComplete($id: UUID!) {
+  markActivityComplete(id: $id) {
+    id
+    completedAt
+    actorId
+    updatedAt
+  }
+}
+
+mutation DeleteActivity($id: UUID!) {
+  deleteActivity(id: $id) {
+    id
+    deletedAt
+  }
+}
