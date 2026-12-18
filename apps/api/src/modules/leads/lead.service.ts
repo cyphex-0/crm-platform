@@ -149,6 +149,20 @@ export class LeadService {
     return where;
   }
 
+  async getLeadVisibilityWhere(actor: AuthContext): Promise<{ ownerId?: string }> {
+    if (actor.role !== "REP") return {};
+
+    const settings = await this.prisma.organizationSettings.findUnique({
+      where: { organizationId: actor.organizationId },
+      select: { repVisibilityScope: true },
+    });
+    if (!settings) {
+      throw new NotFoundError("Organization settings not found");
+    }
+
+    return settings.repVisibilityScope === "OWN_ASSIGNED" ? { ownerId: actor.userId } : {};
+  }
+
   private buildOrderBy(filters: LeadListFilters): Prisma.LeadOrderByWithRelationInput[] {
     const direction = filters.sortDirection ?? "desc";
     const field = filters.sortBy ?? "createdAt";
@@ -175,6 +189,7 @@ export class LeadService {
     organizationId: string,
     normalizedEmail: string | null,
     normalizedPhone: string | null,
+    ownerIdScope?: string,
   ): Promise<{ lead: LeadRecord; match: LeadDuplicateMatch } | null> {
     const conditions: Prisma.LeadWhereInput[] = [];
     if (normalizedEmail) conditions.push({ normalizedEmail });
@@ -185,6 +200,7 @@ export class LeadService {
       where: {
         organizationId,
         deletedAt: null,
+        ...(ownerIdScope ? { ownerId: ownerIdScope } : {}),
         OR: conditions,
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -216,6 +232,7 @@ export class LeadService {
     if (input.phone && !normalizedPhone) {
       throw new BadRequestError("Phone must be a valid E.164 number");
     }
+    const visibilityWhere = await this.getLeadVisibilityWhere(actor);
 
     return this.prisma.$transaction(async (tx) => {
       const match = await this.findDuplicate(
@@ -223,6 +240,7 @@ export class LeadService {
         actor.organizationId,
         normalizedEmail,
         normalizedPhone,
+        visibilityWhere.ownerId,
       );
       return match?.match ?? null;
     });
@@ -234,12 +252,17 @@ export class LeadService {
     meta: RequestMeta = {},
   ): Promise<LeadCreateResult> {
     assertPermission(actor.role, Permission.LEADS_WRITE);
+    const requestedStatus: unknown = input.status;
+    if (requestedStatus === "CONVERTED") {
+      throw new ConflictError("Lead status can only be set to CONVERTED by conversion");
+    }
 
     const normalizedEmail = normalizeOptionalEmail(input.email);
     const normalizedPhone = normalizePhone(input.phone);
     if (input.phone && !normalizedPhone) {
       throw new BadRequestError("Phone must be a valid E.164 number");
     }
+    const visibilityWhere = await this.getLeadVisibilityWhere(actor);
 
     return this.prisma.$transaction(async (tx) => {
       const duplicate = await this.findDuplicate(
@@ -249,6 +272,10 @@ export class LeadService {
         normalizedPhone,
       );
       if (duplicate) {
+        if (visibilityWhere.ownerId && duplicate.lead.ownerId !== visibilityWhere.ownerId) {
+          throw new ConflictError("A lead already matches this email or phone");
+        }
+
         const policy: LeadDedupPolicy = input.dedupPolicy ?? "SKIP";
         if (policy === "ERROR") {
           throw new ConflictError("A lead already matches this email or phone", {
@@ -301,7 +328,10 @@ export class LeadService {
           data.estimatedValue = toDecimal(input.estimatedValue);
         }
         if (!existing.notes?.trim() && input.notes?.trim()) data.notes = input.notes.trim();
-        if (!existing.ownerId && input.ownerId) data.ownerId = input.ownerId;
+        if (!existing.ownerId && input.ownerId) {
+          await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
+          data.ownerId = input.ownerId;
+        }
 
         const mergedCount = await tx.lead.updateMany({
           where: {
@@ -406,8 +436,9 @@ export class LeadService {
 
   async getLeadById(actor: AuthContext, id: string): Promise<LeadDto> {
     assertPermission(actor.role, Permission.LEADS_READ);
+    const visibilityWhere = await this.getLeadVisibilityWhere(actor);
     const lead = await this.prisma.lead.findFirst({
-      where: { id, organizationId: actor.organizationId, deletedAt: null },
+      where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
     });
     if (!lead) {
       throw new NotFoundError("Lead not found", { leadId: id });
@@ -425,16 +456,21 @@ export class LeadService {
     assertPermission(actor.role, Permission.DEALS_WRITE);
 
     return this.prisma.$transaction(async (tx) => {
-      const lockedLead = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-        SELECT "id"
+      const lockedLead = await tx.$queryRaw<
+        Array<{ id: string; deletedAt: Date | null }>
+      >(Prisma.sql`
+        SELECT "id", "deletedAt"
         FROM "Lead"
         WHERE "id" = ${id}::uuid
           AND "organizationId" = ${actor.organizationId}::uuid
-          AND "deletedAt" IS NULL
         FOR UPDATE
       `);
-      if (lockedLead.length === 0) {
+      const locked = lockedLead[0];
+      if (!locked) {
         throw new NotFoundError("Lead not found", { leadId: id });
+      }
+      if (locked.deletedAt !== null) {
+        throw new ConflictError("Deleted leads cannot be converted", { leadId: id });
       }
 
       const current = await tx.lead.findFirst({
@@ -691,7 +727,8 @@ export class LeadService {
     assertPermission(actor.role, Permission.LEADS_READ);
     const page = Math.max(1, Math.trunc(pagination.page ?? 1));
     const pageSize = clampPageSize(pagination.pageSize, this.maxPageSize);
-    const where = this.buildWhere(actor.organizationId, filters);
+    const visibilityWhere = await this.getLeadVisibilityWhere(actor);
+    const where = { ...this.buildWhere(actor.organizationId, filters), ...visibilityWhere };
     const orderBy = this.buildOrderBy(filters);
 
     const [totalCount, records] = await Promise.all([
@@ -729,11 +766,17 @@ export class LeadService {
   ): Promise<LeadCursorPage> {
     assertPermission(actor.role, Permission.LEADS_READ);
     const limit = clampPageSize(pagination.limit, this.maxPageSize);
-    const where = this.buildWhere(actor.organizationId, filters);
+    const visibilityWhere = await this.getLeadVisibilityWhere(actor);
+    const where = { ...this.buildWhere(actor.organizationId, filters), ...visibilityWhere };
 
     if (pagination.cursor) {
       const cursorRecord = await this.prisma.lead.findFirst({
-        where: { id: pagination.cursor, organizationId: actor.organizationId, deletedAt: null },
+        where: {
+          id: pagination.cursor,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          ...visibilityWhere,
+        },
         select: { id: true, createdAt: true },
       });
       if (!cursorRecord) {
@@ -768,6 +811,10 @@ export class LeadService {
     meta: RequestMeta = {},
   ): Promise<LeadUpdateResult> {
     assertPermission(actor.role, Permission.LEADS_WRITE);
+    const requestedStatus: unknown = input.status;
+    if (requestedStatus === "CONVERTED") {
+      throw new ConflictError("Lead status can only be set to CONVERTED by conversion");
+    }
 
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.lead.findFirst({
@@ -778,6 +825,12 @@ export class LeadService {
       }
       if (current.version !== input.version) {
         throw new VersionConflictError(input.version, current.version);
+      }
+      if (
+        (current.convertedAt !== null || current.status === "CONVERTED") &&
+        input.status !== undefined
+      ) {
+        throw new ConflictError("A converted lead's status cannot be changed", { leadId: id });
       }
 
       await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);

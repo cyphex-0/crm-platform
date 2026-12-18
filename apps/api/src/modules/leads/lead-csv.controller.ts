@@ -386,13 +386,18 @@ async function importCsvStream(
   return { rowsRead, created, skipped, merged, failed, errors, omittedErrors };
 }
 
-async function* exportLeadRows(prisma: BizPilotPrismaClient, organizationId: string) {
+async function* exportLeadRows(
+  prisma: BizPilotPrismaClient,
+  organizationId: string,
+  visibilityWhere: { ownerId?: string },
+) {
   let afterId: string | undefined;
   while (true) {
     const records = await prisma.lead.findMany({
       where: {
         organizationId,
         deletedAt: null,
+        ...visibilityWhere,
         ...(afterId ? { id: { gt: afterId } } : {}),
       },
       orderBy: { id: "asc" },
@@ -487,6 +492,7 @@ export function createLeadCsvController(
 
     async exportCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
+        const visibilityWhere = await leadService.getLeadVisibilityWhere(req.auth!);
         const csv = stringify({
           header: true,
           columns: [...EXPORT_COLUMNS],
@@ -496,7 +502,7 @@ export function createLeadCsvController(
         res.setHeader("Content-Disposition", 'attachment; filename="leads.csv"');
         res.setHeader("X-Content-Type-Options", "nosniff");
         await pipeline(
-          Readable.from(exportLeadRows(prisma, req.auth!.organizationId), {
+          Readable.from(exportLeadRows(prisma, req.auth!.organizationId, visibilityWhere), {
             objectMode: true,
             highWaterMark: 1,
           }),

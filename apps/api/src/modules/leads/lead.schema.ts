@@ -56,7 +56,7 @@ const leadIdentitySchema = z.object({
       z.null(),
     ])
     .nullish(),
-  status: z.enum(LEAD_STATUSES),
+  status: z.enum(["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED"]),
   source: z.enum(LEAD_SOURCES),
   score: z.number().int().min(0).max(100).optional(),
   estimatedValue: z
