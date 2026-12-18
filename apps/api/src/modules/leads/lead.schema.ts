@@ -4,7 +4,6 @@ import {
   emailSchema,
   normalizeOptionalEmail,
   nonEmptyStringSchema,
-  normalizePhone,
   uuidSchema,
 } from "@bizpilot/shared";
 import { z } from "zod";
@@ -18,44 +17,14 @@ export const normalizedPhoneSchema = z
   .string()
   .trim()
   .optional()
-  .transform((value, ctx) => {
-    if (value === undefined || value.length === 0) {
-      return null;
-    }
-    const normalized = normalizePhone(value);
-    if (!normalized) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid phone number format" });
-      return z.NEVER;
-    }
-    return normalized;
-  });
+  .transform((value) => (value ? value : null));
 
 const leadIdentitySchema = z.object({
   firstName: nonEmptyStringSchema.max(100),
   lastName: nonEmptyStringSchema.max(100),
   companyName: z.string().trim().max(160).nullish(),
   email: emailSchema.nullish(),
-  phone: z
-    .union([
-      z
-        .string()
-        .trim()
-        .min(1)
-        .transform((value, ctx) => {
-          const normalized = normalizePhone(value);
-          if (!normalized) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              message: "Phone must be a valid E.164 number",
-            });
-            return z.NEVER;
-          }
-          return normalized;
-        }),
-      z.literal("").transform(() => null),
-      z.null(),
-    ])
-    .nullish(),
+  phone: z.string().trim().transform((value) => (value ? value : null)).nullish(),
   status: z.enum(["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED"]),
   source: z.enum(LEAD_SOURCES),
   score: z.number().int().min(0).max(100).optional(),
@@ -92,8 +61,52 @@ export const getLeadByIdSchema = z.object({ id: uuidSchema });
 
 export const deleteLeadSchema = z.object({ version: z.number().int().min(1) });
 
+const uniqueLeadIdsSchema = z
+  .array(uuidSchema)
+  .min(1)
+  .max(500)
+  .refine((ids) => new Set(ids).size === ids.length, "leadIds must be unique");
+
+export const bulkAssignLeadsSchema = z.object({
+  leadIds: uniqueLeadIdsSchema,
+  ownerId: uuidSchema,
+});
+
+export const bulkTagLeadsSchema = z.object({
+  leadIds: uniqueLeadIdsSchema,
+  tags: z.array(nonEmptyStringSchema.max(64)).max(50),
+});
+
+export const bulkSoftDeleteLeadsSchema = z.object({
+  leadIds: uniqueLeadIdsSchema,
+});
+
+export const csvImportJobQuerySchema = z.object({
+  jobId: uuidSchema,
+  statusFilter: z.enum(["PENDING", "READY", "INVALID", "INSERTED", "SKIPPED", "MERGED", "FAILED"]).optional(),
+  page: z.number().int().min(1).optional().default(1),
+  pageSize: z.number().int().min(1).max(100).optional().default(25),
+});
+
+export const csvImportParseSchema = z.object({
+  storageKey: z.string().trim().min(1).max(512),
+  originalFilename: z.string().trim().max(255).optional(),
+});
+
+export const csvImportCommitSchema = z.object({
+  resolutions: z
+    .array(
+      z.object({
+        rowNumber: z.number().int().min(2),
+        resolution: z.enum(["INSERT", "SKIP", "MERGE"]),
+      }),
+    )
+    .max(10_000)
+    .default([]),
+});
+
 export const convertLeadSchema = z.object({
-  stageId: uuidSchema,
+  stageId: uuidSchema.optional(),
   version: z.number().int().min(1).optional(),
   title: nonEmptyStringSchema.max(160).optional(),
   value: z

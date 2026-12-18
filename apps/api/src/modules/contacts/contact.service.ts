@@ -6,11 +6,11 @@ import {
   assertPermission,
   clampPageSize,
   normalizeOptionalEmail,
-  normalizePhone,
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
 import type { RequestMeta } from "../common/request-meta.js";
+import { getDefaultPhoneCountry, normalizeOrganizationPhone } from "../common/phone-normalization.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type {
   ContactCompanyLinkInput,
@@ -104,10 +104,11 @@ export class ContactService {
   ): Promise<ContactDto> {
     assertPermission(actor.role, Permission.CONTACTS_WRITE);
     return this.prisma.$transaction(async (tx) => {
+      const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
       await this.assertCompany(tx, actor.organizationId, input.companyId);
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
       const normalizedEmail = normalizeOptionalEmail(input.email);
-      const normalizedPhone = normalizePhone(input.phone);
+      const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
       if (input.phone && !normalizedPhone)
         throw new ConflictError("Phone must be a valid E.164 number");
       const contact = await tx.contact.create({
@@ -117,7 +118,7 @@ export class ContactService {
           lastName: input.lastName,
           email: input.email ?? null,
           normalizedEmail,
-          phone: normalizedPhone,
+          phone: input.phone?.trim() ?? null,
           normalizedPhone,
           jobTitle: input.jobTitle ?? null,
           companyId: input.companyId ?? null,
@@ -203,6 +204,7 @@ export class ContactService {
       const current = await this.requireContact(tx, actor.organizationId, id);
       if (current.version !== input.version)
         throw new VersionConflictError(input.version, current.version);
+      const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
       await this.assertCompany(tx, actor.organizationId, input.companyId);
       await this.assertOwner(tx, actor.organizationId, input.ownerId);
       const data: Prisma.ContactUpdateManyMutationInput & {
@@ -216,10 +218,10 @@ export class ContactService {
         data.normalizedEmail = normalizeOptionalEmail(input.email);
       }
       if (input.phone !== undefined) {
-        const normalizedPhone = normalizePhone(input.phone);
+        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
         if (input.phone && !normalizedPhone)
           throw new ConflictError("Phone must be a valid E.164 number");
-        data.phone = normalizedPhone;
+        data.phone = input.phone?.trim() ?? null;
         data.normalizedPhone = normalizedPhone;
       }
       if (input.jobTitle !== undefined) data.jobTitle = input.jobTitle;

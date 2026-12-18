@@ -40,6 +40,10 @@ import {
 import {
   convertLeadSchema,
   createLeadSchema,
+  bulkAssignLeadsSchema,
+  bulkSoftDeleteLeadsSchema,
+  bulkTagLeadsSchema,
+  csvImportJobQuerySchema,
   deleteLeadSchema,
   getLeadByIdSchema,
   listLeadsSchema,
@@ -87,6 +91,28 @@ export const phase2Resolvers = {
         { ...filters, sortBy, sortDirection },
         { page: page ?? 1, pageSize: pageSize ?? 25 },
       );
+    },
+    findLeadDuplicates: async (
+      _parent: unknown,
+      args: { email?: string | null; phone?: string | null },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.LEADS_READ);
+      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      return ctx.services.leadService.findLeadDuplicates(auth, args);
+    },
+    csvImportJob: async (
+      _parent: unknown,
+      args: {
+        jobId: string;
+        statusFilter?: "PENDING" | "READY" | "INVALID" | "INSERTED" | "SKIPPED" | "MERGED" | "FAILED";
+        page?: number;
+        pageSize?: number;
+      },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.LEADS_READ);
+      return ctx.services.leadService.getCsvImportJob(auth, csvImportJobQuerySchema.parse(args));
     },
     company: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
@@ -231,6 +257,35 @@ export const phase2Resolvers = {
         convertLeadSchema.parse(args.input),
         ctx.requestMeta,
       );
+    },
+    bulkAssignLeads: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.LEADS_REASSIGN);
+      const input = bulkAssignLeadsSchema.parse(args.input);
+      return ctx.services.leadService.bulkAssignLeads(
+        auth,
+        input.leadIds,
+        input.ownerId,
+        ctx.requestMeta,
+      );
+    },
+    bulkTagLeads: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.LEADS_WRITE);
+      const input = bulkTagLeadsSchema.parse(args.input);
+      return ctx.services.leadService.bulkTagLeads(
+        auth,
+        input.leadIds,
+        input.tags,
+        ctx.requestMeta,
+      );
+    },
+    bulkSoftDeleteLeads: async (
+      _parent: unknown,
+      args: { input: unknown },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.LEADS_DELETE);
+      const input = bulkSoftDeleteLeadsSchema.parse(args.input);
+      return ctx.services.leadService.bulkSoftDeleteLeads(auth, input.leadIds, ctx.requestMeta);
     },
     createCompany: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_WRITE);

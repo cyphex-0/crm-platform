@@ -10,14 +10,30 @@ import { parse } from "csv-parse";
 import { stringify } from "csv-stringify";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import multer, { MulterError } from "multer";
-import { BadRequestError, ConflictError, NotFoundError } from "@bizpilot/shared";
-import type { BizPilotPrismaClient } from "@bizpilot/database";
+import {
+  BadRequestError,
+  ConflictError,
+  NotFoundError,
+  sanitizeCsvCell,
+} from "@bizpilot/shared";
+import type { BizPilotPrismaClient, Prisma } from "@bizpilot/database";
+import type { StorageProvider } from "../../infrastructure/storage/storage.interface.js";
 import type { AuthContext } from "../../types/express.d.js";
 import type { RequestMeta } from "../common/request-meta.js";
-import { importLeadRowSchema, leadDedupPolicySchema } from "./lead.schema.js";
+import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
+import {
+  csvImportCommitSchema,
+  csvImportParseSchema,
+  getLeadByIdSchema,
+  importLeadRowSchema,
+  leadDedupPolicySchema,
+  listLeadsSchema,
+} from "./lead.schema.js";
+import { LeadCsvImportService, MAX_CSV_IMPORT_BYTES } from "./lead-csv-import.service.js";
+import type { LeadListFilters } from "./lead.interface.js";
 import type { LeadService } from "./lead.service.js";
 
-const MAX_CSV_BYTES = 10 * 1024 * 1024;
+const MAX_CSV_BYTES = MAX_CSV_IMPORT_BYTES;
 const MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 const MAX_REQUEST_BYTES = MAX_CSV_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
 const MAX_MULTIPART_PARTS = 20;
@@ -31,6 +47,10 @@ interface LeadCsvController {
   uploadMiddleware: RequestHandler;
   importCsv: RequestHandler;
   exportCsv: RequestHandler;
+  inspectCsv: RequestHandler;
+  parseStoredCsv: RequestHandler;
+  commitCsv: RequestHandler;
+  importErrors: RequestHandler;
 }
 
 const EXPORT_COLUMNS = [
@@ -51,10 +71,7 @@ const EXPORT_COLUMNS = [
   "createdAt",
 ] as const;
 
-export function sanitizeCsvCell(value: unknown): string {
-  const text = value === null || value === undefined ? "" : String(value);
-  return /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
-}
+export { sanitizeCsvCell };
 
 function requestMeta(req: Request): RequestMeta {
   return {
@@ -386,18 +403,61 @@ async function importCsvStream(
   return { rowsRead, created, skipped, merged, failed, errors, omittedErrors };
 }
 
+function buildExportWhere(
+  organizationId: string,
+  filters: LeadListFilters,
+  visibilityWhere: { ownerId?: string },
+): Prisma.LeadWhereInput {
+  const where: Prisma.LeadWhereInput = {
+    organizationId,
+    deletedAt: null,
+    ...visibilityWhere,
+  };
+  if (filters.status) where.status = filters.status;
+  if (filters.source) where.source = filters.source;
+  if (filters.ownerId) where.ownerId = visibilityWhere.ownerId ?? filters.ownerId;
+  if (filters.search?.trim()) {
+    const search = filters.search.trim();
+    where.OR = [
+      { firstName: { contains: search, mode: "insensitive" } },
+      { lastName: { contains: search, mode: "insensitive" } },
+      { companyName: { contains: search, mode: "insensitive" } },
+      { email: { contains: search, mode: "insensitive" } },
+      { normalizedEmail: { contains: search.toLowerCase(), mode: "insensitive" } },
+      { phone: { contains: search, mode: "insensitive" } },
+      { normalizedPhone: { contains: search, mode: "insensitive" } },
+    ];
+  }
+  if (filters.createdAfter || filters.createdBefore) {
+    where.createdAt = {
+      gte: filters.createdAfter,
+      lte: filters.createdBefore,
+    };
+  }
+  if (filters.updatedAfter || filters.updatedBefore) {
+    where.updatedAt = {
+      gte: filters.updatedAfter,
+      lte: filters.updatedBefore,
+    };
+  }
+  if (filters.minScore !== undefined || filters.maxScore !== undefined) {
+    where.score = {
+      gte: filters.minScore,
+      lte: filters.maxScore,
+    };
+  }
+  return where;
+}
+
 async function* exportLeadRows(
   prisma: BizPilotPrismaClient,
-  organizationId: string,
-  visibilityWhere: { ownerId?: string },
+  where: Prisma.LeadWhereInput,
 ) {
   let afterId: string | undefined;
   while (true) {
     const records = await prisma.lead.findMany({
       where: {
-        organizationId,
-        deletedAt: null,
-        ...visibilityWhere,
+        ...where,
         ...(afterId ? { id: { gt: afterId } } : {}),
       },
       orderBy: { id: "asc" },
@@ -431,9 +491,96 @@ async function* exportLeadRows(
 export function createLeadCsvController(
   prisma: BizPilotPrismaClient,
   leadService: LeadService,
+  storageProvider: StorageProvider,
+  auditLogService: AuditLogService,
 ): LeadCsvController {
+  const importService = new LeadCsvImportService(
+    prisma,
+    storageProvider,
+    leadService,
+    auditLogService,
+  );
   return {
     uploadMiddleware: createUploadMiddleware(),
+
+    async inspectCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
+      const filePath = req.file?.path;
+      try {
+        if (!req.is("multipart/form-data") || !req.file) {
+          throw new BadRequestError("Multipart file field 'file' is required");
+        }
+        const result = await importService.inspect(req.auth!, {
+          path: req.file.path,
+          size: req.file.size,
+          originalname: req.file.originalname,
+        });
+        await rm(req.file.path, { force: true });
+        res.status(200).json(result);
+      } catch (error) {
+        if (filePath) {
+          try {
+            await rm(filePath, { force: true });
+          } catch (cleanupError) {
+            next(
+              new AggregateError(
+                [error, cleanupError],
+                "CSV inspection failed and temporary upload cleanup failed",
+              ),
+            );
+            return;
+          }
+        }
+        next(error);
+      }
+    },
+
+    async parseStoredCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const input = csvImportParseSchema.parse(req.body);
+        const result = await importService.parseStoredCsv(req.auth!, input);
+        res.status(201).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    async commitCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { id: jobId } = getLeadByIdSchema.parse({ id: req.params["jobId"] });
+        const { resolutions } = csvImportCommitSchema.parse(req.body ?? {});
+        const result = await importService.commit(
+          req.auth!,
+          jobId,
+          resolutions,
+          requestMeta(req),
+        );
+        res.status(200).json(result);
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    async importErrors(req: Request, res: Response, next: NextFunction): Promise<void> {
+      try {
+        const { id: jobId } = getLeadByIdSchema.parse({ id: req.params["jobId"] });
+        const errors = await importService.getErrorsStream(req.auth!, jobId);
+        res.status(200);
+        res.setHeader("Content-Type", "text/csv; charset=utf-8");
+        res.setHeader(
+          "Content-Disposition",
+          `attachment; filename="lead-import-${jobId}-errors.csv"`,
+        );
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        await pipeline(errors, res);
+      } catch (error) {
+        if (res.destroyed) return;
+        if (res.headersSent) {
+          res.destroy(error instanceof Error ? error : new Error("CSV error download failed"));
+          return;
+        }
+        next(error);
+      }
+    },
 
     async importCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
       let stagedPath = req.file?.path;
@@ -492,7 +639,10 @@ export function createLeadCsvController(
 
     async exportCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
+        const { page: _page, pageSize: _pageSize, sortBy: _sortBy, sortDirection: _sortDirection, ...filters } =
+          listLeadsSchema.parse(req.query);
         const visibilityWhere = await leadService.getLeadVisibilityWhere(req.auth!);
+        const where = buildExportWhere(req.auth!.organizationId, filters, visibilityWhere);
         const csv = stringify({
           header: true,
           columns: [...EXPORT_COLUMNS],
@@ -502,7 +652,7 @@ export function createLeadCsvController(
         res.setHeader("Content-Disposition", 'attachment; filename="leads.csv"');
         res.setHeader("X-Content-Type-Options", "nosniff");
         await pipeline(
-          Readable.from(exportLeadRows(prisma, req.auth!.organizationId, visibilityWhere), {
+          Readable.from(exportLeadRows(prisma, where), {
             objectMode: true,
             highWaterMark: 1,
           }),
