@@ -29,11 +29,16 @@ import { createRateLimiter } from "./middleware/rate-limit.js";
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
 import { registerPhase2RecycleBinAdapters } from "./modules/audit-recycle/recycle-bin.adapters.js";
+import { ActivityService } from "./modules/activities/activity.service.js";
 import {
   RecycleBinRegistry,
   RecycleBinService,
 } from "./modules/audit-recycle/recycle-bin.service.js";
 import { AuthService } from "./modules/auth/auth.service.js";
+import { CompanyService } from "./modules/companies/company.service.js";
+import { ContactService } from "./modules/contacts/contact.service.js";
+import { DealService } from "./modules/deals/deal.service.js";
+import { LeadService } from "./modules/leads/lead.service.js";
 import { OrganizationService } from "./modules/organizations/organization.service.js";
 import { PipelineStageService } from "./modules/organizations/pipeline-stage.service.js";
 import { PortfolioReassignmentRegistry } from "./modules/organizations/portfolio-reassignment.registry.js";
@@ -85,6 +90,11 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   registerPhase2RecycleBinAdapters(recycleBinRegistry);
 
   const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
+  const activityService = new ActivityService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const companyService = new CompanyService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const contactService = new ContactService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const dealService = new DealService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const leadService = new LeadService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const workspaceBootstrapService = new WorkspaceBootstrapService();
   const authService = new AuthService(
     prisma,
@@ -124,6 +134,11 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
 
   const services: GraphQLServices = {
     authService,
+    activityService,
+    companyService,
+    contactService,
+    dealService,
+    leadService,
     organizationService,
     userManagementService,
     pipelineStageService,
