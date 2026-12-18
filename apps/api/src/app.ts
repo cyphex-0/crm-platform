@@ -39,6 +39,7 @@ import { CompanyService } from "./modules/companies/company.service.js";
 import { ContactService } from "./modules/contacts/contact.service.js";
 import { DealService } from "./modules/deals/deal.service.js";
 import { LeadService } from "./modules/leads/lead.service.js";
+import { createLeadRouter } from "./modules/leads/lead.route.js";
 import { OrganizationService } from "./modules/organizations/organization.service.js";
 import { PipelineStageService } from "./modules/organizations/pipeline-stage.service.js";
 import { PortfolioReassignmentRegistry } from "./modules/organizations/portfolio-reassignment.registry.js";
@@ -245,6 +246,14 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       env,
       prisma,
       organizationService,
+    }),
+  );
+
+  app.use(
+    "/api/v1/leads",
+    createLeadRouter({
+      prisma,
+      leadService,
     }),
   );
 
