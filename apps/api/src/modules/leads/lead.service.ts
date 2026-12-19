@@ -18,10 +18,14 @@ import { Prisma, type BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
 import {
   isPrismaUniqueViolation,
+  mapUniqueViolation,
   type DbExecutor,
   type RequestMeta,
 } from "../common/request-meta.js";
-import { getDefaultPhoneCountry, normalizeOrganizationPhone } from "../common/phone-normalization.js";
+import {
+  getDefaultPhoneCountry,
+  normalizeOrganizationPhone,
+} from "../common/phone-normalization.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type {
   CreateLeadInput,
@@ -46,8 +50,21 @@ import type {
 
 type LeadRecord = Prisma.LeadGetPayload<Record<string, never>>;
 type LeadDuplicateLookup =
-  | { entityType: "LEAD"; lead: LeadRecord; match: LeadDuplicateMatch }
-  | { entityType: "CONTACT" };
+  { entityType: "LEAD"; lead: LeadRecord; match: LeadDuplicateMatch } | { entityType: "CONTACT" };
+
+function computeScoreTier(
+  score: number,
+  hotThreshold: number,
+  warmThreshold: number,
+): "HOT" | "WARM" | "COLD" {
+  if (score >= hotThreshold) return "HOT";
+  if (score >= warmThreshold) return "WARM";
+  return "COLD";
+}
+
+function buildFullName(firstName: string, lastName: string): string {
+  return `${firstName} ${lastName}`.trim();
+}
 
 function toLeadDto(record: LeadRecord): LeadDto {
   return {
@@ -55,7 +72,10 @@ function toLeadDto(record: LeadRecord): LeadDto {
     organizationId: record.organizationId,
     firstName: record.firstName,
     lastName: record.lastName,
+    fullName: record.fullName ?? buildFullName(record.firstName, record.lastName),
+    jobTitle: record.jobTitle,
     companyName: record.companyName,
+    customSourceLabel: record.customSourceLabel,
     email: record.email,
     normalizedEmail: record.normalizedEmail,
     phone: record.phone,
@@ -63,8 +83,10 @@ function toLeadDto(record: LeadRecord): LeadDto {
     status: record.status,
     source: record.source,
     score: record.score,
+    scoreTier: record.scoreTier,
     estimatedValue: record.estimatedValue?.toString() ?? null,
     notes: record.notes,
+    notesSummary: record.notesSummary,
     tags: record.tags,
     ownerId: record.ownerId,
     convertedAt: record.convertedAt,
@@ -84,7 +106,10 @@ function leadDtoToAuditJson(record: LeadDto): Record<string, unknown> {
     organizationId: record.organizationId,
     firstName: record.firstName,
     lastName: record.lastName,
+    fullName: record.fullName,
+    jobTitle: record.jobTitle,
     companyName: record.companyName,
+    customSourceLabel: record.customSourceLabel,
     email: record.email,
     normalizedEmail: record.normalizedEmail,
     phone: record.phone,
@@ -92,8 +117,10 @@ function leadDtoToAuditJson(record: LeadDto): Record<string, unknown> {
     status: record.status,
     source: record.source,
     score: record.score,
+    scoreTier: record.scoreTier,
     estimatedValue: record.estimatedValue,
     notes: record.notes,
+    notesSummary: record.notesSummary,
     tags: record.tags,
     ownerId: record.ownerId,
     convertedAt: record.convertedAt?.toISOString() ?? null,
@@ -138,19 +165,17 @@ export class LeadService {
       ];
     }
 
-    if (
-      filters.createdAfter ||
-      filters.createdBefore ||
-      filters.updatedAfter ||
-      filters.updatedBefore
-    ) {
+    if (filters.createdAfter || filters.createdBefore) {
       where.createdAt = {
-        gte: filters.createdAfter,
-        lte: filters.createdBefore,
+        ...(filters.createdAfter ? { gte: filters.createdAfter } : {}),
+        ...(filters.createdBefore ? { lte: filters.createdBefore } : {}),
       };
+    }
+
+    if (filters.updatedAfter || filters.updatedBefore) {
       where.updatedAt = {
-        gte: filters.updatedAfter,
-        lte: filters.updatedBefore,
+        ...(filters.updatedAfter ? { gte: filters.updatedAfter } : {}),
+        ...(filters.updatedBefore ? { lte: filters.updatedBefore } : {}),
       };
     }
 
@@ -316,10 +341,8 @@ export class LeadService {
           createdAt: Date;
         },
       ): CrossEntityLeadDuplicateMatch => {
-        const emailMatched =
-          normalizedEmail !== null && record.normalizedEmail === normalizedEmail;
-        const phoneMatched =
-          normalizedPhone !== null && record.normalizedPhone === normalizedPhone;
+        const emailMatched = normalizedEmail !== null && record.normalizedEmail === normalizedEmail;
+        const phoneMatched = normalizedPhone !== null && record.normalizedPhone === normalizedPhone;
         return {
           entityType,
           entityId: record.id,
@@ -391,39 +414,188 @@ export class LeadService {
     }
 
     const normalizedEmail = normalizeOptionalEmail(input.email);
-    const visibilityWhere = await this.getLeadVisibilityWhere(actor);
+    if (input.ownerId !== undefined && input.ownerId !== null && input.ownerId !== actor.userId) {
+      assertPermission(actor.role, Permission.LEADS_REASSIGN);
+    }
 
     try {
       return await this.prisma.$transaction(async (tx) => {
-      const defaultPhoneCountry = input.phone
-        ? await getDefaultPhoneCountry(tx, actor.organizationId)
-        : undefined;
-      const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
-      if (input.phone && !normalizedPhone) {
-        throw new BadRequestError("Phone must be a valid E.164 number");
-      }
-      const duplicate = await this.findDuplicate(
-        tx,
-        actor.organizationId,
-        normalizedEmail,
-        normalizedPhone,
-        visibilityWhere.ownerId,
-      );
-      if (duplicate) {
-        if (duplicate.entityType === "CONTACT") {
-          throw new ConflictError("Lead could not be created because it conflicts with another record");
+        const settings = await tx.organizationSettings.findUnique({
+          where: { organizationId: actor.organizationId },
+          select: {
+            defaultPhoneCountry: true,
+            repVisibilityScope: true,
+            leadScoreHotThreshold: true,
+            leadScoreWarmThreshold: true,
+          },
+        });
+        if (!settings) {
+          throw new NotFoundError("Organization settings not found");
         }
-        const policy: LeadDedupPolicy = input.dedupPolicy ?? "SKIP";
-        if (policy === "ERROR") {
-          throw new ConflictError("A lead already matches this email or phone", {
-            duplicateMatch: duplicate.match,
+        const defaultPhoneCountry = input.phone
+          ? await getDefaultPhoneCountry(tx, actor.organizationId)
+          : undefined;
+        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
+        if (input.phone && !normalizedPhone) {
+          throw new BadRequestError("Phone must be a valid E.164 number");
+        }
+        // Check duplicates org-wide so OWN_ASSIGNED reps never create hidden cross-rep duplicates.
+        const duplicate = await this.findDuplicate(
+          tx,
+          actor.organizationId,
+          normalizedEmail,
+          normalizedPhone,
+        );
+        if (duplicate) {
+          if (duplicate.entityType === "CONTACT") {
+            throw new ConflictError(
+              "A contact already matches this email or phone in the organization",
+            );
+          }
+          const policy: LeadDedupPolicy = input.dedupPolicy ?? "SKIP";
+          if (policy === "ERROR") {
+            throw new ConflictError("A lead already matches this email or phone", {
+              duplicateMatch: duplicate.match,
+            });
+          }
+          if (policy === "SKIP") {
+            const lead = toLeadDto(duplicate.lead);
+            const dedup = {
+              action: "SKIPPED" as const,
+              matchedLeadId: duplicate.lead.id,
+              match: duplicate.match,
+              lead,
+            };
+            return {
+              lead,
+              dedupAction: dedup.action,
+              matchedLeadId: dedup.matchedLeadId,
+              duplicateMatch: dedup.match,
+              dedup,
+            };
+          }
+
+          const existing = duplicate.lead;
+          const data: Prisma.LeadUpdateManyMutationInput & {
+            email?: string | null;
+            normalizedEmail?: string | null;
+            phone?: string | null;
+            normalizedPhone?: string | null;
+            jobTitle?: string | null;
+            companyName?: string | null;
+            customSourceLabel?: string | null;
+            estimatedValue?: Prisma.Decimal | null;
+            notesSummary?: string | null;
+            ownerId?: string | null;
+          } = { version: { increment: 1 } };
+
+          const nextFirstName =
+            !existing.firstName.trim() && input.firstName.trim()
+              ? input.firstName
+              : existing.firstName;
+          const nextLastName =
+            !existing.lastName.trim() && input.lastName.trim() ? input.lastName : existing.lastName;
+          if (nextFirstName !== existing.firstName) data.firstName = nextFirstName;
+          if (nextLastName !== existing.lastName) data.lastName = nextLastName;
+          if (
+            !existing.fullName?.trim() ||
+            nextFirstName !== existing.firstName ||
+            nextLastName !== existing.lastName
+          ) {
+            data.fullName = buildFullName(nextFirstName, nextLastName);
+          }
+          if (!existing.jobTitle?.trim() && input.jobTitle?.trim()) {
+            data.jobTitle = input.jobTitle.trim();
+          }
+          if (!existing.companyName?.trim() && input.companyName?.trim()) {
+            data.companyName = input.companyName.trim();
+          }
+          if (!existing.customSourceLabel?.trim() && input.customSourceLabel?.trim()) {
+            data.customSourceLabel = input.customSourceLabel.trim();
+          }
+          if (!existing.email && input.email) {
+            data.email = input.email.trim();
+            data.normalizedEmail = normalizedEmail;
+          }
+          if (!existing.phone && normalizedPhone) {
+            data.phone = input.phone?.trim() ?? normalizedPhone;
+            data.normalizedPhone = normalizedPhone;
+          }
+          if (existing.score === 0 && input.score && input.score > 0) {
+            data.score = input.score;
+            data.scoreTier = computeScoreTier(
+              input.score,
+              settings.leadScoreHotThreshold,
+              settings.leadScoreWarmThreshold,
+            );
+          }
+          if (existing.estimatedValue === null && input.estimatedValue) {
+            data.estimatedValue = toDecimal(input.estimatedValue);
+          }
+          if (!existing.notes?.trim() && input.notes?.trim()) data.notes = input.notes.trim();
+          if (!existing.notesSummary?.trim() && input.notesSummary?.trim()) {
+            data.notesSummary = input.notesSummary.trim();
+          }
+          if (input.tags?.length) {
+            const mergedTags = Array.from(new Set([...existing.tags, ...input.tags]));
+            if (mergedTags.length !== existing.tags.length) data.tags = mergedTags;
+          }
+          const assignedNewOwner = !existing.ownerId && Boolean(input.ownerId);
+          if (assignedNewOwner && input.ownerId) {
+            await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
+            data.ownerId = input.ownerId;
+          }
+
+          const mergedCount = await tx.lead.updateMany({
+            where: {
+              id: existing.id,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+              version: existing.version,
+            },
+            data,
           });
-        }
-        if (policy === "SKIP") {
-          const lead = toLeadDto(duplicate.lead);
+          if (mergedCount.count !== 1) {
+            throw new ConflictError("Lead changed while duplicate information was being merged");
+          }
+
+          if (assignedNewOwner && input.ownerId) {
+            await tx.leadOwnershipHistory.create({
+              data: {
+                organizationId: actor.organizationId,
+                leadId: existing.id,
+                previousOwnerId: null,
+                newOwnerId: input.ownerId,
+                changedById: actor.userId,
+                assignmentMode: "MANUAL",
+                reason: "Assigned during duplicate lead merge",
+              },
+            });
+          }
+
+          const merged = await tx.lead.findFirst({
+            where: { id: existing.id, organizationId: actor.organizationId, deletedAt: null },
+          });
+          if (!merged) {
+            throw new ConflictError("Lead changed while duplicate information was being merged");
+          }
+
+          await this.auditLog.record(tx, {
+            organizationId: actor.organizationId,
+            actorId: actor.userId,
+            actorRole: actor.role,
+            action: "LEAD_DUPLICATE_MERGED",
+            entityType: "LEAD",
+            entityId: existing.id,
+            beforeJson: leadDtoToAuditJson(toLeadDto(existing)),
+            afterJson: leadDtoToAuditJson(toLeadDto(merged)),
+            ...meta,
+          });
+
+          const lead = toLeadDto(merged);
           const dedup = {
-            action: "SKIPPED" as const,
-            matchedLeadId: duplicate.lead.id,
+            action: "MERGED" as const,
+            matchedLeadId: existing.id,
             match: duplicate.match,
             lead,
           };
@@ -436,143 +608,94 @@ export class LeadService {
           };
         }
 
-        const existing = duplicate.lead;
-        const data: Prisma.LeadUpdateManyMutationInput & {
-          email?: string | null;
-          normalizedEmail?: string | null;
-          phone?: string | null;
-          normalizedPhone?: string | null;
-          companyName?: string | null;
-          estimatedValue?: Prisma.Decimal | null;
-          ownerId?: string | null;
-        } = { version: { increment: 1 } };
+        const effectiveOwnerId =
+          input.ownerId === undefined &&
+          actor.role === "REP" &&
+          settings.repVisibilityScope === "OWN_ASSIGNED"
+            ? actor.userId
+            : (input.ownerId ?? null);
+        await this.assertOwnerInOrganization(tx, actor.organizationId, effectiveOwnerId);
 
-        if (!existing.firstName.trim() && input.firstName.trim()) data.firstName = input.firstName;
-        if (!existing.lastName.trim() && input.lastName.trim()) data.lastName = input.lastName;
-        if (!existing.companyName?.trim() && input.companyName?.trim()) {
-          data.companyName = input.companyName.trim();
-        }
-        if (!existing.email && input.email) {
-          data.email = input.email.trim();
-          data.normalizedEmail = normalizedEmail;
-        }
-        if (!existing.phone && normalizedPhone) {
-          data.phone = normalizedPhone;
-          data.normalizedPhone = normalizedPhone;
-        }
-        if (existing.score === 0 && input.score && input.score > 0) data.score = input.score;
-        if (existing.estimatedValue === null && input.estimatedValue) {
-          data.estimatedValue = toDecimal(input.estimatedValue);
-        }
-        if (!existing.notes?.trim() && input.notes?.trim()) data.notes = input.notes.trim();
-        if (!existing.ownerId && input.ownerId) {
-          await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
-          data.ownerId = input.ownerId;
-        }
-
-        const mergedCount = await tx.lead.updateMany({
-          where: {
-            id: existing.id,
+        const score = input.score ?? 0;
+        const lead = await tx.lead.create({
+          data: {
             organizationId: actor.organizationId,
-            deletedAt: null,
-            version: existing.version,
+            firstName: input.firstName,
+            lastName: input.lastName,
+            fullName: buildFullName(input.firstName, input.lastName),
+            jobTitle: input.jobTitle ?? null,
+            companyName: input.companyName ?? null,
+            customSourceLabel: input.customSourceLabel ?? null,
+            email: input.email ?? null,
+            normalizedEmail,
+            phone: input.phone ?? null,
+            normalizedPhone,
+            status: input.status,
+            source: input.source,
+            score,
+            scoreTier: computeScoreTier(
+              score,
+              settings.leadScoreHotThreshold,
+              settings.leadScoreWarmThreshold,
+            ),
+            estimatedValue:
+              input.estimatedValue !== undefined && input.estimatedValue !== null
+                ? toDecimal(input.estimatedValue)
+                : null,
+            notes: input.notes ?? null,
+            notesSummary: input.notesSummary ?? null,
+            tags: input.tags ?? [],
+            ownerId: effectiveOwnerId,
           },
-          data,
         });
-        if (mergedCount.count !== 1) {
-          throw new ConflictError("Lead changed while duplicate information was being merged");
-        }
 
-        const merged = await tx.lead.findFirst({
-          where: { id: existing.id, organizationId: actor.organizationId, deletedAt: null },
-        });
-        if (!merged) {
-          throw new ConflictError("Lead changed while duplicate information was being merged");
+        if (effectiveOwnerId) {
+          await tx.leadOwnershipHistory.create({
+            data: {
+              organizationId: actor.organizationId,
+              leadId: lead.id,
+              previousOwnerId: null,
+              newOwnerId: effectiveOwnerId,
+              changedById: actor.userId,
+              assignmentMode: "MANUAL",
+              reason: "Initial lead owner assigned on creation",
+            },
+          });
         }
 
         await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
           actorId: actor.userId,
           actorRole: actor.role,
-          action: "LEAD_DUPLICATE_MERGED",
+          action: "LEAD_CREATED",
           entityType: "LEAD",
-          entityId: existing.id,
-          beforeJson: leadDtoToAuditJson(toLeadDto(existing)),
-          afterJson: leadDtoToAuditJson(toLeadDto(merged)),
+          entityId: lead.id,
+          beforeJson: null,
+          afterJson: leadDtoToAuditJson(toLeadDto(lead)),
           ...meta,
         });
 
-        const lead = toLeadDto(merged);
+        const leadDto = toLeadDto(lead);
         const dedup = {
-          action: "MERGED" as const,
-          matchedLeadId: existing.id,
-          match: duplicate.match,
-          lead,
+          action: "CREATED" as const,
+          matchedLeadId: null,
+          match: null,
+          lead: leadDto,
         };
         return {
-          lead,
+          lead: leadDto,
           dedupAction: dedup.action,
-          matchedLeadId: dedup.matchedLeadId,
-          duplicateMatch: dedup.match,
+          matchedLeadId: null,
+          duplicateMatch: null,
           dedup,
         };
-      }
-
-      await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
-
-      const lead = await tx.lead.create({
-        data: {
-          organizationId: actor.organizationId,
-          firstName: input.firstName,
-          lastName: input.lastName,
-          companyName: input.companyName ?? null,
-          email: input.email ?? null,
-          normalizedEmail,
-          phone: input.phone ?? null,
-          normalizedPhone,
-          status: input.status,
-          source: input.source,
-          score: input.score ?? 0,
-          estimatedValue:
-            input.estimatedValue !== undefined && input.estimatedValue !== null
-              ? toDecimal(input.estimatedValue)
-              : null,
-          notes: input.notes ?? null,
-          ownerId: input.ownerId ?? null,
-        },
-      });
-
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "LEAD_CREATED",
-        entityType: "LEAD",
-        entityId: lead.id,
-        beforeJson: null,
-        afterJson: leadDtoToAuditJson(toLeadDto(lead)),
-        ...meta,
-      });
-
-      const leadDto = toLeadDto(lead);
-      const dedup = {
-        action: "CREATED" as const,
-        matchedLeadId: null,
-        match: null,
-        lead: leadDto,
-      };
-      return {
-        lead: leadDto,
-        dedupAction: dedup.action,
-        matchedLeadId: null,
-        duplicateMatch: null,
-        dedup,
-      };
       });
     } catch (error) {
       if (!isPrismaUniqueViolation(error)) throw error;
       if (uniqueRaceRetry) {
-        throw new ConflictError("Lead could not be processed because it conflicts with another record");
+        throw new ConflictError(
+          "Lead could not be processed because it conflicts with another record",
+        );
       }
 
       const defaultPhoneCountry = input.phone
@@ -587,10 +710,11 @@ export class LeadService {
         actor.organizationId,
         normalizedEmail,
         normalizedPhone,
-        visibilityWhere.ownerId,
       );
       if (!duplicate) {
-        throw new ConflictError("Lead could not be created because it conflicts with another record");
+        throw new ConflictError(
+          "Lead could not be created because it conflicts with another record",
+        );
       }
       return this.createLeadWithUniqueRace(actor, input, meta, true);
     }
@@ -621,364 +745,413 @@ export class LeadService {
       ? Prisma.sql`AND "ownerId" = ${visibilityWhere.ownerId}::uuid`
       : Prisma.empty;
 
-    return this.prisma.$transaction(async (tx) => {
-      const lockedLead = await tx.$queryRaw<
-        Array<{ id: string; deletedAt: Date | null }>
-      >(Prisma.sql`
-        SELECT "id", "deletedAt"
-        FROM "Lead"
-        WHERE "id" = ${id}::uuid
-          AND "organizationId" = ${actor.organizationId}::uuid
-          ${ownerVisibilitySql}
-        FOR UPDATE
-      `);
-      const locked = lockedLead[0];
-      if (!locked) {
-        throw new NotFoundError("Lead not found", { leadId: id });
-      }
-      if (locked.deletedAt !== null) {
-        throw new ConflictError("Deleted leads cannot be converted", { leadId: id });
-      }
-
-      const current = await tx.lead.findFirst({
-        where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
-      });
-      if (!current) {
-        throw new NotFoundError("Lead not found", { leadId: id });
-      }
-      if (current.convertedAt !== null || current.status === "CONVERTED") {
-        throw new ConflictError("Lead has already been converted", { leadId: id });
-      }
-      if (input.version !== undefined && current.version !== input.version) {
-        throw new VersionConflictError(input.version, current.version);
-      }
-      if (input.ownerId !== undefined && input.ownerId !== current.ownerId) {
-        assertPermission(actor.role, Permission.LEADS_REASSIGN);
-      }
-
-      const stage = await tx.pipelineStage.findFirst({
-        where: input.stageId
-          ? {
-              id: input.stageId,
-              organizationId: actor.organizationId,
-              isActive: true,
-            }
-          : {
-              organizationId: actor.organizationId,
-              isActive: true,
-              isInitialQualified: true,
-            },
-        orderBy: [{ order: "asc" }, { id: "asc" }],
-        select: { id: true },
-      });
-      if (!stage) {
-        throw new NotFoundError(
-          input.stageId
-            ? "Active pipeline stage not found in organization"
-            : "No active initial qualified pipeline stage is configured",
-          input.stageId ? { stageId: input.stageId } : undefined,
-        );
-      }
-
-      const ownerId = input.ownerId === undefined ? current.ownerId : input.ownerId;
-      await this.assertOwnerInOrganization(tx, actor.organizationId, ownerId);
-
-      let companyId: string | null = null;
-      const companyName = current.companyName?.trim();
-      const identityLockKeys = [
-        ...(companyName ? [`${actor.organizationId}:company:${companyName.toLowerCase()}`] : []),
-        ...(current.normalizedEmail
-          ? [`${actor.organizationId}:contact:email:${current.normalizedEmail}`]
-          : []),
-        ...(current.normalizedPhone
-          ? [`${actor.organizationId}:contact:phone:${current.normalizedPhone}`]
-          : []),
-      ].sort();
-
-      for (const identityLockKey of identityLockKeys) {
-        await tx.$executeRaw(Prisma.sql`
-          SELECT pg_advisory_xact_lock(hashtextextended(${identityLockKey}, 0))
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const lockedLead = await tx.$queryRaw<
+          Array<{ id: string; deletedAt: Date | null }>
+        >(Prisma.sql`
+          SELECT "id", "deletedAt"
+          FROM "Lead"
+          WHERE "id" = ${id}::uuid
+            AND "organizationId" = ${actor.organizationId}::uuid
+            ${ownerVisibilitySql}
+          FOR UPDATE
         `);
-      }
+        const locked = lockedLead[0];
+        if (!locked) {
+          throw new NotFoundError("Lead not found", { leadId: id });
+        }
+        if (locked.deletedAt !== null) {
+          throw new ConflictError("Deleted leads cannot be converted", { leadId: id });
+        }
 
-      if (companyName) {
-        const existingCompany = await tx.company.findFirst({
-          where: {
-            organizationId: actor.organizationId,
-            name: { equals: companyName, mode: "insensitive" },
-            deletedAt: null,
-          },
-          select: { id: true },
+        const current = await tx.lead.findFirst({
+          where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
         });
-        if (existingCompany) {
-          companyId = existingCompany.id;
+        if (!current) {
+          throw new NotFoundError("Lead not found", { leadId: id });
+        }
+        if (current.convertedAt !== null || current.status === "CONVERTED") {
+          throw new ConflictError("Lead has already been converted", { leadId: id });
+        }
+        if (input.version !== undefined && current.version !== input.version) {
+          throw new VersionConflictError(input.version, current.version);
+        }
+        if (input.ownerId !== undefined && input.ownerId !== current.ownerId) {
+          assertPermission(actor.role, Permission.LEADS_REASSIGN);
+        }
+
+        const stage = await tx.pipelineStage.findFirst({
+          where: input.stageId
+            ? {
+                id: input.stageId,
+                organizationId: actor.organizationId,
+                isActive: true,
+              }
+            : {
+                organizationId: actor.organizationId,
+                isActive: true,
+                isInitialQualified: true,
+              },
+          orderBy: [{ order: "asc" }, { id: "asc" }],
+          select: { id: true, isClosed: true },
+        });
+        if (!stage) {
+          throw new NotFoundError(
+            input.stageId
+              ? "Active pipeline stage not found in organization"
+              : "No active initial qualified pipeline stage is configured",
+            input.stageId ? { stageId: input.stageId } : undefined,
+          );
+        }
+        if (stage.isClosed) {
+          throw new BadRequestError("Cannot convert a lead directly into a closed pipeline stage", {
+            stageId: stage.id,
+          });
+        }
+
+        const ownerId = input.ownerId === undefined ? current.ownerId : input.ownerId;
+        await this.assertOwnerInOrganization(tx, actor.organizationId, ownerId);
+
+        let companyId: string | null = null;
+        const companyName = current.companyName?.trim();
+        const identityLockKeys = [
+          ...(companyName ? [`${actor.organizationId}:company:${companyName.toLowerCase()}`] : []),
+          ...(current.normalizedEmail
+            ? [`${actor.organizationId}:contact:email:${current.normalizedEmail}`]
+            : []),
+          ...(current.normalizedPhone
+            ? [`${actor.organizationId}:contact:phone:${current.normalizedPhone}`]
+            : []),
+        ].sort();
+
+        for (const identityLockKey of identityLockKeys) {
+          await tx.$executeRaw(Prisma.sql`
+            SELECT pg_advisory_xact_lock(hashtextextended(${identityLockKey}, 0))
+          `);
+        }
+
+        if (input.existingCompanyId) {
+          const linkedCompany = await tx.company.findFirst({
+            where: {
+              id: input.existingCompanyId,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+            },
+            select: { id: true },
+          });
+          if (!linkedCompany) {
+            throw new NotFoundError("Selected company not found in organization", {
+              companyId: input.existingCompanyId,
+            });
+          }
+          companyId = linkedCompany.id;
+        } else if (companyName) {
+          const existingCompany = await tx.company.findFirst({
+            where: {
+              organizationId: actor.organizationId,
+              name: { equals: companyName, mode: "insensitive" },
+              deletedAt: null,
+            },
+            select: { id: true },
+          });
+          if (existingCompany) {
+            companyId = existingCompany.id;
+          } else {
+            const company = await tx.company.create({
+              data: {
+                organizationId: actor.organizationId,
+                name: companyName,
+                normalizedName: companyName.toLowerCase(),
+                lifecycleStatus: "PROSPECT",
+                ownerId,
+              },
+            });
+            companyId = company.id;
+            await this.auditLog.record(tx, {
+              organizationId: actor.organizationId,
+              actorId: actor.userId,
+              actorRole: actor.role,
+              action: "COMPANY_CREATED_FROM_LEAD",
+              entityType: "COMPANY",
+              entityId: company.id,
+              beforeJson: null,
+              afterJson: {
+                id: company.id,
+                name: company.name,
+                lifecycleStatus: company.lifecycleStatus,
+                ownerId: company.ownerId,
+              },
+              ...meta,
+            });
+          }
+        }
+
+        let contactId: string | null = null;
+        if (input.existingContactId) {
+          const linkedContact = await tx.contact.findFirst({
+            where: {
+              id: input.existingContactId,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+            },
+            select: { id: true },
+          });
+          if (!linkedContact) {
+            throw new NotFoundError("Selected contact not found in organization", {
+              contactId: input.existingContactId,
+            });
+          }
+          contactId = linkedContact.id;
         } else {
-          const company = await tx.company.create({
+          const contactMatches: Prisma.ContactWhereInput[] = [];
+          if (current.normalizedEmail) {
+            contactMatches.push({ normalizedEmail: current.normalizedEmail });
+          }
+          if (current.normalizedPhone) {
+            contactMatches.push({ normalizedPhone: current.normalizedPhone });
+          }
+          if (contactMatches.length > 0) {
+            const existingContact = await tx.contact.findFirst({
+              where: {
+                organizationId: actor.organizationId,
+                deletedAt: null,
+                OR: contactMatches,
+              },
+              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+              select: { id: true },
+            });
+            if (existingContact) {
+              contactId = existingContact.id;
+            }
+          }
+        }
+        if (!contactId) {
+          const contact = await tx.contact.create({
             data: {
               organizationId: actor.organizationId,
-              name: companyName,
+              firstName: current.firstName,
+              lastName: current.lastName,
+              fullName: buildFullName(current.firstName, current.lastName),
+              email: current.email,
+              normalizedEmail: current.normalizedEmail,
               phone: current.phone,
               normalizedPhone: current.normalizedPhone,
+              jobTitle: current.jobTitle,
+              companyId,
               ownerId,
             },
           });
-          companyId = company.id;
+          contactId = contact.id;
           await this.auditLog.record(tx, {
             organizationId: actor.organizationId,
             actorId: actor.userId,
             actorRole: actor.role,
-            action: "COMPANY_CREATED_FROM_LEAD",
-            entityType: "COMPANY",
-            entityId: company.id,
+            action: "CONTACT_CREATED_FROM_LEAD",
+            entityType: "CONTACT",
+            entityId: contact.id,
             beforeJson: null,
             afterJson: {
-              id: company.id,
-              name: company.name,
-              ownerId: company.ownerId,
+              id: contact.id,
+              firstName: contact.firstName,
+              lastName: contact.lastName,
+              normalizedEmail: contact.normalizedEmail,
+              normalizedPhone: contact.normalizedPhone,
+              companyId: contact.companyId,
+              ownerId: contact.ownerId,
             },
             ...meta,
           });
         }
-      }
 
-      let contactId: string | null = null;
-      const contactMatches: Prisma.ContactWhereInput[] = [];
-      if (current.normalizedEmail) {
-        contactMatches.push({ normalizedEmail: current.normalizedEmail });
-      }
-      if (current.normalizedPhone) {
-        contactMatches.push({ normalizedPhone: current.normalizedPhone });
-      }
-      if (contactMatches.length > 0) {
-        const existingContact = await tx.contact.findFirst({
+        const defaultTitle = `${current.firstName} ${current.lastName}`.trim();
+        const title = input.title ?? defaultTitle.slice(0, 160).trimEnd();
+        const value = toDecimal(input.value ?? current.estimatedValue?.toString() ?? "0");
+        if (value.isNegative()) throw new BadRequestError("Deal value cannot be negative");
+        const settings = await tx.organizationSettings.findUnique({
+          where: { organizationId: actor.organizationId },
+          select: { defaultCurrency: true },
+        });
+        if (!settings) throw new NotFoundError("Organization settings not found");
+        const currency = input.currency ?? settings.defaultCurrency;
+        const exchangeRate =
+          currency === settings.defaultCurrency
+            ? new Prisma.Decimal(1)
+            : (
+                await tx.organizationCurrencyRate.findUnique({
+                  where: {
+                    organizationId_currencyCode: {
+                      organizationId: actor.organizationId,
+                      currencyCode: currency,
+                    },
+                  },
+                  select: { rateToBase: true },
+                })
+              )?.rateToBase;
+        if (!exchangeRate) {
+          throw new BadRequestError("No exchange rate is configured for the deal currency", {
+            currency,
+          });
+        }
+        const baseAmount = convertToBaseCurrency(value.toString(), exchangeRate.toString());
+        const maxPosition = await tx.deal.findFirst({
           where: {
             organizationId: actor.organizationId,
+            stageId: stage.id,
             deletedAt: null,
-            OR: contactMatches,
+            position: { not: null },
           },
-          orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-          select: { id: true },
+          orderBy: { position: "desc" },
+          select: { position: true },
         });
-        if (existingContact) {
-          contactId = existingContact.id;
-        }
-      }
-      if (!contactId) {
-        const contact = await tx.contact.create({
+        const position = new Prisma.Decimal(
+          roundMoney((maxPosition?.position ?? new Prisma.Decimal(0)).add(1000), 8).toFixed(8),
+        );
+        const stageEnteredAt = new Date();
+        const deal = await tx.deal.create({
           data: {
             organizationId: actor.organizationId,
-            firstName: current.firstName,
-            lastName: current.lastName,
-            email: current.email,
-            normalizedEmail: current.normalizedEmail,
-            phone: current.phone,
-            normalizedPhone: current.normalizedPhone,
+            title,
+            value,
+            amount: value,
+            exchangeRateToBase: exchangeRate,
+            baseAmount: new Prisma.Decimal(baseAmount.toFixed(2)),
+            currency,
+            expectedCloseDate: input.expectedCloseDate ?? null,
+            stageId: stage.id,
+            position,
+            stageEnteredAt,
             companyId,
+            contactId,
             ownerId,
+            sourceLeadId: current.id,
           },
         });
-        contactId = contact.id;
-        await this.auditLog.record(tx, {
-          organizationId: actor.organizationId,
-          actorId: actor.userId,
-          actorRole: actor.role,
-          action: "CONTACT_CREATED_FROM_LEAD",
-          entityType: "CONTACT",
-          entityId: contact.id,
-          beforeJson: null,
-          afterJson: {
-            id: contact.id,
-            firstName: contact.firstName,
-            lastName: contact.lastName,
-            normalizedEmail: contact.normalizedEmail,
-            normalizedPhone: contact.normalizedPhone,
-            companyId: contact.companyId,
-            ownerId: contact.ownerId,
+        await tx.dealStageHistory.create({
+          data: {
+            organizationId: actor.organizationId,
+            dealId: deal.id,
+            fromStageId: null,
+            toStageId: stage.id,
+            movedById: actor.userId,
+            movedAt: stageEnteredAt,
           },
-          ...meta,
         });
-      }
-
-      const defaultTitle = `${current.firstName} ${current.lastName}`.trim();
-      const title = input.title ?? defaultTitle.slice(0, 160).trimEnd();
-      const value = toDecimal(input.value ?? current.estimatedValue?.toString() ?? "0");
-      if (value.isNegative()) throw new BadRequestError("Deal value cannot be negative");
-      const settings = await tx.organizationSettings.findUnique({
-        where: { organizationId: actor.organizationId },
-        select: { defaultCurrency: true },
-      });
-      if (!settings) throw new NotFoundError("Organization settings not found");
-      const currency = input.currency ?? settings.defaultCurrency;
-      const exchangeRate =
-        currency === settings.defaultCurrency
-          ? new Prisma.Decimal(1)
-          : (
-              await tx.organizationCurrencyRate.findUnique({
-                where: {
-                  organizationId_currencyCode: {
-                    organizationId: actor.organizationId,
-                    currencyCode: currency,
-                  },
-                },
-                select: { rateToBase: true },
-              })
-            )?.rateToBase;
-      if (!exchangeRate) {
-        throw new BadRequestError("No exchange rate is configured for the deal currency", {
-          currency,
+        await tx.activity.updateMany({
+          where: { organizationId: actor.organizationId, leadId: current.id },
+          data: { dealId: deal.id, contactId, companyId },
         });
-      }
-      const baseAmount = convertToBaseCurrency(value.toString(), exchangeRate.toString());
-      const maxPosition = await tx.deal.findFirst({
-        where: {
-          organizationId: actor.organizationId,
-          stageId: stage.id,
-          deletedAt: null,
-          position: { not: null },
-        },
-        orderBy: { position: "desc" },
-        select: { position: true },
-      });
-      const position = new Prisma.Decimal(
-        roundMoney((maxPosition?.position ?? new Prisma.Decimal(0)).add(1000), 8).toFixed(8),
-      );
-      const stageEnteredAt = new Date();
-      const deal = await tx.deal.create({
-        data: {
-          organizationId: actor.organizationId,
-          title,
-          value,
-          amount: value,
-          exchangeRateToBase: exchangeRate,
-          baseAmount: new Prisma.Decimal(baseAmount.toFixed(2)),
-          currency,
-          expectedCloseDate: input.expectedCloseDate ?? null,
-          stageId: stage.id,
-          position,
-          stageEnteredAt,
-          companyId,
-          contactId,
-          ownerId,
-          sourceLeadId: current.id,
-        },
-      });
-      await tx.dealStageHistory.create({
-        data: {
-          organizationId: actor.organizationId,
-          dealId: deal.id,
-          fromStageId: null,
-          toStageId: stage.id,
-          movedById: actor.userId,
-          movedAt: stageEnteredAt,
-        },
-      });
-      await tx.activity.updateMany({
-        where: { organizationId: actor.organizationId, leadId: current.id },
-        data: { dealId: deal.id, contactId, companyId },
-      });
-      await tx.activity.create({
-        data: {
-          organizationId: actor.organizationId,
-          type: "SYSTEM",
-          subject: "Lead converted to deal",
-          body: `Lead ${current.id} was converted to deal ${deal.id}`,
-          metadataJson: {
+        await tx.activity.create({
+          data: {
+            organizationId: actor.organizationId,
+            type: "SYSTEM",
+            subject: "Lead converted to deal",
+            body: `Lead ${current.id} was converted to deal ${deal.id}`,
+            metadataJson: {
+              leadId: current.id,
+              dealId: deal.id,
+              contactId,
+              companyId,
+            },
+            actorId: actor.userId,
+            authorId: actor.userId,
             leadId: current.id,
             dealId: deal.id,
             contactId,
             companyId,
           },
-          actorId: actor.userId,
-          authorId: actor.userId,
-          leadId: current.id,
-          dealId: deal.id,
-          contactId,
-          companyId,
-        },
-      });
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "DEAL_CREATED_FROM_LEAD",
-        entityType: "DEAL",
-        entityId: deal.id,
-        beforeJson: null,
-        afterJson: {
-          id: deal.id,
-          title: deal.title,
-          value: deal.value.toString(),
-          currency: deal.currency,
-          stageId: deal.stageId,
-          companyId: deal.companyId,
-          contactId: deal.contactId,
-          ownerId: deal.ownerId,
-        },
-        ...meta,
-      });
-
-      const updatedCount = await tx.lead.updateMany({
-        where: {
-          id,
+        });
+        await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
-          deletedAt: null,
-          version: current.version,
-        },
-        data: {
-          convertedAt: new Date(),
-          convertedById: actor.userId,
-          convertedCompanyId: companyId,
-          convertedContactId: contactId,
-          convertedDealId: deal.id,
-          status: "CONVERTED",
-          version: { increment: 1 },
-        },
-      });
-      if (updatedCount.count !== 1) {
-        throw new ConflictError("Lead changed while it was being converted", { leadId: id });
-      }
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "DEAL_CREATED_FROM_LEAD",
+          entityType: "DEAL",
+          entityId: deal.id,
+          beforeJson: null,
+          afterJson: {
+            id: deal.id,
+            title: deal.title,
+            value: deal.value.toString(),
+            currency: deal.currency,
+            stageId: deal.stageId,
+            companyId: deal.companyId,
+            contactId: deal.contactId,
+            ownerId: deal.ownerId,
+          },
+          ...meta,
+        });
 
-      const updatedLead = await tx.lead.findFirst({
-        where: { id, organizationId: actor.organizationId, deletedAt: null },
-      });
-      if (!updatedLead) {
-        throw new ConflictError("Lead changed while it was being converted", { leadId: id });
-      }
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "LEAD_CONVERTED",
-        entityType: "LEAD",
-        entityId: id,
-        beforeJson: leadDtoToAuditJson(toLeadDto(current)),
-        afterJson: leadDtoToAuditJson(toLeadDto(updatedLead)),
-        ...meta,
-      });
+        const updatedCount = await tx.lead.updateMany({
+          where: {
+            id,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            version: current.version,
+          },
+          data: {
+            convertedAt: new Date(),
+            convertedById: actor.userId,
+            convertedCompanyId: companyId,
+            convertedContactId: contactId,
+            convertedDealId: deal.id,
+            status: "CONVERTED",
+            version: { increment: 1 },
+          },
+        });
+        if (updatedCount.count !== 1) {
+          throw new ConflictError("Lead changed while it was being converted", { leadId: id });
+        }
 
-      return {
-        lead: toLeadDto(updatedLead),
-        companyId,
-        contactId,
-        deal: {
-          id: deal.id,
-          organizationId: deal.organizationId,
-          title: deal.title,
-          value: deal.value.toString(),
-          currency: deal.currency,
-          status: deal.status,
-          expectedCloseDate: deal.expectedCloseDate,
-          stageId: deal.stageId,
-          companyId: deal.companyId,
-          contactId: deal.contactId,
-          ownerId: deal.ownerId,
-          version: deal.version,
-          deletedAt: deal.deletedAt,
-          createdAt: deal.createdAt,
-          updatedAt: deal.updatedAt,
-        },
-      };
-    });
+        const updatedLead = await tx.lead.findFirst({
+          where: { id, organizationId: actor.organizationId, deletedAt: null },
+        });
+        if (!updatedLead) {
+          throw new ConflictError("Lead changed while it was being converted", { leadId: id });
+        }
+        await this.auditLog.record(tx, {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "LEAD_CONVERTED",
+          entityType: "LEAD",
+          entityId: id,
+          beforeJson: leadDtoToAuditJson(toLeadDto(current)),
+          afterJson: leadDtoToAuditJson(toLeadDto(updatedLead)),
+          ...meta,
+        });
+
+        return {
+          lead: toLeadDto(updatedLead),
+          companyId,
+          contactId,
+          deal: {
+            id: deal.id,
+            organizationId: deal.organizationId,
+            title: deal.title,
+            value: deal.value.toString(),
+            amount: deal.amount?.toString() ?? deal.value.toString(),
+            currency: deal.currency,
+            exchangeRateToBase: deal.exchangeRateToBase?.toString() ?? null,
+            baseAmount: deal.baseAmount?.toString() ?? null,
+            status: deal.status,
+            expectedCloseDate: deal.expectedCloseDate,
+            stageId: deal.stageId,
+            position: deal.position?.toString() ?? null,
+            stageEnteredAt: deal.stageEnteredAt,
+            companyId: deal.companyId,
+            contactId: deal.contactId,
+            ownerId: deal.ownerId,
+            version: deal.version,
+            deletedAt: deal.deletedAt,
+            createdAt: deal.createdAt,
+            updatedAt: deal.updatedAt,
+          },
+        };
+      });
+    } catch (error) {
+      mapUniqueViolation(error, "Lead conversion conflicted with an existing record");
+    }
   }
 
   async listLeads(
@@ -1079,100 +1252,145 @@ export class LeadService {
     }
     const visibilityWhere = await this.getLeadVisibilityWhere(actor);
 
-    return this.prisma.$transaction(async (tx) => {
-      const current = await tx.lead.findFirst({
-        where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
-      });
-      if (!current) {
-        throw new NotFoundError("Lead not found", { leadId: id });
-      }
-      if (current.version !== input.version) {
-        throw new VersionConflictError(input.version, current.version);
-      }
-      if (
-        (current.convertedAt !== null || current.status === "CONVERTED") &&
-        input.status !== undefined
-      ) {
-        throw new ConflictError("A converted lead's status cannot be changed", { leadId: id });
-      }
-
-      if (input.ownerId !== undefined && input.ownerId !== current.ownerId) {
-        assertPermission(actor.role, Permission.LEADS_REASSIGN);
-      }
-      await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
-
-      const data: Prisma.LeadUpdateManyMutationInput & {
-        ownerId?: string | null;
-      } = { version: { increment: 1 } };
-      if (input.firstName !== undefined) data.firstName = input.firstName;
-      if (input.lastName !== undefined) data.lastName = input.lastName;
-      if (input.companyName !== undefined) data.companyName = input.companyName;
-      if (input.email !== undefined) {
-        data.email = input.email;
-        data.normalizedEmail = normalizeOptionalEmail(input.email);
-      }
-      if (input.phone !== undefined) {
-        const defaultPhoneCountry = input.phone
-          ? await getDefaultPhoneCountry(tx, actor.organizationId)
-          : undefined;
-        data.phone = input.phone;
-        data.normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
-        if (input.phone && !data.normalizedPhone) {
-          throw new BadRequestError("Phone must be a valid E.164 number");
-        }
-      }
-      if (input.status !== undefined) data.status = input.status as LeadStatus;
-      if (input.source !== undefined) data.source = input.source as LeadSource;
-      if (input.score !== undefined) data.score = input.score;
-      if (input.estimatedValue !== undefined) {
-        data.estimatedValue =
-          input.estimatedValue === null ? null : toDecimal(input.estimatedValue);
-      }
-      if (input.notes !== undefined) data.notes = input.notes;
-      if (input.ownerId !== undefined) data.ownerId = input.ownerId;
-
-      const updatedCount = await tx.lead.updateMany({
-        where: {
-          id,
-          organizationId: actor.organizationId,
-          deletedAt: null,
-          ...visibilityWhere,
-          version: input.version,
-        },
-        data,
-      });
-      if (updatedCount.count !== 1) {
-        const latest = await tx.lead.findFirst({
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await tx.lead.findFirst({
           where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
-          select: { version: true },
         });
-        if (!latest) {
+        if (!current) {
           throw new NotFoundError("Lead not found", { leadId: id });
         }
-        throw new VersionConflictError(input.version, latest?.version ?? current.version);
-      }
+        if (current.version !== input.version) {
+          throw new VersionConflictError(input.version, current.version);
+        }
+        if (
+          (current.convertedAt !== null || current.status === "CONVERTED") &&
+          input.status !== undefined
+        ) {
+          throw new ConflictError("A converted lead's status cannot be changed", { leadId: id });
+        }
 
-      const updated = await tx.lead.findFirst({
-        where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+        if (input.ownerId !== undefined && input.ownerId !== current.ownerId) {
+          assertPermission(actor.role, Permission.LEADS_REASSIGN);
+        }
+        await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
+
+        const data: Prisma.LeadUpdateManyMutationInput & {
+          ownerId?: string | null;
+        } = { version: { increment: 1 } };
+        const nextFirstName = input.firstName ?? current.firstName;
+        const nextLastName = input.lastName ?? current.lastName;
+        if (input.firstName !== undefined) data.firstName = input.firstName;
+        if (input.lastName !== undefined) data.lastName = input.lastName;
+        if (input.firstName !== undefined || input.lastName !== undefined) {
+          data.fullName = buildFullName(nextFirstName, nextLastName);
+        }
+        if (input.jobTitle !== undefined) data.jobTitle = input.jobTitle;
+        if (input.companyName !== undefined) data.companyName = input.companyName;
+        if (input.customSourceLabel !== undefined) data.customSourceLabel = input.customSourceLabel;
+        if (input.email !== undefined) {
+          data.email = input.email;
+          data.normalizedEmail = normalizeOptionalEmail(input.email);
+        }
+        if (input.phone !== undefined) {
+          const defaultPhoneCountry = input.phone
+            ? await getDefaultPhoneCountry(tx, actor.organizationId)
+            : undefined;
+          data.phone = input.phone;
+          data.normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
+          if (input.phone && !data.normalizedPhone) {
+            throw new BadRequestError("Phone must be a valid E.164 number");
+          }
+        }
+        if (input.status !== undefined) data.status = input.status as LeadStatus;
+        if (input.source !== undefined) data.source = input.source as LeadSource;
+        if (input.score !== undefined) {
+          const settings = await tx.organizationSettings.findUnique({
+            where: { organizationId: actor.organizationId },
+            select: { leadScoreHotThreshold: true, leadScoreWarmThreshold: true },
+          });
+          if (!settings) throw new NotFoundError("Organization settings not found");
+          data.score = input.score;
+          data.scoreTier = computeScoreTier(
+            input.score,
+            settings.leadScoreHotThreshold,
+            settings.leadScoreWarmThreshold,
+          );
+        }
+        if (input.estimatedValue !== undefined) {
+          data.estimatedValue =
+            input.estimatedValue === null ? null : toDecimal(input.estimatedValue);
+        }
+        if (input.notes !== undefined) data.notes = input.notes;
+        if (input.notesSummary !== undefined) data.notesSummary = input.notesSummary;
+        if (input.tags !== undefined) data.tags = input.tags;
+        const ownerChanged = input.ownerId !== undefined && input.ownerId !== current.ownerId;
+        if (input.ownerId !== undefined) data.ownerId = input.ownerId;
+
+        const updatedCount = await tx.lead.updateMany({
+          where: {
+            id,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...visibilityWhere,
+            version: input.version,
+          },
+          data,
+        });
+        if (updatedCount.count !== 1) {
+          const latest = await tx.lead.findFirst({
+            where: {
+              id,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+              ...visibilityWhere,
+            },
+            select: { version: true },
+          });
+          if (!latest) {
+            throw new NotFoundError("Lead not found", { leadId: id });
+          }
+          throw new VersionConflictError(input.version, latest?.version ?? current.version);
+        }
+
+        if (ownerChanged) {
+          await tx.leadOwnershipHistory.create({
+            data: {
+              organizationId: actor.organizationId,
+              leadId: id,
+              previousOwnerId: current.ownerId,
+              newOwnerId: input.ownerId ?? null,
+              changedById: actor.userId,
+              assignmentMode: "MANUAL",
+              reason: "Owner updated on lead edit",
+            },
+          });
+        }
+
+        const updated = await tx.lead.findFirst({
+          where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+        });
+        if (!updated) {
+          throw new ConflictError("Lead changed during update");
+        }
+
+        await this.auditLog.record(tx, {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "LEAD_UPDATED",
+          entityType: "LEAD",
+          entityId: id,
+          beforeJson: leadDtoToAuditJson(toLeadDto(current)),
+          afterJson: leadDtoToAuditJson(toLeadDto(updated)),
+          ...meta,
+        });
+
+        return { lead: toLeadDto(updated) };
       });
-      if (!updated) {
-        throw new ConflictError("Lead changed during update");
-      }
-
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "LEAD_UPDATED",
-        entityType: "LEAD",
-        entityId: id,
-        beforeJson: leadDtoToAuditJson(toLeadDto(current)),
-        afterJson: leadDtoToAuditJson(toLeadDto(updated)),
-        ...meta,
-      });
-
-      return { lead: toLeadDto(updated) };
-    });
+    } catch (error) {
+      mapUniqueViolation(error, "Lead conflicts with an existing record");
+    }
   }
 
   async softDeleteLead(
@@ -1202,7 +1420,7 @@ export class LeadService {
           deletedAt: null,
           version,
         },
-        data: { deletedAt, version: { increment: 1 } },
+        data: { deletedAt, deletedById: actor.userId, version: { increment: 1 } },
       });
       if (deleted.count !== 1) {
         throw new ConflictError("Lead changed while it was being deleted");
@@ -1271,15 +1489,13 @@ export class LeadService {
     actor: AuthContext,
     leadIds: string[],
     meta: RequestMeta,
-    mutate: (
-      tx: Prisma.TransactionClient,
-      lead: LeadRecord,
-    ) => Promise<{ error?: string }>,
+    mutate: (tx: Prisma.TransactionClient, lead: LeadRecord) => Promise<{ error?: string }>,
   ): Promise<BulkLeadOperationResult> {
     const visibilityWhere = await this.getLeadVisibilityWhere(actor);
+    const sortedLeadIds = [...leadIds].sort();
     const items: BulkLeadItemResult[] = [];
-    for (let offset = 0; offset < leadIds.length; offset += 200) {
-      const chunk = leadIds.slice(offset, offset + 200);
+    for (let offset = 0; offset < sortedLeadIds.length; offset += 200) {
+      const chunk = sortedLeadIds.slice(offset, offset + 200);
       const chunkResults = await this.prisma.$transaction(async (tx) => {
         const leads = await tx.lead.findMany({
           where: {
@@ -1319,12 +1535,12 @@ export class LeadService {
     meta: RequestMeta = {},
   ): Promise<BulkLeadOperationResult> {
     assertPermission(actor.role, Permission.LEADS_REASSIGN);
+    const owner = await this.prisma.user.findFirst({
+      where: { id: ownerId, organizationId: actor.organizationId, status: "ACTIVE" },
+      select: { id: true },
+    });
+    if (!owner) throw new NotFoundError("Lead owner not found in organization", { ownerId });
     return this.processBulkLeadIds(actor, leadIds, meta, async (tx, lead) => {
-      const owner = await tx.user.findFirst({
-        where: { id: ownerId, organizationId: actor.organizationId, status: "ACTIVE" },
-        select: { id: true },
-      });
-      if (!owner) throw new NotFoundError("Lead owner not found in organization", { ownerId });
       if (lead.ownerId === ownerId) return {};
       const updated = await tx.lead.updateMany({
         where: {
@@ -1374,7 +1590,10 @@ export class LeadService {
         mode === "REMOVE"
           ? lead.tags.filter((tag) => !tags.includes(tag))
           : [...new Set([...lead.tags, ...tags])];
-      if (nextTags.length === lead.tags.length && nextTags.every((tag) => lead.tags.includes(tag))) {
+      if (
+        nextTags.length === lead.tags.length &&
+        nextTags.every((tag) => lead.tags.includes(tag))
+      ) {
         return {};
       }
       const updated = await tx.lead.updateMany({
@@ -1417,7 +1636,7 @@ export class LeadService {
           deletedAt: null,
           version: lead.version,
         },
-        data: { deletedAt, version: { increment: 1 } },
+        data: { deletedAt, deletedById: actor.userId, version: { increment: 1 } },
       });
       if (updated.count !== 1) return { error: "Lead changed before deletion" };
       await this.auditLog.record(tx, {

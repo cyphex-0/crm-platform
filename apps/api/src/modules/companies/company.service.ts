@@ -1,5 +1,5 @@
 import {
-  ConflictError,
+  BadRequestError,
   NotFoundError,
   Permission,
   VersionConflictError,
@@ -8,8 +8,11 @@ import {
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
-import type { RequestMeta } from "../common/request-meta.js";
-import { getDefaultPhoneCountry, normalizeOrganizationPhone } from "../common/phone-normalization.js";
+import { mapUniqueViolation, type RequestMeta } from "../common/request-meta.js";
+import {
+  getDefaultPhoneCountry,
+  normalizeOrganizationPhone,
+} from "../common/phone-normalization.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type {
   CompanyDeleteResult,
@@ -89,37 +92,44 @@ export class CompanyService {
     meta: RequestMeta = {},
   ): Promise<CompanyDto> {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
-    return this.prisma.$transaction(async (tx) => {
-      await this.assertOwner(tx, actor.organizationId, input.ownerId);
-      const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
-      const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
-      if (input.phone && !normalizedPhone) throw new ConflictError("Invalid phone number format");
-      const company = await tx.company.create({
-        data: {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        await this.assertOwner(tx, actor.organizationId, input.ownerId);
+        const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
+        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
+        if (input.phone && !normalizedPhone) {
+          throw new BadRequestError("Invalid phone number format");
+        }
+        const company = await tx.company.create({
+          data: {
+            organizationId: actor.organizationId,
+            name: input.name,
+            normalizedName: input.name.trim().toLowerCase(),
+            website: input.website ?? null,
+            industry: input.industry ?? null,
+            phone: input.phone?.trim() ?? null,
+            normalizedPhone,
+            address: input.address ?? null,
+            notes: input.notes ?? null,
+            ownerId: input.ownerId ?? null,
+          },
+        });
+        const dto = toDto(company);
+        await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
-          name: input.name,
-          website: input.website ?? null,
-          industry: input.industry ?? null,
-          phone: input.phone ?? null,
-          normalizedPhone,
-          address: input.address ?? null,
-          notes: input.notes ?? null,
-          ownerId: input.ownerId ?? null,
-        },
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "COMPANY_CREATED",
+          entityType: "COMPANY",
+          entityId: company.id,
+          afterJson: auditJson(dto),
+          ...meta,
+        });
+        return dto;
       });
-      const dto = toDto(company);
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "COMPANY_CREATED",
-        entityType: "COMPANY",
-        entityId: company.id,
-        afterJson: auditJson(dto),
-        ...meta,
-      });
-      return dto;
-    });
+    } catch (error) {
+      mapUniqueViolation(error, "A company with conflicting unique details already exists");
+    }
   }
 
   async getById(actor: AuthContext, id: string): Promise<CompanyDto> {
@@ -178,52 +188,62 @@ export class CompanyService {
     meta: RequestMeta = {},
   ): Promise<CompanyDto> {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
-    return this.prisma.$transaction(async (tx) => {
-      const current = await this.requireCompany(tx, actor.organizationId, id);
-      if (current.version !== input.version)
-        throw new VersionConflictError(input.version, current.version);
-      await this.assertOwner(tx, actor.organizationId, input.ownerId);
-      const data: Prisma.CompanyUpdateManyMutationInput & { ownerId?: string | null } = {
-        version: { increment: 1 },
-      };
-      if (input.name !== undefined) data.name = input.name;
-      if (input.website !== undefined) data.website = input.website;
-      if (input.industry !== undefined) data.industry = input.industry;
-      if (input.phone !== undefined) {
-        const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
-        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
-        if (input.phone && !normalizedPhone) throw new ConflictError("Invalid phone number format");
-        data.phone = input.phone?.trim() ?? null;
-        data.normalizedPhone = normalizedPhone;
-      }
-      if (input.address !== undefined) data.address = input.address;
-      if (input.notes !== undefined) data.notes = input.notes;
-      if (input.ownerId !== undefined) data.ownerId = input.ownerId;
-      const updatedCount = await tx.company.updateMany({
-        where: {
-          id,
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await this.requireCompany(tx, actor.organizationId, id);
+        if (current.version !== input.version)
+          throw new VersionConflictError(input.version, current.version);
+        await this.assertOwner(tx, actor.organizationId, input.ownerId);
+        const data: Prisma.CompanyUpdateManyMutationInput & { ownerId?: string | null } = {
+          version: { increment: 1 },
+        };
+        if (input.name !== undefined) {
+          data.name = input.name;
+          data.normalizedName = input.name.trim().toLowerCase();
+        }
+        if (input.website !== undefined) data.website = input.website;
+        if (input.industry !== undefined) data.industry = input.industry;
+        if (input.phone !== undefined) {
+          const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
+          const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
+          if (input.phone && !normalizedPhone) {
+            throw new BadRequestError("Invalid phone number format");
+          }
+          data.phone = input.phone?.trim() ?? null;
+          data.normalizedPhone = normalizedPhone;
+        }
+        if (input.address !== undefined) data.address = input.address;
+        if (input.notes !== undefined) data.notes = input.notes;
+        if (input.ownerId !== undefined) data.ownerId = input.ownerId;
+        const updatedCount = await tx.company.updateMany({
+          where: {
+            id,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            version: input.version,
+          },
+          data,
+        });
+        if (updatedCount.count !== 1)
+          throw new VersionConflictError(input.version, current.version);
+        const updated = await this.requireCompany(tx, actor.organizationId, id);
+        const dto = toDto(updated);
+        await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
-          deletedAt: null,
-          version: input.version,
-        },
-        data,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "COMPANY_UPDATED",
+          entityType: "COMPANY",
+          entityId: id,
+          beforeJson: auditJson(toDto(current)),
+          afterJson: auditJson(dto),
+          ...meta,
+        });
+        return dto;
       });
-      if (updatedCount.count !== 1) throw new VersionConflictError(input.version, current.version);
-      const updated = await this.requireCompany(tx, actor.organizationId, id);
-      const dto = toDto(updated);
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "COMPANY_UPDATED",
-        entityType: "COMPANY",
-        entityId: id,
-        beforeJson: auditJson(toDto(current)),
-        afterJson: auditJson(dto),
-        ...meta,
-      });
-      return dto;
-    });
+    } catch (error) {
+      mapUniqueViolation(error, "A company with conflicting unique details already exists");
+    }
   }
 
   async softDelete(
@@ -239,7 +259,7 @@ export class CompanyService {
       const deletedAt = new Date();
       const result = await tx.company.updateMany({
         where: { id, organizationId: actor.organizationId, deletedAt: null, version },
-        data: { deletedAt, version: { increment: 1 } },
+        data: { deletedAt, deletedById: actor.userId, version: { increment: 1 } },
       });
       if (result.count !== 1) throw new VersionConflictError(version, current.version);
       const deleted = { id, deletedAt, version: version + 1 };

@@ -139,12 +139,38 @@ export class ActivityService {
           dueAt: input.dueAt ?? null,
           completedAt: input.completedAt ?? null,
           actorId: actor.userId,
+          authorId: actor.userId,
           leadId: input.leadId ?? null,
           contactId: input.contactId ?? null,
           companyId: input.companyId ?? null,
           dealId: input.dealId ?? null,
         },
       });
+      const lastActivityAt = activity.occurredAt;
+      if (activity.leadId) {
+        await tx.lead.updateMany({
+          where: { id: activity.leadId, organizationId: actor.organizationId, deletedAt: null },
+          data: { lastActivityAt },
+        });
+      }
+      if (activity.contactId) {
+        await tx.contact.updateMany({
+          where: { id: activity.contactId, organizationId: actor.organizationId, deletedAt: null },
+          data: { lastActivityAt },
+        });
+      }
+      if (activity.companyId) {
+        await tx.company.updateMany({
+          where: { id: activity.companyId, organizationId: actor.organizationId, deletedAt: null },
+          data: { lastActivityAt },
+        });
+      }
+      if (activity.dealId) {
+        await tx.deal.updateMany({
+          where: { id: activity.dealId, organizationId: actor.organizationId, deletedAt: null },
+          data: { lastActivityAt },
+        });
+      }
       const dto = toDto(activity);
       await this.auditLog.record(tx, {
         organizationId: actor.organizationId,
@@ -161,7 +187,7 @@ export class ActivityService {
   }
 
   async getById(actor: AuthContext, id: string): Promise<ActivityDto> {
-    assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
+    assertPermission(actor.role, Permission.ACTIVITIES_READ);
     const activity = await this.prisma.activity.findFirst({
       where: { id, organizationId: actor.organizationId, deletedAt: null },
     });
@@ -174,7 +200,7 @@ export class ActivityService {
     filters: ActivityListFilters = {},
     pagination: ActivityPagination = { page: 1, pageSize: 25 },
   ): Promise<ActivityListResult> {
-    assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
+    assertPermission(actor.role, Permission.ACTIVITIES_READ);
     const page = Math.max(1, Math.trunc(pagination.page));
     const pageSize = clampPageSize(pagination.pageSize, this.maxPageSize);
     const where: Prisma.ActivityWhereInput = {
@@ -298,7 +324,7 @@ export class ActivityService {
       const deletedAt = new Date();
       const result = await tx.activity.updateMany({
         where: { id, organizationId: actor.organizationId, deletedAt: null },
-        data: { deletedAt },
+        data: { deletedAt, deletedById: actor.userId },
       });
       if (result.count !== 1) throw new NotFoundError("Activity not found", { activityId: id });
       await this.auditLog.record(tx, {

@@ -18,14 +18,31 @@ import type { StorageProvider } from "../../infrastructure/storage/storage.inter
 import type { AuthContext } from "../../types/express.d.js";
 import { isPrismaUniqueViolation, type RequestMeta } from "../common/request-meta.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
-import { getDefaultPhoneCountry, normalizeOrganizationPhone } from "../common/phone-normalization.js";
+import {
+  getDefaultPhoneCountry,
+  normalizeOrganizationPhone,
+} from "../common/phone-normalization.js";
 import { importLeadRowSchema } from "./lead.schema.js";
 import type { LeadService } from "./lead.service.js";
 
-export const MAX_CSV_IMPORT_BYTES = 10 * 1024 * 1024;
-const MAX_CSV_IMPORT_ROWS = 10_000;
+export interface CsvImportLimits {
+  maxBytes: number;
+  maxRows: number;
+}
+
 const MAX_CSV_RECORD_BYTES = 64 * 1024;
 const IMPORT_BATCH_SIZE = 200;
+const IMPORT_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
+function computeScoreTier(
+  score: number,
+  hotThreshold: number,
+  warmThreshold: number,
+): "HOT" | "WARM" | "COLD" {
+  if (score >= hotThreshold) return "HOT";
+  if (score >= warmThreshold) return "WARM";
+  return "COLD";
+}
 
 export interface CsvImportUpload {
   path: string;
@@ -60,7 +77,7 @@ function createByteLimit(maxBytes: number): Transform {
     transform(chunk: Buffer | string, encoding, callback) {
       bytesRead += Buffer.isBuffer(chunk) ? chunk.length : Buffer.byteLength(chunk, encoding);
       if (bytesRead > maxBytes) {
-        callback(new BadRequestError(`CSV exceeds the ${MAX_CSV_IMPORT_BYTES}-byte limit`));
+        callback(new BadRequestError(`CSV exceeds the ${maxBytes}-byte limit`));
         return;
       }
       callback(null, chunk);
@@ -152,16 +169,17 @@ export class LeadCsvImportService {
   constructor(
     private readonly prisma: BizPilotPrismaClient,
     private readonly storage: StorageProvider,
-    private readonly leadService: LeadService,
+    private readonly _leadService: LeadService,
     private readonly auditLog: AuditLogService,
+    private readonly limits: CsvImportLimits,
   ) {}
 
   async inspect(
     actor: AuthContext,
     upload: CsvImportUpload,
   ): Promise<{ storageKey: string; headers: string[]; sampleRows: Record<string, string>[] }> {
-    if (upload.size > MAX_CSV_IMPORT_BYTES) {
-      throw new BadRequestError(`CSV exceeds the ${MAX_CSV_IMPORT_BYTES}-byte limit`);
+    if (upload.size > this.limits.maxBytes) {
+      throw new BadRequestError(`CSV exceeds the ${this.limits.maxBytes}-byte limit`);
     }
     const storageKey = `organizations/${actor.organizationId}/lead-imports/${randomUUID()}.csv`;
     await this.storage.putObject({
@@ -200,9 +218,11 @@ export class LeadCsvImportService {
       }
       if (records.length === 0) throw new BadRequestError("CSV file is empty");
       const headers = validateHeaders(records[0]!);
-      const sampleRows = records.slice(1).map((cells) =>
-        Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ""])),
-      );
+      const sampleRows = records
+        .slice(1)
+        .map((cells) =>
+          Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ""])),
+        );
       return { storageKey, headers, sampleRows };
     } catch (error) {
       await this.storage.deleteObject(storageKey);
@@ -227,8 +247,12 @@ export class LeadCsvImportService {
         organizationId: actor.organizationId,
         createdById: actor.userId,
         storageKey: input.storageKey,
-        originalFilename: path.basename(input.originalFilename ?? "leads.csv").slice(0, 255),
+        originalFilename: path
+          .basename(input.originalFilename ?? "leads.csv")
+          .replaceAll("\0", "")
+          .slice(0, 255),
         status: "PARSING",
+        expiresAt: new Date(Date.now() + IMPORT_JOB_TTL_MS),
       },
     });
 
@@ -238,7 +262,6 @@ export class LeadCsvImportService {
     const intraFile = new Map<string, number>();
     let pending: ParsedImportRow[] = [];
     const defaultPhoneCountry = await getDefaultPhoneCountry(this.prisma, actor.organizationId);
-    const visibilityWhere = await this.leadService.getLeadVisibilityWhere(actor);
 
     const flush = async () => {
       if (pending.length === 0) return;
@@ -254,13 +277,13 @@ export class LeadCsvImportService {
         leadOr.push({ normalizedPhone: { in: normalizedPhones } });
         contactOr.push({ normalizedPhone: { in: normalizedPhones } });
       }
+      // Org-wide duplicate detection across active Leads and Contacts (regardless of rep visibility).
       const [leads, contacts] = await Promise.all([
         leadOr.length
           ? this.prisma.lead.findMany({
               where: {
                 organizationId: actor.organizationId,
                 deletedAt: null,
-                ...visibilityWhere,
                 OR: leadOr,
               },
               orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -272,7 +295,6 @@ export class LeadCsvImportService {
               where: {
                 organizationId: actor.organizationId,
                 deletedAt: null,
-                ...(visibilityWhere.ownerId ? { ownerId: visibilityWhere.ownerId } : {}),
                 OR: contactOr,
               },
               orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -334,7 +356,10 @@ export class LeadCsvImportService {
         await tx.csvImportRow.createMany({ data: rows });
         await tx.csvImportJob.update({
           where: { id: job.id },
-          data: { totalRows: { increment: rows.length }, processedRows: { increment: rows.length } },
+          data: {
+            totalRows: { increment: rows.length },
+            processedRows: { increment: rows.length },
+          },
         });
       });
       pending = [];
@@ -349,7 +374,7 @@ export class LeadCsvImportService {
         max_record_size: MAX_CSV_RECORD_BYTES,
       });
       const source = await this.storage.getObjectStream(input.storageKey);
-      const byteLimit = createByteLimit(MAX_CSV_IMPORT_BYTES);
+      const byteLimit = createByteLimit(this.limits.maxBytes);
       const forwardError = (error: Error) => parser.destroy(error);
       source.once("error", forwardError);
       byteLimit.once("error", forwardError);
@@ -357,8 +382,8 @@ export class LeadCsvImportService {
       try {
         for await (const record of parser) {
           rowsRead += 1;
-          if (rowsRead > MAX_CSV_IMPORT_ROWS) {
-            throw new BadRequestError(`CSV exceeds the ${MAX_CSV_IMPORT_ROWS}-row limit`);
+          if (rowsRead > this.limits.maxRows) {
+            throw new BadRequestError(`CSV exceeds the ${this.limits.maxRows}-row limit`);
           }
           const sourceRow = record as Record<string, unknown>;
           const mappedRow = applyColumnMapping(sourceRow, input.columnMapping);
@@ -444,7 +469,17 @@ export class LeadCsvImportService {
     jobId: string,
     resolutions: CsvImportResolutionInput[],
     meta: RequestMeta = {},
-  ): Promise<{ jobId: string; status: string; totalRows: number; processedRows: number; failedRows: number }> {
+  ): Promise<{
+    jobId: string;
+    status: string;
+    totalRows: number;
+    processedRows: number;
+    createdRows: number;
+    skippedRows: number;
+    mergedRows: number;
+    failedRows: number;
+    errorReportStorageKey: string | null;
+  }> {
     const job = await this.requireOwnedJob(actor, jobId);
     const locked = await this.prisma.csvImportJob.updateMany({
       where: {
@@ -458,7 +493,9 @@ export class LeadCsvImportService {
       throw new ConflictError("CSV import job is not ready to commit", { jobId });
     }
 
-    const resolutionByRow = new Map(resolutions.map(({ rowNumber, resolution }) => [rowNumber, resolution]));
+    const resolutionByRow = new Map(
+      resolutions.map(({ rowNumber, resolution }) => [rowNumber, resolution]),
+    );
     let createdRows = 0;
     let skippedRows = 0;
     let mergedRows = 0;
@@ -484,9 +521,25 @@ export class LeadCsvImportService {
             let failed = 0;
             const settings = await tx.organizationSettings.findUnique({
               where: { organizationId: actor.organizationId },
-              select: { repVisibilityScope: true },
+              select: {
+                repVisibilityScope: true,
+                leadScoreHotThreshold: true,
+                leadScoreWarmThreshold: true,
+              },
             });
             if (!settings) throw new NotFoundError("Organization settings not found");
+            const ownerValidityCache = new Map<string, boolean>();
+            const isValidOwner = async (ownerId: string): Promise<boolean> => {
+              const cached = ownerValidityCache.get(ownerId);
+              if (cached !== undefined) return cached;
+              const owner = await tx.user.findFirst({
+                where: { id: ownerId, organizationId: actor.organizationId, status: "ACTIVE" },
+                select: { id: true },
+              });
+              const valid = Boolean(owner);
+              ownerValidityCache.set(ownerId, valid);
+              return valid;
+            };
             const failRow = async (rowId: string, message: string) => {
               await tx.csvImportRow.update({
                 where: { id: rowId },
@@ -527,15 +580,9 @@ export class LeadCsvImportService {
               if (actor.role === "REP" && settings.repVisibilityScope === "OWN_ASSIGNED") {
                 ownerId = actor.userId;
               }
-              if (ownerId) {
-                const owner = await tx.user.findFirst({
-                  where: { id: ownerId, organizationId: actor.organizationId, status: "ACTIVE" },
-                  select: { id: true },
-                });
-                if (!owner) {
-                  await failRow(row.id, "Owner not found in organization");
-                  continue;
-                }
+              if (ownerId && !(await isValidOwner(ownerId))) {
+                await failRow(row.id, "Owner not found in organization");
+                continue;
               }
 
               if (resolution === "MERGE") {
@@ -559,9 +606,30 @@ export class LeadCsvImportService {
                   };
                   const firstName = typeof data["firstName"] === "string" ? data["firstName"] : "";
                   const lastName = typeof data["lastName"] === "string" ? data["lastName"] : "";
+                  const companyName =
+                    typeof data["companyName"] === "string" ? data["companyName"].trim() : "";
                   const email = typeof data["email"] === "string" ? data["email"] : null;
-                  if (!existing.firstName.trim() && firstName.trim()) update.firstName = firstName;
-                  if (!existing.lastName.trim() && lastName.trim()) update.lastName = lastName;
+                  const notes = typeof data["notes"] === "string" ? data["notes"].trim() : "";
+                  const score = typeof data["score"] === "number" ? data["score"] : 0;
+                  const estimatedValue =
+                    typeof data["estimatedValue"] === "string" ? data["estimatedValue"] : null;
+
+                  const nextFirstName =
+                    !existing.firstName.trim() && firstName.trim() ? firstName : existing.firstName;
+                  const nextLastName =
+                    !existing.lastName.trim() && lastName.trim() ? lastName : existing.lastName;
+                  if (nextFirstName !== existing.firstName) update.firstName = nextFirstName;
+                  if (nextLastName !== existing.lastName) update.lastName = nextLastName;
+                  if (
+                    !existing.fullName?.trim() ||
+                    nextFirstName !== existing.firstName ||
+                    nextLastName !== existing.lastName
+                  ) {
+                    update.fullName = `${nextFirstName} ${nextLastName}`.trim();
+                  }
+                  if (!existing.companyName?.trim() && companyName) {
+                    update.companyName = companyName;
+                  }
                   if (!existing.email && email) {
                     update.email = email;
                     update.normalizedEmail = normalizeOptionalEmail(email);
@@ -570,6 +638,18 @@ export class LeadCsvImportService {
                     update.phone = phone;
                     update.normalizedPhone = normalizedPhone;
                   }
+                  if (existing.score === 0 && score > 0) {
+                    update.score = score;
+                    update.scoreTier = computeScoreTier(
+                      score,
+                      settings.leadScoreHotThreshold,
+                      settings.leadScoreWarmThreshold,
+                    );
+                  }
+                  if (existing.estimatedValue === null && estimatedValue) {
+                    update.estimatedValue = new Prisma.Decimal(estimatedValue);
+                  }
+                  if (!existing.notes?.trim() && notes) update.notes = notes;
                   if (!existing.ownerId && ownerId) update.ownerId = ownerId;
                   const result = await tx.lead.updateMany({
                     where: {
@@ -592,6 +672,7 @@ export class LeadCsvImportService {
                         newOwnerId: ownerId,
                         changedById: actor.userId,
                         assignmentMode: "IMPORT",
+                        reason: "Assigned during CSV import merge",
                       },
                     });
                   }
@@ -620,14 +701,27 @@ export class LeadCsvImportService {
                     await failRow(row.id, "Matched contact is no longer available");
                     continue;
                   }
-                  const update: Prisma.ContactUpdateManyMutationInput & { ownerId?: string | null } = {
+                  const update: Prisma.ContactUpdateManyMutationInput & {
+                    ownerId?: string | null;
+                  } = {
                     version: { increment: 1 },
                   };
                   const firstName = typeof data["firstName"] === "string" ? data["firstName"] : "";
                   const lastName = typeof data["lastName"] === "string" ? data["lastName"] : "";
                   const email = typeof data["email"] === "string" ? data["email"] : null;
-                  if (!contact.firstName.trim() && firstName.trim()) update.firstName = firstName;
-                  if (!contact.lastName.trim() && lastName.trim()) update.lastName = lastName;
+                  const nextFirstName =
+                    !contact.firstName.trim() && firstName.trim() ? firstName : contact.firstName;
+                  const nextLastName =
+                    !contact.lastName.trim() && lastName.trim() ? lastName : contact.lastName;
+                  if (nextFirstName !== contact.firstName) update.firstName = nextFirstName;
+                  if (nextLastName !== contact.lastName) update.lastName = nextLastName;
+                  if (
+                    !contact.fullName?.trim() ||
+                    nextFirstName !== contact.firstName ||
+                    nextLastName !== contact.lastName
+                  ) {
+                    update.fullName = `${nextFirstName} ${nextLastName}`.trim();
+                  }
                   if (!contact.email && email) {
                     update.email = email;
                     update.normalizedEmail = normalizeOptionalEmail(email);
@@ -650,6 +744,16 @@ export class LeadCsvImportService {
                     await failRow(row.id, "Contact changed during CSV merge");
                     continue;
                   }
+                  await this.auditLog.record(tx, {
+                    organizationId: actor.organizationId,
+                    actorId: actor.userId,
+                    actorRole: actor.role,
+                    action: "CONTACT_MERGED_FROM_IMPORT",
+                    entityType: "CONTACT",
+                    entityId: contact.id,
+                    afterJson: { importJobId: job.id, importRowId: row.id },
+                    ...meta,
+                  });
                 } else {
                   await failRow(row.id, "MERGE resolution requires an existing match");
                   continue;
@@ -663,45 +767,62 @@ export class LeadCsvImportService {
                 continue;
               }
 
-              const lead = await tx.lead.create({
-                data: {
-                  organizationId: actor.organizationId,
-                  firstName: String(data["firstName"] ?? ""),
-                  lastName: String(data["lastName"] ?? ""),
-                  companyName: typeof data["companyName"] === "string" ? data["companyName"] : null,
-                  email: typeof data["email"] === "string" ? data["email"] : null,
-                  normalizedEmail:
-                    typeof data["normalizedEmail"] === "string" ? data["normalizedEmail"] : null,
-                  phone,
-                  normalizedPhone,
-                  status: String(data["status"] ?? "NEW") as
-                    | "NEW"
-                    | "CONTACTED"
-                    | "QUALIFIED"
-                    | "UNQUALIFIED",
-                  source: String(data["source"] ?? "OTHER") as
-                    | "WEBSITE"
-                    | "FACEBOOK"
-                    | "REFERRAL"
-                    | "COLD_CALL"
-                    | "EVENT"
-                    | "OTHER",
-                  score: typeof data["score"] === "number" ? data["score"] : 0,
-                  estimatedValue:
-                    typeof data["estimatedValue"] === "string"
-                      ? new Prisma.Decimal(data["estimatedValue"])
-                      : null,
-                  notes: typeof data["notes"] === "string" ? data["notes"] : null,
-                  ownerId,
-                },
-              });
+              const firstName = String(data["firstName"] ?? "");
+              const lastName = String(data["lastName"] ?? "");
+              const score = typeof data["score"] === "number" ? data["score"] : 0;
+              await tx.$executeRawUnsafe("SAVEPOINT csv_row_insert");
+              let leadId: string;
+              try {
+                const lead = await tx.lead.create({
+                  data: {
+                    organizationId: actor.organizationId,
+                    firstName,
+                    lastName,
+                    fullName: `${firstName} ${lastName}`.trim(),
+                    companyName:
+                      typeof data["companyName"] === "string" ? data["companyName"] : null,
+                    email: typeof data["email"] === "string" ? data["email"] : null,
+                    normalizedEmail:
+                      typeof data["normalizedEmail"] === "string" ? data["normalizedEmail"] : null,
+                    phone,
+                    normalizedPhone,
+                    status: String(data["status"] ?? "NEW") as
+                      "NEW" | "CONTACTED" | "QUALIFIED" | "UNQUALIFIED",
+                    source: String(data["source"] ?? "OTHER") as
+                      "WEBSITE" | "FACEBOOK" | "REFERRAL" | "COLD_CALL" | "EVENT" | "OTHER",
+                    score,
+                    scoreTier: computeScoreTier(
+                      score,
+                      settings.leadScoreHotThreshold,
+                      settings.leadScoreWarmThreshold,
+                    ),
+                    estimatedValue:
+                      typeof data["estimatedValue"] === "string"
+                        ? new Prisma.Decimal(data["estimatedValue"])
+                        : null,
+                    notes: typeof data["notes"] === "string" ? data["notes"] : null,
+                    ownerId,
+                  },
+                  select: { id: true },
+                });
+                leadId = lead.id;
+                await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_row_insert");
+              } catch (insertError) {
+                await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT csv_row_insert");
+                await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_row_insert");
+                if (isPrismaUniqueViolation(insertError)) {
+                  await failRow(row.id, "A matching record was created concurrently during import");
+                  continue;
+                }
+                throw insertError;
+              }
               await this.auditLog.record(tx, {
                 organizationId: actor.organizationId,
                 actorId: actor.userId,
                 actorRole: actor.role,
                 action: "LEAD_CREATED_FROM_IMPORT",
                 entityType: "LEAD",
-                entityId: lead.id,
+                entityId: leadId,
                 afterJson: { importJobId: job.id, importRowId: row.id },
                 ...meta,
               });
@@ -709,10 +830,11 @@ export class LeadCsvImportService {
                 await tx.leadOwnershipHistory.create({
                   data: {
                     organizationId: actor.organizationId,
-                    leadId: lead.id,
+                    leadId,
                     newOwnerId: ownerId,
                     changedById: actor.userId,
                     assignmentMode: "IMPORT",
+                    reason: "Assigned during CSV import",
                   },
                 });
               }
@@ -762,18 +884,15 @@ export class LeadCsvImportService {
         });
       }
 
-      const status = failedRows > 0 ? "FAILED" : "COMPLETED";
+      let errorReportStorageKey: string | null = null;
       if (failedRows > 0) {
-        const errorReportStorageKey = await this.writeErrorReport(actor.organizationId, job.id);
-        await this.prisma.csvImportJob.update({
-          where: { id: job.id },
-          data: { errorReportStorageKey },
-        });
+        errorReportStorageKey = await this.writeErrorReport(actor.organizationId, job.id);
       }
       const completed = await this.prisma.csvImportJob.update({
         where: { id: job.id },
         data: {
-          status,
+          status: "COMPLETED",
+          errorReportStorageKey,
           createdRows,
           skippedRows,
           mergedRows,
@@ -787,7 +906,11 @@ export class LeadCsvImportService {
         status: completed.status,
         totalRows: completed.totalRows,
         processedRows: completed.processedRows,
+        createdRows: completed.createdRows,
+        skippedRows: completed.skippedRows,
+        mergedRows: completed.mergedRows,
         failedRows: completed.failedRows,
+        errorReportStorageKey: completed.errorReportStorageKey,
       };
     } catch (error) {
       await this.prisma.csvImportJob.update({
@@ -830,7 +953,6 @@ export class LeadCsvImportService {
   }
 
   private async writeErrorReport(organizationId: string, jobId: string): Promise<string> {
-    // Persisting this key requires the deferred P2-001 errorReportStorageKey schema field.
     const storageKey = `organizations/${organizationId}/lead-import-errors/${jobId}.csv`;
     const body = new PassThrough();
     const upload = this.storage.putObject({

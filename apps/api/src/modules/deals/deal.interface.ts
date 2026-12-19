@@ -5,10 +5,15 @@ export interface DealDto {
   organizationId: string;
   title: string;
   value: string;
+  amount: string | null;
   currency: string;
+  exchangeRateToBase: string | null;
+  baseAmount: string | null;
   status: DealStatus;
   expectedCloseDate: Date | null;
   stageId: string;
+  position: string | null;
+  stageEnteredAt: Date | null;
   companyId: string | null;
   contactId: string | null;
   ownerId: string | null;

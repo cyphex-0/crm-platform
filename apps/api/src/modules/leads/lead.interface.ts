@@ -6,7 +6,10 @@ export interface LeadDto {
   organizationId: string;
   firstName: string;
   lastName: string;
+  fullName: string | null;
+  jobTitle: string | null;
   companyName: string | null;
+  customSourceLabel: string | null;
   email: string | null;
   normalizedEmail: string | null;
   phone: string | null;
@@ -14,8 +17,10 @@ export interface LeadDto {
   status: LeadStatus;
   source: LeadSource;
   score: number;
+  scoreTier: "HOT" | "WARM" | "COLD";
   estimatedValue: string | null;
   notes: string | null;
+  notesSummary: string | null;
   tags: string[];
   ownerId: string | null;
   convertedAt: Date | null;
@@ -31,7 +36,9 @@ export interface LeadDto {
 export interface CreateLeadInput {
   firstName: string;
   lastName: string;
+  jobTitle?: string | null;
   companyName?: string | null;
+  customSourceLabel?: string | null;
   email?: string | null;
   phone?: string | null;
   status: LeadStatus;
@@ -39,6 +46,8 @@ export interface CreateLeadInput {
   score?: number;
   estimatedValue?: string | null;
   notes?: string | null;
+  notesSummary?: string | null;
+  tags?: string[];
   ownerId?: string | null;
   dedupPolicy?: LeadDedupPolicy;
 }
@@ -87,7 +96,9 @@ export interface UpdateLeadInput {
   version: number;
   firstName?: string;
   lastName?: string;
+  jobTitle?: string | null;
   companyName?: string | null;
+  customSourceLabel?: string | null;
   email?: string | null;
   phone?: string | null;
   status?: LeadStatus;
@@ -95,6 +106,8 @@ export interface UpdateLeadInput {
   score?: number;
   estimatedValue?: string | null;
   notes?: string | null;
+  notesSummary?: string | null;
+  tags?: string[];
   ownerId?: string | null;
 }
 
@@ -151,6 +164,8 @@ export interface ConvertLeadInput {
   currency?: string;
   expectedCloseDate?: Date;
   ownerId?: string | null;
+  existingCompanyId?: string | null;
+  existingContactId?: string | null;
 }
 
 export interface LeadConversionResult {

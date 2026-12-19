@@ -10,12 +10,7 @@ import { parse } from "csv-parse";
 import { stringify } from "csv-stringify";
 import type { NextFunction, Request, RequestHandler, Response } from "express";
 import multer, { MulterError } from "multer";
-import {
-  BadRequestError,
-  ConflictError,
-  NotFoundError,
-  sanitizeCsvCell,
-} from "@bizpilot/shared";
+import { BadRequestError, ConflictError, NotFoundError, sanitizeCsvCell } from "@bizpilot/shared";
 import type { BizPilotPrismaClient, Prisma } from "@bizpilot/database";
 import type { StorageProvider } from "../../infrastructure/storage/storage.interface.js";
 import type { AuthContext } from "../../types/express.d.js";
@@ -29,15 +24,12 @@ import {
   leadDedupPolicySchema,
   listLeadsSchema,
 } from "./lead.schema.js";
-import { LeadCsvImportService, MAX_CSV_IMPORT_BYTES } from "./lead-csv-import.service.js";
+import { LeadCsvImportService, type CsvImportLimits } from "./lead-csv-import.service.js";
 import type { LeadListFilters } from "./lead.interface.js";
 import type { LeadService } from "./lead.service.js";
 
-const MAX_CSV_BYTES = MAX_CSV_IMPORT_BYTES;
 const MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024;
-const MAX_REQUEST_BYTES = MAX_CSV_BYTES + MAX_MULTIPART_OVERHEAD_BYTES;
 const MAX_MULTIPART_PARTS = 20;
-const MAX_CSV_ROWS = 10_000;
 const MAX_CSV_RECORD_BYTES = 64 * 1024;
 const STREAM_BUFFER_BYTES = 16 * 1024;
 const EXPORT_BATCH_SIZE = 500;
@@ -45,12 +37,29 @@ const MAX_REPORTED_ROW_ERRORS = 100;
 
 interface LeadCsvController {
   uploadMiddleware: RequestHandler;
+  importConfig: RequestHandler;
   importCsv: RequestHandler;
   exportCsv: RequestHandler;
   inspectCsv: RequestHandler;
   parseStoredCsv: RequestHandler;
   commitCsv: RequestHandler;
   importErrors: RequestHandler;
+}
+
+async function drainRequestStream(req: Request): Promise<void> {
+  if (req.destroyed || req.readableEnded) return;
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      req.removeListener("end", done);
+      req.removeListener("close", done);
+      req.removeListener("error", done);
+      resolve();
+    };
+    req.once("end", done);
+    req.once("close", done);
+    req.once("error", done);
+    req.resume();
+  });
 }
 
 const EXPORT_COLUMNS = [
@@ -149,14 +158,15 @@ function makeRowError(row: number, message: string): { row: number; message: str
   return { row, message };
 }
 
-function createUploadMiddleware(): RequestHandler {
+function createUploadMiddleware(maxCsvBytes: number): RequestHandler {
+  const maxRequestBytes = maxCsvBytes + MAX_MULTIPART_OVERHEAD_BYTES;
   const upload = multer({
     storage: multer.diskStorage({
       destination: tmpdir(),
       filename: (_req, _file, callback) => callback(null, `lead-import-${randomUUID()}.csv`),
     }),
     limits: {
-      fileSize: MAX_CSV_BYTES,
+      fileSize: maxCsvBytes,
       files: 1,
       fields: 1,
       fieldSize: 16,
@@ -174,8 +184,8 @@ function createUploadMiddleware(): RequestHandler {
 
     const guardedRequest = Object.create(req) as Request;
     const wireLimit = createByteLimitTransform(
-      MAX_REQUEST_BYTES,
-      `Multipart request exceeds ${MAX_REQUEST_BYTES} bytes`,
+      maxRequestBytes,
+      `Multipart request exceeds ${maxRequestBytes} bytes`,
     );
     guardedRequest.pipe = ((destination: NodeJS.WritableStream, options?: { end?: boolean }) => {
       const downstream = destination as NodeJS.WritableStream & NodeJS.EventEmitter;
@@ -203,34 +213,34 @@ function createUploadMiddleware(): RequestHandler {
         next();
         return;
       }
+      const respondWithError = (err: unknown) => {
+        void drainRequestStream(req).then(() => next(err));
+      };
       if (error instanceof MulterError) {
         if (error.code === "LIMIT_FILE_SIZE") {
-          next(new BadRequestError(`CSV file exceeds ${MAX_CSV_BYTES} bytes`));
+          respondWithError(new BadRequestError(`CSV file exceeds ${maxCsvBytes} bytes`));
           return;
         }
         if (error.code === "LIMIT_PART_COUNT") {
-          next(
+          respondWithError(
             new BadRequestError(
               `Invalid CSV upload: too many parts (maximum ${MAX_MULTIPART_PARTS})`,
             ),
           );
           return;
         }
-        next(new BadRequestError(`Invalid CSV upload: ${error.message}`));
+        respondWithError(new BadRequestError(`Invalid CSV upload: ${error.message}`));
         return;
       }
-      next(error);
+      respondWithError(error);
     });
     req.pipe(wireLimit);
   };
 }
 
-async function stageRawCsv(req: Request): Promise<string> {
+async function stageRawCsv(req: Request, maxCsvBytes: number): Promise<string> {
   const filePath = path.join(tmpdir(), `lead-import-${randomUUID()}.csv`);
-  const byteLimit = createByteLimitTransform(
-    MAX_CSV_BYTES,
-    `CSV file exceeds ${MAX_CSV_BYTES} bytes`,
-  );
+  const byteLimit = createByteLimitTransform(maxCsvBytes, `CSV file exceeds ${maxCsvBytes} bytes`);
   const output = createWriteStream(filePath, {
     flags: "wx",
     highWaterMark: STREAM_BUFFER_BYTES,
@@ -276,7 +286,7 @@ async function stageRawCsv(req: Request): Promise<string> {
   }
 }
 
-async function assertCsvRowCountWithinLimit(filePath: string): Promise<void> {
+async function assertCsvRowCountWithinLimit(filePath: string, maxCsvRows: number): Promise<void> {
   const source = createReadStream(filePath, { highWaterMark: STREAM_BUFFER_BYTES });
   const parser = createCsvParser();
   const forwardError = (error: Error) => parser.destroy(error);
@@ -287,8 +297,8 @@ async function assertCsvRowCountWithinLimit(filePath: string): Promise<void> {
   try {
     for await (const _row of parser) {
       rowsRead += 1;
-      if (rowsRead > MAX_CSV_ROWS) {
-        throw new BadRequestError(`CSV exceeds the ${MAX_CSV_ROWS}-row limit`);
+      if (rowsRead > maxCsvRows) {
+        throw new BadRequestError(`CSV exceeds the ${maxCsvRows}-row limit`);
       }
     }
   } catch (error) {
@@ -310,6 +320,7 @@ async function importCsvStream(
   dedupPolicy: "SKIP" | "MERGE" | "ERROR",
   leadService: LeadService,
   meta: RequestMeta,
+  limits: CsvImportLimits,
 ): Promise<{
   rowsRead: number;
   created: number;
@@ -321,8 +332,8 @@ async function importCsvStream(
 }> {
   const parser = createCsvParser();
   const byteLimit = createByteLimitTransform(
-    MAX_CSV_BYTES,
-    `CSV file exceeds ${MAX_CSV_BYTES} bytes`,
+    limits.maxBytes,
+    `CSV file exceeds ${limits.maxBytes} bytes`,
   );
   const forwardError = (error: Error) => parser.destroy(error);
   source.once("error", forwardError);
@@ -348,8 +359,8 @@ async function importCsvStream(
   try {
     for await (const parsedRow of parser) {
       rowsRead += 1;
-      if (rowsRead > MAX_CSV_ROWS) {
-        throw new BadRequestError(`CSV exceeds the ${MAX_CSV_ROWS}-row limit`);
+      if (rowsRead > limits.maxRows) {
+        throw new BadRequestError(`CSV exceeds the ${limits.maxRows}-row limit`);
       }
       if (typeof parsedRow !== "object" || parsedRow === null || Array.isArray(parsedRow)) {
         throw new BadRequestError(`CSV row ${rowsRead + 1} is not a record`);
@@ -449,10 +460,7 @@ function buildExportWhere(
   return where;
 }
 
-async function* exportLeadRows(
-  prisma: BizPilotPrismaClient,
-  where: Prisma.LeadWhereInput,
-) {
+async function* exportLeadRows(prisma: BizPilotPrismaClient, where: Prisma.LeadWhereInput) {
   let afterId: string | undefined;
   while (true) {
     const records = await prisma.lead.findMany({
@@ -493,15 +501,25 @@ export function createLeadCsvController(
   leadService: LeadService,
   storageProvider: StorageProvider,
   auditLogService: AuditLogService,
+  limits: CsvImportLimits,
 ): LeadCsvController {
+  const maxRequestBytes = limits.maxBytes + MAX_MULTIPART_OVERHEAD_BYTES;
   const importService = new LeadCsvImportService(
     prisma,
     storageProvider,
     leadService,
     auditLogService,
+    limits,
   );
   return {
-    uploadMiddleware: createUploadMiddleware(),
+    uploadMiddleware: createUploadMiddleware(limits.maxBytes),
+
+    importConfig(_req: Request, res: Response): void {
+      res.status(200).json({
+        maxBytes: limits.maxBytes,
+        maxRows: limits.maxRows,
+      });
+    },
 
     async inspectCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
       const filePath = req.file?.path;
@@ -548,12 +566,7 @@ export function createLeadCsvController(
       try {
         const { id: jobId } = getLeadByIdSchema.parse({ id: req.params["jobId"] });
         const { resolutions } = csvImportCommitSchema.parse(req.body ?? {});
-        const result = await importService.commit(
-          req.auth!,
-          jobId,
-          resolutions,
-          requestMeta(req),
-        );
+        const result = await importService.commit(req.auth!, jobId, resolutions, requestMeta(req));
         res.status(200).json(result);
       } catch (error) {
         next(error);
@@ -597,13 +610,15 @@ export function createLeadCsvController(
         const contentLength = Number(req.header("content-length"));
         if (
           Number.isFinite(contentLength) &&
-          contentLength > (isMultipart ? MAX_REQUEST_BYTES : MAX_CSV_BYTES)
+          contentLength > (isMultipart ? maxRequestBytes : limits.maxBytes)
         ) {
-          throw new BadRequestError(`CSV request exceeds the ${MAX_CSV_BYTES}-byte file limit`);
+          // Drain the incoming stream before responding so HTTP clients receive 400 instead of ECONNRESET.
+          await drainRequestStream(req);
+          throw new BadRequestError(`CSV request exceeds the ${limits.maxBytes}-byte file limit`);
         }
 
-        if (!stagedPath) stagedPath = await stageRawCsv(req);
-        await assertCsvRowCountWithinLimit(stagedPath);
+        if (!stagedPath) stagedPath = await stageRawCsv(req, limits.maxBytes);
+        await assertCsvRowCountWithinLimit(stagedPath, limits.maxRows);
 
         const dedupPolicy = leadDedupPolicySchema.parse(
           req.query["dedupPolicy"] ?? req.body?.["dedupPolicy"] ?? "SKIP",
@@ -615,6 +630,7 @@ export function createLeadCsvController(
           dedupPolicy,
           leadService,
           requestMeta(req),
+          limits,
         );
         await rm(stagedPath, { force: true });
         stagedPath = undefined;
@@ -639,8 +655,13 @@ export function createLeadCsvController(
 
     async exportCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
-        const { page: _page, pageSize: _pageSize, sortBy: _sortBy, sortDirection: _sortDirection, ...filters } =
-          listLeadsSchema.parse(req.query);
+        const {
+          page: _page,
+          pageSize: _pageSize,
+          sortBy: _sortBy,
+          sortDirection: _sortDirection,
+          ...filters
+        } = listLeadsSchema.parse(req.query);
         const visibilityWhere = await leadService.getLeadVisibilityWhere(req.auth!);
         const where = buildExportWhere(req.auth!.organizationId, filters, visibilityWhere);
         const csv = stringify({

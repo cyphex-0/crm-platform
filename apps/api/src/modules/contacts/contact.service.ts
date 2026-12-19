@@ -1,5 +1,5 @@
 import {
-  ConflictError,
+  BadRequestError,
   NotFoundError,
   Permission,
   VersionConflictError,
@@ -9,8 +9,11 @@ import {
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
-import type { RequestMeta } from "../common/request-meta.js";
-import { getDefaultPhoneCountry, normalizeOrganizationPhone } from "../common/phone-normalization.js";
+import { mapUniqueViolation, type RequestMeta } from "../common/request-meta.js";
+import {
+  getDefaultPhoneCountry,
+  normalizeOrganizationPhone,
+} from "../common/phone-normalization.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type {
   ContactCompanyLinkInput,
@@ -103,41 +106,47 @@ export class ContactService {
     meta: RequestMeta = {},
   ): Promise<ContactDto> {
     assertPermission(actor.role, Permission.CONTACTS_WRITE);
-    return this.prisma.$transaction(async (tx) => {
-      const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
-      await this.assertCompany(tx, actor.organizationId, input.companyId);
-      await this.assertOwner(tx, actor.organizationId, input.ownerId);
-      const normalizedEmail = normalizeOptionalEmail(input.email);
-      const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
-      if (input.phone && !normalizedPhone)
-        throw new ConflictError("Phone must be a valid E.164 number");
-      const contact = await tx.contact.create({
-        data: {
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
+        await this.assertCompany(tx, actor.organizationId, input.companyId);
+        await this.assertOwner(tx, actor.organizationId, input.ownerId);
+        const normalizedEmail = normalizeOptionalEmail(input.email);
+        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
+        if (input.phone && !normalizedPhone) {
+          throw new BadRequestError("Phone must be a valid E.164 number");
+        }
+        const contact = await tx.contact.create({
+          data: {
+            organizationId: actor.organizationId,
+            firstName: input.firstName,
+            lastName: input.lastName,
+            fullName: `${input.firstName} ${input.lastName}`.trim(),
+            email: input.email ?? null,
+            normalizedEmail,
+            phone: input.phone?.trim() ?? null,
+            normalizedPhone,
+            jobTitle: input.jobTitle ?? null,
+            companyId: input.companyId ?? null,
+            ownerId: input.ownerId ?? null,
+          },
+        });
+        const dto = toDto(contact);
+        await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
-          firstName: input.firstName,
-          lastName: input.lastName,
-          email: input.email ?? null,
-          normalizedEmail,
-          phone: input.phone?.trim() ?? null,
-          normalizedPhone,
-          jobTitle: input.jobTitle ?? null,
-          companyId: input.companyId ?? null,
-          ownerId: input.ownerId ?? null,
-        },
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "CONTACT_CREATED",
+          entityType: "CONTACT",
+          entityId: contact.id,
+          afterJson: auditJson(dto),
+          ...meta,
+        });
+        return dto;
       });
-      const dto = toDto(contact);
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "CONTACT_CREATED",
-        entityType: "CONTACT",
-        entityId: contact.id,
-        afterJson: auditJson(dto),
-        ...meta,
-      });
-      return dto;
-    });
+    } catch (error) {
+      mapUniqueViolation(error, "A contact with this email already exists in the organization");
+    }
   }
 
   async getById(actor: AuthContext, id: string): Promise<ContactDto> {
@@ -200,58 +209,68 @@ export class ContactService {
     meta: RequestMeta = {},
   ): Promise<ContactDto> {
     assertPermission(actor.role, Permission.CONTACTS_WRITE);
-    return this.prisma.$transaction(async (tx) => {
-      const current = await this.requireContact(tx, actor.organizationId, id);
-      if (current.version !== input.version)
-        throw new VersionConflictError(input.version, current.version);
-      const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
-      await this.assertCompany(tx, actor.organizationId, input.companyId);
-      await this.assertOwner(tx, actor.organizationId, input.ownerId);
-      const data: Prisma.ContactUpdateManyMutationInput & {
-        companyId?: string | null;
-        ownerId?: string | null;
-      } = { version: { increment: 1 } };
-      if (input.firstName !== undefined) data.firstName = input.firstName;
-      if (input.lastName !== undefined) data.lastName = input.lastName;
-      if (input.email !== undefined) {
-        data.email = input.email;
-        data.normalizedEmail = normalizeOptionalEmail(input.email);
-      }
-      if (input.phone !== undefined) {
-        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
-        if (input.phone && !normalizedPhone)
-          throw new ConflictError("Phone must be a valid E.164 number");
-        data.phone = input.phone?.trim() ?? null;
-        data.normalizedPhone = normalizedPhone;
-      }
-      if (input.jobTitle !== undefined) data.jobTitle = input.jobTitle;
-      if (input.companyId !== undefined) data.companyId = input.companyId;
-      if (input.ownerId !== undefined) data.ownerId = input.ownerId;
-      const result = await tx.contact.updateMany({
-        where: {
-          id,
+    try {
+      return await this.prisma.$transaction(async (tx) => {
+        const current = await this.requireContact(tx, actor.organizationId, id);
+        if (current.version !== input.version)
+          throw new VersionConflictError(input.version, current.version);
+        const defaultPhoneCountry = await getDefaultPhoneCountry(tx, actor.organizationId);
+        await this.assertCompany(tx, actor.organizationId, input.companyId);
+        await this.assertOwner(tx, actor.organizationId, input.ownerId);
+        const data: Prisma.ContactUpdateManyMutationInput & {
+          companyId?: string | null;
+          ownerId?: string | null;
+        } = { version: { increment: 1 } };
+        const nextFirstName = input.firstName ?? current.firstName;
+        const nextLastName = input.lastName ?? current.lastName;
+        if (input.firstName !== undefined) data.firstName = input.firstName;
+        if (input.lastName !== undefined) data.lastName = input.lastName;
+        if (input.firstName !== undefined || input.lastName !== undefined) {
+          data.fullName = `${nextFirstName} ${nextLastName}`.trim();
+        }
+        if (input.email !== undefined) {
+          data.email = input.email;
+          data.normalizedEmail = normalizeOptionalEmail(input.email);
+        }
+        if (input.phone !== undefined) {
+          const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
+          if (input.phone && !normalizedPhone) {
+            throw new BadRequestError("Phone must be a valid E.164 number");
+          }
+          data.phone = input.phone?.trim() ?? null;
+          data.normalizedPhone = normalizedPhone;
+        }
+        if (input.jobTitle !== undefined) data.jobTitle = input.jobTitle;
+        if (input.companyId !== undefined) data.companyId = input.companyId;
+        if (input.ownerId !== undefined) data.ownerId = input.ownerId;
+        const result = await tx.contact.updateMany({
+          where: {
+            id,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            version: input.version,
+          },
+          data,
+        });
+        if (result.count !== 1) throw new VersionConflictError(input.version, current.version);
+        const updated = await this.requireContact(tx, actor.organizationId, id);
+        const dto = toDto(updated);
+        await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
-          deletedAt: null,
-          version: input.version,
-        },
-        data,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "CONTACT_UPDATED",
+          entityType: "CONTACT",
+          entityId: id,
+          beforeJson: auditJson(toDto(current)),
+          afterJson: auditJson(dto),
+          ...meta,
+        });
+        return dto;
       });
-      if (result.count !== 1) throw new VersionConflictError(input.version, current.version);
-      const updated = await this.requireContact(tx, actor.organizationId, id);
-      const dto = toDto(updated);
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: "CONTACT_UPDATED",
-        entityType: "CONTACT",
-        entityId: id,
-        beforeJson: auditJson(toDto(current)),
-        afterJson: auditJson(dto),
-        ...meta,
-      });
-      return dto;
-    });
+    } catch (error) {
+      mapUniqueViolation(error, "A contact with this email already exists in the organization");
+    }
   }
 
   async softDelete(
@@ -267,7 +286,7 @@ export class ContactService {
       const deletedAt = new Date();
       const result = await tx.contact.updateMany({
         where: { id, organizationId: actor.organizationId, deletedAt: null, version },
-        data: { deletedAt, version: { increment: 1 } },
+        data: { deletedAt, deletedById: actor.userId, version: { increment: 1 } },
       });
       if (result.count !== 1) throw new VersionConflictError(version, current.version);
       const deleted = { id, deletedAt, version: version + 1 };

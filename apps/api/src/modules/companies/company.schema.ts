@@ -1,11 +1,20 @@
-import { nonEmptyStringSchema, uuidSchema } from "@bizpilot/shared";
+import { isSafeHttpUrl, nonEmptyStringSchema, uuidSchema } from "@bizpilot/shared";
 import { z } from "zod";
 
 const companyFields = z.object({
   name: nonEmptyStringSchema.max(160),
-  website: z.string().trim().url().max(512).nullish(),
+  website: z
+    .string()
+    .trim()
+    .max(512)
+    .refine((value) => isSafeHttpUrl(value), "Website must be a valid http or https URL")
+    .nullish(),
   industry: z.string().trim().max(100).nullish(),
-  phone: z.string().trim().transform((value) => (value ? value : null)).nullish(),
+  phone: z
+    .string()
+    .trim()
+    .transform((value) => (value ? value : null))
+    .nullish(),
   address: z.string().max(5000).nullish(),
   notes: z.string().max(50000).nullish(),
   ownerId: uuidSchema.nullish(),

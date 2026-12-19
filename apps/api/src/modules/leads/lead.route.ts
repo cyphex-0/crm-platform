@@ -13,6 +13,8 @@ export interface LeadRouteDependencies {
   leadService: LeadService;
   storageProvider: StorageProvider;
   auditLogService: AuditLogService;
+  maxCsvImportBytes: number;
+  maxCsvImportRows: number;
 }
 
 export function createLeadRouter(deps: LeadRouteDependencies): Router {
@@ -23,6 +25,10 @@ export function createLeadRouter(deps: LeadRouteDependencies): Router {
     deps.leadService,
     deps.storageProvider,
     deps.auditLogService,
+    {
+      maxBytes: deps.maxCsvImportBytes,
+      maxRows: deps.maxCsvImportRows,
+    },
   );
 
   const requireRead = createRequirePermission(deps.prisma, Permission.LEADS_READ);
@@ -33,6 +39,7 @@ export function createLeadRouter(deps: LeadRouteDependencies): Router {
   const requireConvert = createRequirePermission(deps.prisma, Permission.LEADS_CONVERT);
   const requireDealWrite = createRequirePermission(deps.prisma, Permission.DEALS_WRITE);
 
+  router.get("/import/config", requireImport, csvController.importConfig);
   router.post(
     "/import/inspect",
     requireImport,

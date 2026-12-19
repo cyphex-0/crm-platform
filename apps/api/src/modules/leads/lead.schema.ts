@@ -22,9 +22,15 @@ export const normalizedPhoneSchema = z
 const leadIdentitySchema = z.object({
   firstName: nonEmptyStringSchema.max(100),
   lastName: nonEmptyStringSchema.max(100),
+  jobTitle: z.string().trim().max(160).nullish(),
   companyName: z.string().trim().max(160).nullish(),
+  customSourceLabel: z.string().trim().max(160).nullish(),
   email: emailSchema.nullish(),
-  phone: z.string().trim().transform((value) => (value ? value : null)).nullish(),
+  phone: z
+    .string()
+    .trim()
+    .transform((value) => (value ? value : null))
+    .nullish(),
   status: z.enum(["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED"]),
   source: z.enum(LEAD_SOURCES),
   score: z.number().int().min(0).max(100).optional(),
@@ -34,6 +40,8 @@ const leadIdentitySchema = z.object({
     .regex(/^\d+(\.\d{1,2})?$/, "Estimated value must be a non-negative decimal")
     .nullish(),
   notes: z.string().max(50000).nullish(),
+  notesSummary: z.string().max(5000).nullish(),
+  tags: z.array(nonEmptyStringSchema.max(64)).max(50).optional(),
   ownerId: uuidSchema.nullish(),
 });
 
@@ -84,7 +92,9 @@ export const bulkSoftDeleteLeadsSchema = z.object({
 
 export const csvImportJobQuerySchema = z.object({
   jobId: uuidSchema,
-  statusFilter: z.enum(["PENDING", "READY", "INVALID", "INSERTED", "SKIPPED", "MERGED", "FAILED"]).optional(),
+  statusFilter: z
+    .enum(["PENDING", "READY", "INVALID", "INSERTED", "SKIPPED", "MERGED", "FAILED"])
+    .optional(),
   page: z.number().int().min(1).optional().default(1),
   pageSize: z.number().int().min(1).max(100).optional().default(25),
 });
@@ -124,6 +134,8 @@ export const convertLeadSchema = z.object({
     .optional(),
   expectedCloseDate: z.coerce.date().optional(),
   ownerId: uuidSchema.nullish(),
+  existingCompanyId: uuidSchema.nullish(),
+  existingContactId: uuidSchema.nullish(),
 });
 
 const dateSchema = z.coerce.date();

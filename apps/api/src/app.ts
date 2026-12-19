@@ -262,6 +262,8 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       leadService,
       storageProvider,
       auditLogService,
+      maxCsvImportBytes: env.MAX_CSV_IMPORT_BYTES,
+      maxCsvImportRows: env.MAX_CSV_IMPORT_ROWS,
     }),
   );
 
