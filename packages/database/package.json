@@ -9,15 +9,18 @@
       "import": "./dist/index.js"
     }
   },
+  "prisma": {
+    "schema": "prisma"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run --passWithNoTests --exclude src/__tests__/database.test.ts",
+    "test": "vitest run --exclude src/__tests__/database.test.ts",
     "test:integration": "vitest run src/__tests__/database.test.ts",
-    "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:deploy": "prisma migrate deploy",
+    "db:generate": "prisma generate --schema prisma",
+    "db:migrate": "prisma migrate dev --schema prisma",
+    "db:deploy": "prisma migrate deploy --schema prisma",
     "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {

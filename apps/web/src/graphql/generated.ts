@@ -27,6 +27,61 @@ export type Scalars = {
   UUID: { input: string; output: string; }
 };
 
+export type Activity = {
+  __typename?: 'Activity';
+  actor?: Maybe<User>;
+  actorId: Scalars['UUID']['output'];
+  body?: Maybe<Scalars['String']['output']>;
+  company?: Maybe<Company>;
+  companyId?: Maybe<Scalars['UUID']['output']>;
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  contact?: Maybe<Contact>;
+  contactId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  deal?: Maybe<Deal>;
+  dealId?: Maybe<Scalars['UUID']['output']>;
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  dueAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['UUID']['output'];
+  lead?: Maybe<Lead>;
+  leadId?: Maybe<Scalars['UUID']['output']>;
+  occurredAt: Scalars['DateTime']['output'];
+  organizationId: Scalars['UUID']['output'];
+  subject: Scalars['String']['output'];
+  type: ActivityType;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export type ActivityFilterInput = {
+  actorId?: InputMaybe<Scalars['UUID']['input']>;
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  dealId?: InputMaybe<Scalars['UUID']['input']>;
+  leadId?: InputMaybe<Scalars['UUID']['input']>;
+  type?: InputMaybe<ActivityType>;
+};
+
+export type ActivityPage = {
+  __typename?: 'ActivityPage';
+  items: Array<Activity>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export enum ActivityType {
+  Call = 'CALL',
+  Email = 'EMAIL',
+  EmailEngagement = 'EMAIL_ENGAGEMENT',
+  Meeting = 'MEETING',
+  Note = 'NOTE',
+  QuotationEvent = 'QUOTATION_EVENT',
+  StageChange = 'STAGE_CHANGE',
+  System = 'SYSTEM',
+  TaskCompleted = 'TASK_COMPLETED'
+}
+
 export type AuditLog = {
   __typename?: 'AuditLog';
   action: Scalars['String']['output'];
@@ -64,6 +119,193 @@ export type AuditLogsFilterInput = {
   toDate?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+export type BulkAssignLeadsInput = {
+  leadIds: Array<Scalars['UUID']['input']>;
+  ownerId: Scalars['UUID']['input'];
+};
+
+export type BulkLeadItemResult = {
+  __typename?: 'BulkLeadItemResult';
+  error?: Maybe<Scalars['String']['output']>;
+  leadId: Scalars['UUID']['output'];
+  success: Scalars['Boolean']['output'];
+};
+
+export type BulkLeadOperationResult = {
+  __typename?: 'BulkLeadOperationResult';
+  failed: Scalars['Int']['output'];
+  items: Array<BulkLeadItemResult>;
+  succeeded: Scalars['Int']['output'];
+  total: Scalars['Int']['output'];
+};
+
+export type BulkSoftDeleteLeadsInput = {
+  leadIds: Array<Scalars['UUID']['input']>;
+};
+
+export type BulkTagLeadsInput = {
+  leadIds: Array<Scalars['UUID']['input']>;
+  mode?: InputMaybe<BulkTagMode>;
+  tags: Array<Scalars['String']['input']>;
+};
+
+export enum BulkTagMode {
+  Add = 'ADD',
+  Remove = 'REMOVE'
+}
+
+export type Company = {
+  __typename?: 'Company';
+  address?: Maybe<Scalars['String']['output']>;
+  contacts: Array<Contact>;
+  createdAt: Scalars['DateTime']['output'];
+  deals: Array<Deal>;
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['UUID']['output'];
+  industry?: Maybe<Scalars['String']['output']>;
+  name: Scalars['String']['output'];
+  normalizedPhone?: Maybe<Scalars['String']['output']>;
+  notes?: Maybe<Scalars['String']['output']>;
+  organizationId: Scalars['UUID']['output'];
+  owner?: Maybe<User>;
+  ownerId?: Maybe<Scalars['UUID']['output']>;
+  phone?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+  version: Scalars['Int']['output'];
+  website?: Maybe<Scalars['String']['output']>;
+};
+
+export type CompanyFilterInput = {
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CompanyPage = {
+  __typename?: 'CompanyPage';
+  items: Array<Company>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export type Contact = {
+  __typename?: 'Contact';
+  company?: Maybe<Company>;
+  companyId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  email?: Maybe<Scalars['String']['output']>;
+  firstName: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  jobTitle?: Maybe<Scalars['String']['output']>;
+  lastName: Scalars['String']['output'];
+  normalizedEmail?: Maybe<Scalars['String']['output']>;
+  normalizedPhone?: Maybe<Scalars['String']['output']>;
+  organizationId: Scalars['UUID']['output'];
+  owner?: Maybe<User>;
+  ownerId?: Maybe<Scalars['UUID']['output']>;
+  phone?: Maybe<Scalars['String']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export type ContactCompanyLinkInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  version: Scalars['Int']['input'];
+};
+
+export type ContactFilterInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ContactPage = {
+  __typename?: 'ContactPage';
+  items: Array<Contact>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export type ConvertLeadToDealInput = {
+  currency?: InputMaybe<Scalars['String']['input']>;
+  existingCompanyId?: InputMaybe<Scalars['UUID']['input']>;
+  existingContactId?: InputMaybe<Scalars['UUID']['input']>;
+  expectedCloseDate?: InputMaybe<Scalars['DateTime']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  stageId?: InputMaybe<Scalars['UUID']['input']>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  value?: InputMaybe<Scalars['Decimal']['input']>;
+  version?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type CreateActivityInput = {
+  body?: InputMaybe<Scalars['String']['input']>;
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  completedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  dealId?: InputMaybe<Scalars['UUID']['input']>;
+  dueAt?: InputMaybe<Scalars['DateTime']['input']>;
+  leadId?: InputMaybe<Scalars['UUID']['input']>;
+  occurredAt?: InputMaybe<Scalars['DateTime']['input']>;
+  subject: Scalars['String']['input'];
+  type: ActivityType;
+};
+
+export type CreateCompanyInput = {
+  address?: InputMaybe<Scalars['String']['input']>;
+  industry?: InputMaybe<Scalars['String']['input']>;
+  name: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  website?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CreateContactInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  firstName: Scalars['String']['input'];
+  jobTitle?: InputMaybe<Scalars['String']['input']>;
+  lastName: Scalars['String']['input'];
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CreateDealInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  currency?: InputMaybe<Scalars['String']['input']>;
+  expectedCloseDate?: InputMaybe<Scalars['DateTime']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  stageId: Scalars['UUID']['input'];
+  status?: InputMaybe<DealStatus>;
+  title: Scalars['String']['input'];
+  value: Scalars['Decimal']['input'];
+};
+
+export type CreateLeadInput = {
+  companyName?: InputMaybe<Scalars['String']['input']>;
+  customSourceLabel?: InputMaybe<Scalars['String']['input']>;
+  dedupPolicy?: InputMaybe<LeadDedupPolicy>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  estimatedValue?: InputMaybe<Scalars['Decimal']['input']>;
+  firstName: Scalars['String']['input'];
+  jobTitle?: InputMaybe<Scalars['String']['input']>;
+  lastName: Scalars['String']['input'];
+  notes?: InputMaybe<Scalars['String']['input']>;
+  notesSummary?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  score?: InputMaybe<Scalars['Int']['input']>;
+  source: LeadSource;
+  status: LeadStatus;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
+};
+
 export type CreatePipelineStageInput = {
   color: Scalars['String']['input'];
   isClosed?: InputMaybe<Scalars['Boolean']['input']>;
@@ -74,6 +316,82 @@ export type CreatePipelineStageInput = {
   staleDaysOverride?: InputMaybe<Scalars['Int']['input']>;
   winProbability: Scalars['Decimal']['input'];
 };
+
+export type CrossEntityLeadDuplicateMatch = {
+  __typename?: 'CrossEntityLeadDuplicateMatch';
+  createdAt: Scalars['DateTime']['output'];
+  entityId: Scalars['UUID']['output'];
+  entityType: Scalars['String']['output'];
+  matchType: LeadDuplicateMatchType;
+  matchedNormalizedEmail?: Maybe<Scalars['String']['output']>;
+  matchedNormalizedPhone?: Maybe<Scalars['String']['output']>;
+};
+
+export type CsvImportJob = {
+  __typename?: 'CsvImportJob';
+  createdById?: Maybe<Scalars['UUID']['output']>;
+  createdRows: Scalars['Int']['output'];
+  errorMessage?: Maybe<Scalars['String']['output']>;
+  errorReportStorageKey?: Maybe<Scalars['String']['output']>;
+  failedRows: Scalars['Int']['output'];
+  id: Scalars['UUID']['output'];
+  mergedRows: Scalars['Int']['output'];
+  organizationId: Scalars['UUID']['output'];
+  originalFilename: Scalars['String']['output'];
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  processedRows: Scalars['Int']['output'];
+  rows: Array<CsvImportRow>;
+  skippedRows: Scalars['Int']['output'];
+  status: CsvImportJobStatus;
+  totalPages: Scalars['Int']['output'];
+  totalRowCount: Scalars['Int']['output'];
+  totalRows: Scalars['Int']['output'];
+};
+
+export enum CsvImportJobStatus {
+  Committing = 'COMMITTING',
+  Completed = 'COMPLETED',
+  Failed = 'FAILED',
+  Parsing = 'PARSING',
+  Ready = 'READY',
+  Uploaded = 'UPLOADED'
+}
+
+export enum CsvImportMatchType {
+  Email = 'EMAIL',
+  EmailAndPhone = 'EMAIL_AND_PHONE',
+  None = 'NONE',
+  Phone = 'PHONE'
+}
+
+export enum CsvImportResolution {
+  Insert = 'INSERT',
+  Merge = 'MERGE',
+  Skip = 'SKIP'
+}
+
+export type CsvImportRow = {
+  __typename?: 'CsvImportRow';
+  errorMessage?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  matchType: CsvImportMatchType;
+  matchedContactId?: Maybe<Scalars['UUID']['output']>;
+  matchedLeadId?: Maybe<Scalars['UUID']['output']>;
+  resolution?: Maybe<CsvImportResolution>;
+  rowNumber: Scalars['Int']['output'];
+  status: CsvImportRowStatus;
+};
+
+export enum CsvImportRowStatus {
+  Failed = 'FAILED',
+  Inserted = 'INSERTED',
+  Invalid = 'INVALID',
+  Merged = 'MERGED',
+  Pending = 'PENDING',
+  Ready = 'READY',
+  Skipped = 'SKIPPED'
+}
 
 export type DeactivateStageResult = {
   __typename?: 'DeactivateStageResult';
@@ -86,6 +404,57 @@ export type DeactivateUserResult = {
   reassignedCount: Scalars['Int']['output'];
   user: User;
 };
+
+export type Deal = {
+  __typename?: 'Deal';
+  amount?: Maybe<Scalars['Decimal']['output']>;
+  baseAmount?: Maybe<Scalars['Decimal']['output']>;
+  company?: Maybe<Company>;
+  companyId?: Maybe<Scalars['UUID']['output']>;
+  contact?: Maybe<Contact>;
+  contactId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  currency: Scalars['String']['output'];
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  exchangeRateToBase?: Maybe<Scalars['Decimal']['output']>;
+  expectedCloseDate?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['UUID']['output'];
+  organizationId: Scalars['UUID']['output'];
+  owner?: Maybe<User>;
+  ownerId?: Maybe<Scalars['UUID']['output']>;
+  position?: Maybe<Scalars['Decimal']['output']>;
+  stageEnteredAt?: Maybe<Scalars['DateTime']['output']>;
+  stageId: Scalars['UUID']['output'];
+  status: DealStatus;
+  title: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  value: Scalars['Decimal']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export type DealFilterInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  stageId?: InputMaybe<Scalars['UUID']['input']>;
+  status?: InputMaybe<DealStatus>;
+};
+
+export type DealPage = {
+  __typename?: 'DealPage';
+  items: Array<Deal>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export enum DealStatus {
+  Lost = 'LOST',
+  Open = 'OPEN',
+  Won = 'WON'
+}
 
 export type Invitation = {
   __typename?: 'Invitation';
@@ -106,16 +475,190 @@ export type InviteUserInput = {
   role: UserRole;
 };
 
+export type Lead = {
+  __typename?: 'Lead';
+  companyName?: Maybe<Scalars['String']['output']>;
+  convertedAt?: Maybe<Scalars['DateTime']['output']>;
+  convertedCompany?: Maybe<Company>;
+  convertedCompanyId?: Maybe<Scalars['UUID']['output']>;
+  convertedContact?: Maybe<Contact>;
+  convertedContactId?: Maybe<Scalars['UUID']['output']>;
+  convertedDeal?: Maybe<Deal>;
+  convertedDealId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  customSourceLabel?: Maybe<Scalars['String']['output']>;
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  email?: Maybe<Scalars['String']['output']>;
+  estimatedValue?: Maybe<Scalars['Decimal']['output']>;
+  firstName: Scalars['String']['output'];
+  fullName?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  jobTitle?: Maybe<Scalars['String']['output']>;
+  lastName: Scalars['String']['output'];
+  normalizedEmail?: Maybe<Scalars['String']['output']>;
+  normalizedPhone?: Maybe<Scalars['String']['output']>;
+  notes?: Maybe<Scalars['String']['output']>;
+  notesSummary?: Maybe<Scalars['String']['output']>;
+  organizationId: Scalars['UUID']['output'];
+  owner?: Maybe<User>;
+  ownerId?: Maybe<Scalars['UUID']['output']>;
+  ownershipHistory: Array<LeadOwnershipHistory>;
+  phone?: Maybe<Scalars['String']['output']>;
+  score: Scalars['Int']['output'];
+  scoreTier: LeadScoreTier;
+  source: LeadSource;
+  status: LeadStatus;
+  tags: Array<Scalars['String']['output']>;
+  updatedAt: Scalars['DateTime']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export enum LeadAssignmentMode {
+  Import = 'IMPORT',
+  Manual = 'MANUAL',
+  ReassignOnDeactivate = 'REASSIGN_ON_DEACTIVATE',
+  RoundRobin = 'ROUND_ROBIN',
+  WorkloadBalance = 'WORKLOAD_BALANCE'
+}
+
+export type LeadConversionResult = {
+  __typename?: 'LeadConversionResult';
+  companyId?: Maybe<Scalars['UUID']['output']>;
+  contactId?: Maybe<Scalars['UUID']['output']>;
+  deal: Deal;
+  lead: Lead;
+};
+
+export type LeadCreateResult = {
+  __typename?: 'LeadCreateResult';
+  dedupAction: LeadDedupAction;
+  duplicateMatch?: Maybe<LeadDuplicateMatch>;
+  lead: Lead;
+  matchedLeadId?: Maybe<Scalars['UUID']['output']>;
+};
+
+export enum LeadDedupAction {
+  Created = 'CREATED',
+  Merged = 'MERGED',
+  Skipped = 'SKIPPED'
+}
+
+export enum LeadDedupPolicy {
+  Error = 'ERROR',
+  Merge = 'MERGE',
+  Skip = 'SKIP'
+}
+
+export type LeadDuplicateMatch = {
+  __typename?: 'LeadDuplicateMatch';
+  leadId: Scalars['UUID']['output'];
+  matchType: LeadDuplicateMatchType;
+  matchedNormalizedEmail?: Maybe<Scalars['String']['output']>;
+  matchedNormalizedPhone?: Maybe<Scalars['String']['output']>;
+};
+
+export enum LeadDuplicateMatchType {
+  Email = 'EMAIL',
+  EmailAndPhone = 'EMAIL_AND_PHONE',
+  Phone = 'PHONE'
+}
+
+export type LeadFilterInput = {
+  createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
+  maxScore?: InputMaybe<Scalars['Int']['input']>;
+  minScore?: InputMaybe<Scalars['Int']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  sortBy?: InputMaybe<Scalars['String']['input']>;
+  sortDirection?: InputMaybe<Scalars['String']['input']>;
+  source?: InputMaybe<LeadSource>;
+  status?: InputMaybe<LeadStatus>;
+  updatedAfter?: InputMaybe<Scalars['DateTime']['input']>;
+  updatedBefore?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+export type LeadOwnershipHistory = {
+  __typename?: 'LeadOwnershipHistory';
+  assignmentMode: LeadAssignmentMode;
+  changedAt: Scalars['DateTime']['output'];
+  changedBy?: Maybe<User>;
+  changedById?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  leadId: Scalars['UUID']['output'];
+  newOwner?: Maybe<User>;
+  newOwnerId?: Maybe<Scalars['UUID']['output']>;
+  previousOwner?: Maybe<User>;
+  previousOwnerId?: Maybe<Scalars['UUID']['output']>;
+  reason?: Maybe<Scalars['String']['output']>;
+};
+
+export type LeadPage = {
+  __typename?: 'LeadPage';
+  items: Array<Lead>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export enum LeadScoreTier {
+  Cold = 'COLD',
+  Hot = 'HOT',
+  Warm = 'WARM'
+}
+
+export enum LeadSource {
+  ColdCall = 'COLD_CALL',
+  Event = 'EVENT',
+  Facebook = 'FACEBOOK',
+  Other = 'OTHER',
+  Referral = 'REFERRAL',
+  Website = 'WEBSITE'
+}
+
+export enum LeadStatus {
+  Contacted = 'CONTACTED',
+  Converted = 'CONVERTED',
+  New = 'NEW',
+  Qualified = 'QUALIFIED',
+  Unqualified = 'UNQUALIFIED'
+}
+
 export type Mutation = {
   __typename?: 'Mutation';
+  bulkAssignLeads: BulkLeadOperationResult;
+  bulkSoftDeleteLeads: BulkLeadOperationResult;
+  bulkTagLeads: BulkLeadOperationResult;
+  checkLeadDuplicate?: Maybe<LeadDuplicateMatch>;
+  convertLeadToDeal: LeadConversionResult;
+  createActivity: Activity;
+  createCompany: Company;
+  createContact: Contact;
+  createDeal: Deal;
+  createLead: LeadCreateResult;
   createPipelineStage: PipelineStage;
   deactivatePipelineStage: DeactivateStageResult;
   deactivateUser: DeactivateUserResult;
+  deleteActivity: SoftDeleteResult;
+  deleteCompany: SoftDeleteResult;
+  deleteContact: SoftDeleteResult;
+  deleteDeal: SoftDeleteResult;
+  deleteLead: SoftDeleteResult;
   inviteUser: Invitation;
+  linkContactCompany: Contact;
+  linkContactToCompany: Scalars['Boolean']['output'];
+  linkDealToCompany: Scalars['Boolean']['output'];
+  markActivityComplete: Activity;
   purgeSoftDeletedRecord: RecycleBinActionResult;
   reorderPipelineStages: Array<PipelineStage>;
   restoreSoftDeletedRecord: RecycleBinActionResult;
   revokeInvitation: Invitation;
+  updateActivity: Activity;
+  updateCompany: Company;
+  updateContact: Contact;
+  updateDeal: Deal;
+  updateLead: Lead;
   updateMyPreferences: User;
   updateOrganizationProfile: Organization;
   updateOrganizationSettings: OrganizationSettings;
@@ -123,6 +666,58 @@ export type Mutation = {
   updateUserRole: User;
   upsertCurrencyRate: OrganizationCurrencyRate;
   upsertWinLossReason: WinLossReason;
+};
+
+
+export type MutationBulkAssignLeadsArgs = {
+  input: BulkAssignLeadsInput;
+};
+
+
+export type MutationBulkSoftDeleteLeadsArgs = {
+  input: BulkSoftDeleteLeadsInput;
+};
+
+
+export type MutationBulkTagLeadsArgs = {
+  input: BulkTagLeadsInput;
+};
+
+
+export type MutationCheckLeadDuplicateArgs = {
+  email?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationConvertLeadToDealArgs = {
+  id: Scalars['UUID']['input'];
+  input: ConvertLeadToDealInput;
+};
+
+
+export type MutationCreateActivityArgs = {
+  input: CreateActivityInput;
+};
+
+
+export type MutationCreateCompanyArgs = {
+  input: CreateCompanyInput;
+};
+
+
+export type MutationCreateContactArgs = {
+  input: CreateContactInput;
+};
+
+
+export type MutationCreateDealArgs = {
+  input: CreateDealInput;
+};
+
+
+export type MutationCreateLeadArgs = {
+  input: CreateLeadInput;
 };
 
 
@@ -143,8 +738,62 @@ export type MutationDeactivateUserArgs = {
 };
 
 
+export type MutationDeleteActivityArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteCompanyArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteContactArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteDealArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteLeadArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
 export type MutationInviteUserArgs = {
   input: InviteUserInput;
+};
+
+
+export type MutationLinkContactCompanyArgs = {
+  id: Scalars['UUID']['input'];
+  input: ContactCompanyLinkInput;
+};
+
+
+export type MutationLinkContactToCompanyArgs = {
+  companyId: Scalars['UUID']['input'];
+  contactId: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationLinkDealToCompanyArgs = {
+  companyId: Scalars['UUID']['input'];
+  dealId: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationMarkActivityCompleteArgs = {
+  id: Scalars['UUID']['input'];
 };
 
 
@@ -167,6 +816,36 @@ export type MutationRestoreSoftDeletedRecordArgs = {
 
 export type MutationRevokeInvitationArgs = {
   invitationId: Scalars['UUID']['input'];
+};
+
+
+export type MutationUpdateActivityArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateActivityInput;
+};
+
+
+export type MutationUpdateCompanyArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateCompanyInput;
+};
+
+
+export type MutationUpdateContactArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateContactInput;
+};
+
+
+export type MutationUpdateDealArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateDealInput;
+};
+
+
+export type MutationUpdateLeadArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateLeadInput;
 };
 
 
@@ -204,6 +883,14 @@ export type MutationUpsertCurrencyRateArgs = {
 
 export type MutationUpsertWinLossReasonArgs = {
   input: UpsertWinLossReasonInput;
+};
+
+export type OffsetPageInfo = {
+  __typename?: 'OffsetPageInfo';
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
 };
 
 export type OffsetPaginationInput = {
@@ -294,8 +981,20 @@ export type PipelineStage = {
 
 export type Query = {
   __typename?: 'Query';
+  activities: ActivityPage;
+  activity?: Maybe<Activity>;
   auditLogs: AuditLogPage;
+  companies: CompanyPage;
+  company?: Maybe<Company>;
+  contact?: Maybe<Contact>;
+  contacts: ContactPage;
+  csvImportJob: CsvImportJob;
+  deal?: Maybe<Deal>;
+  deals: DealPage;
+  findLeadDuplicates: Array<CrossEntityLeadDuplicateMatch>;
   health: Scalars['String']['output'];
+  lead?: Maybe<Lead>;
+  leads: LeadPage;
   me: User;
   organizationProfile: Organization;
   organizationSettings: OrganizationSettings;
@@ -308,8 +1007,77 @@ export type Query = {
 };
 
 
+export type QueryActivitiesArgs = {
+  filter?: InputMaybe<ActivityFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryActivityArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type QueryAuditLogsArgs = {
   filter?: InputMaybe<AuditLogsFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryCompaniesArgs = {
+  filter?: InputMaybe<CompanyFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryCompanyArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryContactArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryContactsArgs = {
+  filter?: InputMaybe<ContactFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryCsvImportJobArgs = {
+  jobId: Scalars['UUID']['input'];
+  page?: InputMaybe<Scalars['Int']['input']>;
+  pageSize?: InputMaybe<Scalars['Int']['input']>;
+  statusFilter?: InputMaybe<CsvImportRowStatus>;
+};
+
+
+export type QueryDealArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryDealsArgs = {
+  filter?: InputMaybe<DealFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryFindLeadDuplicatesArgs = {
+  email?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type QueryLeadArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryLeadsArgs = {
+  filter?: InputMaybe<LeadFilterInput>;
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
@@ -392,6 +1160,80 @@ export type RolePoliciesInput = {
   managerMaxDiscountPercent: Scalars['Decimal']['input'];
   repCanReopenClosedDeals: Scalars['Boolean']['input'];
   repMaxDiscountPercent: Scalars['Decimal']['input'];
+};
+
+export type SoftDeleteResult = {
+  __typename?: 'SoftDeleteResult';
+  deletedAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  version?: Maybe<Scalars['Int']['output']>;
+};
+
+export type UpdateActivityInput = {
+  body?: InputMaybe<Scalars['String']['input']>;
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  completedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  dealId?: InputMaybe<Scalars['UUID']['input']>;
+  dueAt?: InputMaybe<Scalars['DateTime']['input']>;
+  leadId?: InputMaybe<Scalars['UUID']['input']>;
+  occurredAt?: InputMaybe<Scalars['DateTime']['input']>;
+  subject?: InputMaybe<Scalars['String']['input']>;
+  type?: InputMaybe<ActivityType>;
+};
+
+export type UpdateCompanyInput = {
+  address?: InputMaybe<Scalars['String']['input']>;
+  industry?: InputMaybe<Scalars['String']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  version: Scalars['Int']['input'];
+  website?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type UpdateContactInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  firstName?: InputMaybe<Scalars['String']['input']>;
+  jobTitle?: InputMaybe<Scalars['String']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  version: Scalars['Int']['input'];
+};
+
+export type UpdateDealInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  currency?: InputMaybe<Scalars['String']['input']>;
+  expectedCloseDate?: InputMaybe<Scalars['DateTime']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  stageId?: InputMaybe<Scalars['UUID']['input']>;
+  status?: InputMaybe<DealStatus>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  value?: InputMaybe<Scalars['Decimal']['input']>;
+  version: Scalars['Int']['input'];
+};
+
+export type UpdateLeadInput = {
+  companyName?: InputMaybe<Scalars['String']['input']>;
+  customSourceLabel?: InputMaybe<Scalars['String']['input']>;
+  email?: InputMaybe<Scalars['String']['input']>;
+  estimatedValue?: InputMaybe<Scalars['Decimal']['input']>;
+  firstName?: InputMaybe<Scalars['String']['input']>;
+  jobTitle?: InputMaybe<Scalars['String']['input']>;
+  lastName?: InputMaybe<Scalars['String']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  notesSummary?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+  score?: InputMaybe<Scalars['Int']['input']>;
+  source?: InputMaybe<LeadSource>;
+  status?: InputMaybe<LeadStatus>;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
+  version: Scalars['Int']['input'];
 };
 
 export type UpdateMyPreferencesInput = {
@@ -569,6 +1411,257 @@ export type UpsertCurrencyRateMutationVariables = Exact<{
 
 
 export type UpsertCurrencyRateMutation = { __typename?: 'Mutation', upsertCurrencyRate: { __typename?: 'OrganizationCurrencyRate', id: string, organizationId: string, currencyCode: string, rateToBase: string, updatedAt: string } };
+
+export type LeadsQueryVariables = Exact<{
+  filter?: InputMaybe<LeadFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type LeadsQuery = { __typename?: 'Query', leads: { __typename?: 'LeadPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, scoreTier: LeadScoreTier, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, convertedAt?: string | null, convertedDealId?: string | null, version: number, createdAt: string }> } };
+
+export type LeadByIdQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type LeadByIdQuery = { __typename?: 'Query', lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string, jobTitle?: string | null, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, scoreTier: LeadScoreTier, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, convertedAt?: string | null, convertedCompanyId?: string | null, convertedContactId?: string | null, convertedDealId?: string | null, version: number, createdAt: string, updatedAt: string, ownershipHistory: Array<{ __typename?: 'LeadOwnershipHistory', id: string, leadId: string, previousOwnerId?: string | null, newOwnerId?: string | null, changedById?: string | null, assignmentMode: LeadAssignmentMode, reason?: string | null, changedAt: string, previousOwner?: { __typename?: 'User', id: string, fullName: string } | null, newOwner?: { __typename?: 'User', id: string, fullName: string } | null, changedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, convertedCompany?: { __typename?: 'Company', id: string, name: string } | null, convertedContact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null } | null, convertedDeal?: { __typename?: 'Deal', id: string, title: string } | null } | null };
+
+export type CreateLeadMutationVariables = Exact<{
+  input: CreateLeadInput;
+}>;
+
+
+export type CreateLeadMutation = { __typename?: 'Mutation', createLead: { __typename?: 'LeadCreateResult', dedupAction: LeadDedupAction, matchedLeadId?: string | null, lead: { __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, scoreTier: LeadScoreTier, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, version: number, createdAt: string }, duplicateMatch?: { __typename?: 'LeadDuplicateMatch', leadId: string, matchType: LeadDuplicateMatchType, matchedNormalizedEmail?: string | null, matchedNormalizedPhone?: string | null } | null } };
+
+export type UpdateLeadMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateLeadInput;
+}>;
+
+
+export type UpdateLeadMutation = { __typename?: 'Mutation', updateLead: { __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, estimatedValue?: string | null, notes?: string | null, ownerId?: string | null, version: number, updatedAt: string } };
+
+export type DeleteLeadMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+}>;
+
+
+export type DeleteLeadMutation = { __typename?: 'Mutation', deleteLead: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string, version?: number | null } };
+
+export type CheckLeadDuplicateMutationVariables = Exact<{
+  email?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type CheckLeadDuplicateMutation = { __typename?: 'Mutation', checkLeadDuplicate?: { __typename?: 'LeadDuplicateMatch', leadId: string, matchType: LeadDuplicateMatchType, matchedNormalizedEmail?: string | null, matchedNormalizedPhone?: string | null } | null };
+
+export type FindLeadDuplicatesQueryVariables = Exact<{
+  email?: InputMaybe<Scalars['String']['input']>;
+  phone?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type FindLeadDuplicatesQuery = { __typename?: 'Query', findLeadDuplicates: Array<{ __typename?: 'CrossEntityLeadDuplicateMatch', entityType: string, entityId: string, matchType: LeadDuplicateMatchType, matchedNormalizedEmail?: string | null, matchedNormalizedPhone?: string | null }> };
+
+export type CsvImportJobQueryVariables = Exact<{
+  jobId: Scalars['UUID']['input'];
+  statusFilter?: InputMaybe<CsvImportRowStatus>;
+  page?: InputMaybe<Scalars['Int']['input']>;
+  pageSize?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type CsvImportJobQuery = { __typename?: 'Query', csvImportJob: { __typename?: 'CsvImportJob', id: string, status: CsvImportJobStatus, totalRows: number, processedRows: number, createdRows: number, skippedRows: number, mergedRows: number, failedRows: number, errorMessage?: string | null, errorReportStorageKey?: string | null, totalRowCount: number, page: number, pageSize: number, totalPages: number, rows: Array<{ __typename?: 'CsvImportRow', id: string, rowNumber: number, status: CsvImportRowStatus, matchType: CsvImportMatchType, resolution?: CsvImportResolution | null, matchedLeadId?: string | null, matchedContactId?: string | null, errorMessage?: string | null }> } };
+
+export type BulkAssignLeadsMutationVariables = Exact<{
+  input: BulkAssignLeadsInput;
+}>;
+
+
+export type BulkAssignLeadsMutation = { __typename?: 'Mutation', bulkAssignLeads: { __typename?: 'BulkLeadOperationResult', total: number, succeeded: number, failed: number, items: Array<{ __typename?: 'BulkLeadItemResult', leadId: string, success: boolean, error?: string | null }> } };
+
+export type BulkTagLeadsMutationVariables = Exact<{
+  input: BulkTagLeadsInput;
+}>;
+
+
+export type BulkTagLeadsMutation = { __typename?: 'Mutation', bulkTagLeads: { __typename?: 'BulkLeadOperationResult', total: number, succeeded: number, failed: number, items: Array<{ __typename?: 'BulkLeadItemResult', leadId: string, success: boolean, error?: string | null }> } };
+
+export type BulkSoftDeleteLeadsMutationVariables = Exact<{
+  input: BulkSoftDeleteLeadsInput;
+}>;
+
+
+export type BulkSoftDeleteLeadsMutation = { __typename?: 'Mutation', bulkSoftDeleteLeads: { __typename?: 'BulkLeadOperationResult', total: number, succeeded: number, failed: number, items: Array<{ __typename?: 'BulkLeadItemResult', leadId: string, success: boolean, error?: string | null }> } };
+
+export type ConvertLeadToDealMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: ConvertLeadToDealInput;
+}>;
+
+
+export type ConvertLeadToDealMutation = { __typename?: 'Mutation', convertLeadToDeal: { __typename?: 'LeadConversionResult', companyId?: string | null, contactId?: string | null, lead: { __typename?: 'Lead', id: string, status: LeadStatus, convertedAt?: string | null, convertedCompanyId?: string | null, convertedContactId?: string | null, convertedDealId?: string | null, version: number }, deal: { __typename?: 'Deal', id: string, title: string, value: string, currency: string, status: DealStatus, stageId: string, companyId?: string | null, contactId?: string | null, ownerId?: string | null, expectedCloseDate?: string | null, version: number } } };
+
+export type CompaniesQueryVariables = Exact<{
+  filter?: InputMaybe<CompanyFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type CompaniesQuery = { __typename?: 'Query', companies: { __typename?: 'CompanyPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null, address?: string | null, notes?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string }> } };
+
+export type CompanyByIdQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type CompanyByIdQuery = { __typename?: 'Query', company?: { __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null, address?: string | null, notes?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string } | null };
+
+export type CreateCompanyMutationVariables = Exact<{
+  input: CreateCompanyInput;
+}>;
+
+
+export type CreateCompanyMutation = { __typename?: 'Mutation', createCompany: { __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null, address?: string | null, notes?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string } };
+
+export type UpdateCompanyMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateCompanyInput;
+}>;
+
+
+export type UpdateCompanyMutation = { __typename?: 'Mutation', updateCompany: { __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null, address?: string | null, notes?: string | null, ownerId?: string | null, version: number, updatedAt: string } };
+
+export type DeleteCompanyMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+}>;
+
+
+export type DeleteCompanyMutation = { __typename?: 'Mutation', deleteCompany: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string, version?: number | null } };
+
+export type ContactsQueryVariables = Exact<{
+  filter?: InputMaybe<ContactFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type ContactsQuery = { __typename?: 'Query', contacts: { __typename?: 'ContactPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, company?: { __typename?: 'Company', id: string, name: string } | null }> } };
+
+export type ContactByIdQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type ContactByIdQuery = { __typename?: 'Query', contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string } | null };
+
+export type CreateContactMutationVariables = Exact<{
+  input: CreateContactInput;
+}>;
+
+
+export type CreateContactMutation = { __typename?: 'Mutation', createContact: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string } };
+
+export type UpdateContactMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateContactInput;
+}>;
+
+
+export type UpdateContactMutation = { __typename?: 'Mutation', updateContact: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, updatedAt: string } };
+
+export type DeleteContactMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+}>;
+
+
+export type DeleteContactMutation = { __typename?: 'Mutation', deleteContact: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string, version?: number | null } };
+
+export type DealsQueryVariables = Exact<{
+  filter?: InputMaybe<DealFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type DealsQuery = { __typename?: 'Query', deals: { __typename?: 'DealPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Deal', id: string, title: string, value: string, currency: string, status: DealStatus, expectedCloseDate?: string | null, stageId: string, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string }> } };
+
+export type DealByIdQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type DealByIdQuery = { __typename?: 'Query', deal?: { __typename?: 'Deal', id: string, title: string, value: string, currency: string, status: DealStatus, expectedCloseDate?: string | null, stageId: string, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string } | null };
+
+export type CreateDealMutationVariables = Exact<{
+  input: CreateDealInput;
+}>;
+
+
+export type CreateDealMutation = { __typename?: 'Mutation', createDeal: { __typename?: 'Deal', id: string, title: string, value: string, currency: string, status: DealStatus, expectedCloseDate?: string | null, stageId: string, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string } };
+
+export type UpdateDealMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateDealInput;
+}>;
+
+
+export type UpdateDealMutation = { __typename?: 'Mutation', updateDeal: { __typename?: 'Deal', id: string, title: string, value: string, currency: string, status: DealStatus, expectedCloseDate?: string | null, stageId: string, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, updatedAt: string } };
+
+export type DeleteDealMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+}>;
+
+
+export type DeleteDealMutation = { __typename?: 'Mutation', deleteDeal: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string, version?: number | null } };
+
+export type ActivitiesQueryVariables = Exact<{
+  filter?: InputMaybe<ActivityFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type ActivitiesQuery = { __typename?: 'Query', activities: { __typename?: 'ActivityPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, body?: string | null, occurredAt: string, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, createdAt: string, updatedAt: string }> } };
+
+export type ActivityByIdQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type ActivityByIdQuery = { __typename?: 'Query', activity?: { __typename?: 'Activity', id: string, type: ActivityType, subject: string, body?: string | null, occurredAt: string, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, createdAt: string, updatedAt: string } | null };
+
+export type CreateActivityMutationVariables = Exact<{
+  input: CreateActivityInput;
+}>;
+
+
+export type CreateActivityMutation = { __typename?: 'Mutation', createActivity: { __typename?: 'Activity', id: string, type: ActivityType, subject: string, body?: string | null, occurredAt: string, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, createdAt: string, updatedAt: string } };
+
+export type UpdateActivityMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateActivityInput;
+}>;
+
+
+export type UpdateActivityMutation = { __typename?: 'Mutation', updateActivity: { __typename?: 'Activity', id: string, type: ActivityType, subject: string, body?: string | null, occurredAt: string, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, updatedAt: string } };
+
+export type MarkActivityCompleteMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type MarkActivityCompleteMutation = { __typename?: 'Mutation', markActivityComplete: { __typename?: 'Activity', id: string, completedAt?: string | null, actorId: string, updatedAt: string } };
+
+export type DeleteActivityMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type DeleteActivityMutation = { __typename?: 'Mutation', deleteActivity: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string } };
 
 export type PipelineStagesQueryVariables = Exact<{
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
@@ -1295,6 +2388,1648 @@ export function useUpsertCurrencyRateMutation(baseOptions?: Apollo.MutationHookO
 export type UpsertCurrencyRateMutationHookResult = ReturnType<typeof useUpsertCurrencyRateMutation>;
 export type UpsertCurrencyRateMutationResult = Apollo.MutationResult<UpsertCurrencyRateMutation>;
 export type UpsertCurrencyRateMutationOptions = Apollo.BaseMutationOptions<UpsertCurrencyRateMutation, UpsertCurrencyRateMutationVariables>;
+export const LeadsDocument = gql`
+    query Leads($filter: LeadFilterInput, $pagination: OffsetPaginationInput) {
+  leads(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      firstName
+      lastName
+      companyName
+      email
+      phone
+      status
+      source
+      score
+      scoreTier
+      estimatedValue
+      notes
+      tags
+      ownerId
+      convertedAt
+      convertedDealId
+      version
+      createdAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useLeadsQuery__
+ *
+ * To run a query within a React component, call `useLeadsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useLeadsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useLeadsQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useLeadsQuery(baseOptions?: Apollo.QueryHookOptions<LeadsQuery, LeadsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<LeadsQuery, LeadsQueryVariables>(LeadsDocument, options);
+      }
+export function useLeadsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<LeadsQuery, LeadsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<LeadsQuery, LeadsQueryVariables>(LeadsDocument, options);
+        }
+// @ts-ignore
+export function useLeadsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<LeadsQuery, LeadsQueryVariables>): Apollo.UseSuspenseQueryResult<LeadsQuery, LeadsQueryVariables>;
+export function useLeadsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<LeadsQuery, LeadsQueryVariables>): Apollo.UseSuspenseQueryResult<LeadsQuery | undefined, LeadsQueryVariables>;
+export function useLeadsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<LeadsQuery, LeadsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<LeadsQuery, LeadsQueryVariables>(LeadsDocument, options);
+        }
+export type LeadsQueryHookResult = ReturnType<typeof useLeadsQuery>;
+export type LeadsLazyQueryHookResult = ReturnType<typeof useLeadsLazyQuery>;
+export type LeadsSuspenseQueryHookResult = ReturnType<typeof useLeadsSuspenseQuery>;
+export type LeadsQueryResult = Apollo.QueryResult<LeadsQuery, LeadsQueryVariables>;
+export const LeadByIdDocument = gql`
+    query LeadById($id: UUID!) {
+  lead(id: $id) {
+    id
+    firstName
+    lastName
+    jobTitle
+    companyName
+    email
+    phone
+    status
+    source
+    score
+    scoreTier
+    estimatedValue
+    notes
+    tags
+    ownershipHistory {
+      id
+      leadId
+      previousOwnerId
+      previousOwner {
+        id
+        fullName
+      }
+      newOwnerId
+      newOwner {
+        id
+        fullName
+      }
+      changedById
+      changedBy {
+        id
+        fullName
+      }
+      assignmentMode
+      reason
+      changedAt
+    }
+    ownerId
+    convertedAt
+    convertedCompanyId
+    convertedCompany {
+      id
+      name
+    }
+    convertedContactId
+    convertedContact {
+      id
+      firstName
+      lastName
+      email
+    }
+    convertedDealId
+    convertedDeal {
+      id
+      title
+    }
+    version
+    createdAt
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useLeadByIdQuery__
+ *
+ * To run a query within a React component, call `useLeadByIdQuery` and pass it any options that fit your needs.
+ * When your component renders, `useLeadByIdQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useLeadByIdQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useLeadByIdQuery(baseOptions: Apollo.QueryHookOptions<LeadByIdQuery, LeadByIdQueryVariables> & ({ variables: LeadByIdQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<LeadByIdQuery, LeadByIdQueryVariables>(LeadByIdDocument, options);
+      }
+export function useLeadByIdLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<LeadByIdQuery, LeadByIdQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<LeadByIdQuery, LeadByIdQueryVariables>(LeadByIdDocument, options);
+        }
+// @ts-ignore
+export function useLeadByIdSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<LeadByIdQuery, LeadByIdQueryVariables>): Apollo.UseSuspenseQueryResult<LeadByIdQuery, LeadByIdQueryVariables>;
+export function useLeadByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<LeadByIdQuery, LeadByIdQueryVariables>): Apollo.UseSuspenseQueryResult<LeadByIdQuery | undefined, LeadByIdQueryVariables>;
+export function useLeadByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<LeadByIdQuery, LeadByIdQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<LeadByIdQuery, LeadByIdQueryVariables>(LeadByIdDocument, options);
+        }
+export type LeadByIdQueryHookResult = ReturnType<typeof useLeadByIdQuery>;
+export type LeadByIdLazyQueryHookResult = ReturnType<typeof useLeadByIdLazyQuery>;
+export type LeadByIdSuspenseQueryHookResult = ReturnType<typeof useLeadByIdSuspenseQuery>;
+export type LeadByIdQueryResult = Apollo.QueryResult<LeadByIdQuery, LeadByIdQueryVariables>;
+export const CreateLeadDocument = gql`
+    mutation CreateLead($input: CreateLeadInput!) {
+  createLead(input: $input) {
+    lead {
+      id
+      firstName
+      lastName
+      companyName
+      email
+      phone
+      status
+      source
+      score
+      scoreTier
+      estimatedValue
+      notes
+      tags
+      ownerId
+      version
+      createdAt
+    }
+    dedupAction
+    matchedLeadId
+    duplicateMatch {
+      leadId
+      matchType
+      matchedNormalizedEmail
+      matchedNormalizedPhone
+    }
+  }
+}
+    `;
+export type CreateLeadMutationFn = Apollo.MutationFunction<CreateLeadMutation, CreateLeadMutationVariables>;
+
+/**
+ * __useCreateLeadMutation__
+ *
+ * To run a mutation, you first call `useCreateLeadMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateLeadMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createLeadMutation, { data, loading, error }] = useCreateLeadMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateLeadMutation(baseOptions?: Apollo.MutationHookOptions<CreateLeadMutation, CreateLeadMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateLeadMutation, CreateLeadMutationVariables>(CreateLeadDocument, options);
+      }
+export type CreateLeadMutationHookResult = ReturnType<typeof useCreateLeadMutation>;
+export type CreateLeadMutationResult = Apollo.MutationResult<CreateLeadMutation>;
+export type CreateLeadMutationOptions = Apollo.BaseMutationOptions<CreateLeadMutation, CreateLeadMutationVariables>;
+export const UpdateLeadDocument = gql`
+    mutation UpdateLead($id: UUID!, $input: UpdateLeadInput!) {
+  updateLead(id: $id, input: $input) {
+    id
+    firstName
+    lastName
+    companyName
+    email
+    phone
+    status
+    source
+    score
+    estimatedValue
+    notes
+    ownerId
+    version
+    updatedAt
+  }
+}
+    `;
+export type UpdateLeadMutationFn = Apollo.MutationFunction<UpdateLeadMutation, UpdateLeadMutationVariables>;
+
+/**
+ * __useUpdateLeadMutation__
+ *
+ * To run a mutation, you first call `useUpdateLeadMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateLeadMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateLeadMutation, { data, loading, error }] = useUpdateLeadMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateLeadMutation(baseOptions?: Apollo.MutationHookOptions<UpdateLeadMutation, UpdateLeadMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateLeadMutation, UpdateLeadMutationVariables>(UpdateLeadDocument, options);
+      }
+export type UpdateLeadMutationHookResult = ReturnType<typeof useUpdateLeadMutation>;
+export type UpdateLeadMutationResult = Apollo.MutationResult<UpdateLeadMutation>;
+export type UpdateLeadMutationOptions = Apollo.BaseMutationOptions<UpdateLeadMutation, UpdateLeadMutationVariables>;
+export const DeleteLeadDocument = gql`
+    mutation DeleteLead($id: UUID!, $version: Int!) {
+  deleteLead(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+    `;
+export type DeleteLeadMutationFn = Apollo.MutationFunction<DeleteLeadMutation, DeleteLeadMutationVariables>;
+
+/**
+ * __useDeleteLeadMutation__
+ *
+ * To run a mutation, you first call `useDeleteLeadMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteLeadMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteLeadMutation, { data, loading, error }] = useDeleteLeadMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      version: // value for 'version'
+ *   },
+ * });
+ */
+export function useDeleteLeadMutation(baseOptions?: Apollo.MutationHookOptions<DeleteLeadMutation, DeleteLeadMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteLeadMutation, DeleteLeadMutationVariables>(DeleteLeadDocument, options);
+      }
+export type DeleteLeadMutationHookResult = ReturnType<typeof useDeleteLeadMutation>;
+export type DeleteLeadMutationResult = Apollo.MutationResult<DeleteLeadMutation>;
+export type DeleteLeadMutationOptions = Apollo.BaseMutationOptions<DeleteLeadMutation, DeleteLeadMutationVariables>;
+export const CheckLeadDuplicateDocument = gql`
+    mutation CheckLeadDuplicate($email: String, $phone: String) {
+  checkLeadDuplicate(email: $email, phone: $phone) {
+    leadId
+    matchType
+    matchedNormalizedEmail
+    matchedNormalizedPhone
+  }
+}
+    `;
+export type CheckLeadDuplicateMutationFn = Apollo.MutationFunction<CheckLeadDuplicateMutation, CheckLeadDuplicateMutationVariables>;
+
+/**
+ * __useCheckLeadDuplicateMutation__
+ *
+ * To run a mutation, you first call `useCheckLeadDuplicateMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCheckLeadDuplicateMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [checkLeadDuplicateMutation, { data, loading, error }] = useCheckLeadDuplicateMutation({
+ *   variables: {
+ *      email: // value for 'email'
+ *      phone: // value for 'phone'
+ *   },
+ * });
+ */
+export function useCheckLeadDuplicateMutation(baseOptions?: Apollo.MutationHookOptions<CheckLeadDuplicateMutation, CheckLeadDuplicateMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CheckLeadDuplicateMutation, CheckLeadDuplicateMutationVariables>(CheckLeadDuplicateDocument, options);
+      }
+export type CheckLeadDuplicateMutationHookResult = ReturnType<typeof useCheckLeadDuplicateMutation>;
+export type CheckLeadDuplicateMutationResult = Apollo.MutationResult<CheckLeadDuplicateMutation>;
+export type CheckLeadDuplicateMutationOptions = Apollo.BaseMutationOptions<CheckLeadDuplicateMutation, CheckLeadDuplicateMutationVariables>;
+export const FindLeadDuplicatesDocument = gql`
+    query FindLeadDuplicates($email: String, $phone: String) {
+  findLeadDuplicates(email: $email, phone: $phone) {
+    entityType
+    entityId
+    matchType
+    matchedNormalizedEmail
+    matchedNormalizedPhone
+  }
+}
+    `;
+
+/**
+ * __useFindLeadDuplicatesQuery__
+ *
+ * To run a query within a React component, call `useFindLeadDuplicatesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useFindLeadDuplicatesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useFindLeadDuplicatesQuery({
+ *   variables: {
+ *      email: // value for 'email'
+ *      phone: // value for 'phone'
+ *   },
+ * });
+ */
+export function useFindLeadDuplicatesQuery(baseOptions?: Apollo.QueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>(FindLeadDuplicatesDocument, options);
+      }
+export function useFindLeadDuplicatesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>(FindLeadDuplicatesDocument, options);
+        }
+// @ts-ignore
+export function useFindLeadDuplicatesSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>): Apollo.UseSuspenseQueryResult<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>;
+export function useFindLeadDuplicatesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>): Apollo.UseSuspenseQueryResult<FindLeadDuplicatesQuery | undefined, FindLeadDuplicatesQueryVariables>;
+export function useFindLeadDuplicatesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>(FindLeadDuplicatesDocument, options);
+        }
+export type FindLeadDuplicatesQueryHookResult = ReturnType<typeof useFindLeadDuplicatesQuery>;
+export type FindLeadDuplicatesLazyQueryHookResult = ReturnType<typeof useFindLeadDuplicatesLazyQuery>;
+export type FindLeadDuplicatesSuspenseQueryHookResult = ReturnType<typeof useFindLeadDuplicatesSuspenseQuery>;
+export type FindLeadDuplicatesQueryResult = Apollo.QueryResult<FindLeadDuplicatesQuery, FindLeadDuplicatesQueryVariables>;
+export const CsvImportJobDocument = gql`
+    query CsvImportJob($jobId: UUID!, $statusFilter: CsvImportRowStatus, $page: Int, $pageSize: Int) {
+  csvImportJob(
+    jobId: $jobId
+    statusFilter: $statusFilter
+    page: $page
+    pageSize: $pageSize
+  ) {
+    id
+    status
+    totalRows
+    processedRows
+    createdRows
+    skippedRows
+    mergedRows
+    failedRows
+    errorMessage
+    errorReportStorageKey
+    rows {
+      id
+      rowNumber
+      status
+      matchType
+      resolution
+      matchedLeadId
+      matchedContactId
+      errorMessage
+    }
+    totalRowCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useCsvImportJobQuery__
+ *
+ * To run a query within a React component, call `useCsvImportJobQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCsvImportJobQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCsvImportJobQuery({
+ *   variables: {
+ *      jobId: // value for 'jobId'
+ *      statusFilter: // value for 'statusFilter'
+ *      page: // value for 'page'
+ *      pageSize: // value for 'pageSize'
+ *   },
+ * });
+ */
+export function useCsvImportJobQuery(baseOptions: Apollo.QueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables> & ({ variables: CsvImportJobQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CsvImportJobQuery, CsvImportJobQueryVariables>(CsvImportJobDocument, options);
+      }
+export function useCsvImportJobLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CsvImportJobQuery, CsvImportJobQueryVariables>(CsvImportJobDocument, options);
+        }
+// @ts-ignore
+export function useCsvImportJobSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>): Apollo.UseSuspenseQueryResult<CsvImportJobQuery, CsvImportJobQueryVariables>;
+export function useCsvImportJobSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>): Apollo.UseSuspenseQueryResult<CsvImportJobQuery | undefined, CsvImportJobQueryVariables>;
+export function useCsvImportJobSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CsvImportJobQuery, CsvImportJobQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CsvImportJobQuery, CsvImportJobQueryVariables>(CsvImportJobDocument, options);
+        }
+export type CsvImportJobQueryHookResult = ReturnType<typeof useCsvImportJobQuery>;
+export type CsvImportJobLazyQueryHookResult = ReturnType<typeof useCsvImportJobLazyQuery>;
+export type CsvImportJobSuspenseQueryHookResult = ReturnType<typeof useCsvImportJobSuspenseQuery>;
+export type CsvImportJobQueryResult = Apollo.QueryResult<CsvImportJobQuery, CsvImportJobQueryVariables>;
+export const BulkAssignLeadsDocument = gql`
+    mutation BulkAssignLeads($input: BulkAssignLeadsInput!) {
+  bulkAssignLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+    `;
+export type BulkAssignLeadsMutationFn = Apollo.MutationFunction<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>;
+
+/**
+ * __useBulkAssignLeadsMutation__
+ *
+ * To run a mutation, you first call `useBulkAssignLeadsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useBulkAssignLeadsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [bulkAssignLeadsMutation, { data, loading, error }] = useBulkAssignLeadsMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useBulkAssignLeadsMutation(baseOptions?: Apollo.MutationHookOptions<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>(BulkAssignLeadsDocument, options);
+      }
+export type BulkAssignLeadsMutationHookResult = ReturnType<typeof useBulkAssignLeadsMutation>;
+export type BulkAssignLeadsMutationResult = Apollo.MutationResult<BulkAssignLeadsMutation>;
+export type BulkAssignLeadsMutationOptions = Apollo.BaseMutationOptions<BulkAssignLeadsMutation, BulkAssignLeadsMutationVariables>;
+export const BulkTagLeadsDocument = gql`
+    mutation BulkTagLeads($input: BulkTagLeadsInput!) {
+  bulkTagLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+    `;
+export type BulkTagLeadsMutationFn = Apollo.MutationFunction<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>;
+
+/**
+ * __useBulkTagLeadsMutation__
+ *
+ * To run a mutation, you first call `useBulkTagLeadsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useBulkTagLeadsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [bulkTagLeadsMutation, { data, loading, error }] = useBulkTagLeadsMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useBulkTagLeadsMutation(baseOptions?: Apollo.MutationHookOptions<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>(BulkTagLeadsDocument, options);
+      }
+export type BulkTagLeadsMutationHookResult = ReturnType<typeof useBulkTagLeadsMutation>;
+export type BulkTagLeadsMutationResult = Apollo.MutationResult<BulkTagLeadsMutation>;
+export type BulkTagLeadsMutationOptions = Apollo.BaseMutationOptions<BulkTagLeadsMutation, BulkTagLeadsMutationVariables>;
+export const BulkSoftDeleteLeadsDocument = gql`
+    mutation BulkSoftDeleteLeads($input: BulkSoftDeleteLeadsInput!) {
+  bulkSoftDeleteLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+    `;
+export type BulkSoftDeleteLeadsMutationFn = Apollo.MutationFunction<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>;
+
+/**
+ * __useBulkSoftDeleteLeadsMutation__
+ *
+ * To run a mutation, you first call `useBulkSoftDeleteLeadsMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useBulkSoftDeleteLeadsMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [bulkSoftDeleteLeadsMutation, { data, loading, error }] = useBulkSoftDeleteLeadsMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useBulkSoftDeleteLeadsMutation(baseOptions?: Apollo.MutationHookOptions<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>(BulkSoftDeleteLeadsDocument, options);
+      }
+export type BulkSoftDeleteLeadsMutationHookResult = ReturnType<typeof useBulkSoftDeleteLeadsMutation>;
+export type BulkSoftDeleteLeadsMutationResult = Apollo.MutationResult<BulkSoftDeleteLeadsMutation>;
+export type BulkSoftDeleteLeadsMutationOptions = Apollo.BaseMutationOptions<BulkSoftDeleteLeadsMutation, BulkSoftDeleteLeadsMutationVariables>;
+export const ConvertLeadToDealDocument = gql`
+    mutation ConvertLeadToDeal($id: UUID!, $input: ConvertLeadToDealInput!) {
+  convertLeadToDeal(id: $id, input: $input) {
+    lead {
+      id
+      status
+      convertedAt
+      convertedCompanyId
+      convertedContactId
+      convertedDealId
+      version
+    }
+    companyId
+    contactId
+    deal {
+      id
+      title
+      value
+      currency
+      status
+      stageId
+      companyId
+      contactId
+      ownerId
+      expectedCloseDate
+      version
+    }
+  }
+}
+    `;
+export type ConvertLeadToDealMutationFn = Apollo.MutationFunction<ConvertLeadToDealMutation, ConvertLeadToDealMutationVariables>;
+
+/**
+ * __useConvertLeadToDealMutation__
+ *
+ * To run a mutation, you first call `useConvertLeadToDealMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useConvertLeadToDealMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [convertLeadToDealMutation, { data, loading, error }] = useConvertLeadToDealMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useConvertLeadToDealMutation(baseOptions?: Apollo.MutationHookOptions<ConvertLeadToDealMutation, ConvertLeadToDealMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ConvertLeadToDealMutation, ConvertLeadToDealMutationVariables>(ConvertLeadToDealDocument, options);
+      }
+export type ConvertLeadToDealMutationHookResult = ReturnType<typeof useConvertLeadToDealMutation>;
+export type ConvertLeadToDealMutationResult = Apollo.MutationResult<ConvertLeadToDealMutation>;
+export type ConvertLeadToDealMutationOptions = Apollo.BaseMutationOptions<ConvertLeadToDealMutation, ConvertLeadToDealMutationVariables>;
+export const CompaniesDocument = gql`
+    query Companies($filter: CompanyFilterInput, $pagination: OffsetPaginationInput) {
+  companies(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      name
+      website
+      industry
+      phone
+      address
+      notes
+      ownerId
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useCompaniesQuery__
+ *
+ * To run a query within a React component, call `useCompaniesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCompaniesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCompaniesQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useCompaniesQuery(baseOptions?: Apollo.QueryHookOptions<CompaniesQuery, CompaniesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CompaniesQuery, CompaniesQueryVariables>(CompaniesDocument, options);
+      }
+export function useCompaniesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CompaniesQuery, CompaniesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CompaniesQuery, CompaniesQueryVariables>(CompaniesDocument, options);
+        }
+// @ts-ignore
+export function useCompaniesSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<CompaniesQuery, CompaniesQueryVariables>): Apollo.UseSuspenseQueryResult<CompaniesQuery, CompaniesQueryVariables>;
+export function useCompaniesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CompaniesQuery, CompaniesQueryVariables>): Apollo.UseSuspenseQueryResult<CompaniesQuery | undefined, CompaniesQueryVariables>;
+export function useCompaniesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CompaniesQuery, CompaniesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CompaniesQuery, CompaniesQueryVariables>(CompaniesDocument, options);
+        }
+export type CompaniesQueryHookResult = ReturnType<typeof useCompaniesQuery>;
+export type CompaniesLazyQueryHookResult = ReturnType<typeof useCompaniesLazyQuery>;
+export type CompaniesSuspenseQueryHookResult = ReturnType<typeof useCompaniesSuspenseQuery>;
+export type CompaniesQueryResult = Apollo.QueryResult<CompaniesQuery, CompaniesQueryVariables>;
+export const CompanyByIdDocument = gql`
+    query CompanyById($id: UUID!) {
+  company(id: $id) {
+    id
+    name
+    website
+    industry
+    phone
+    address
+    notes
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useCompanyByIdQuery__
+ *
+ * To run a query within a React component, call `useCompanyByIdQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCompanyByIdQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCompanyByIdQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useCompanyByIdQuery(baseOptions: Apollo.QueryHookOptions<CompanyByIdQuery, CompanyByIdQueryVariables> & ({ variables: CompanyByIdQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CompanyByIdQuery, CompanyByIdQueryVariables>(CompanyByIdDocument, options);
+      }
+export function useCompanyByIdLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CompanyByIdQuery, CompanyByIdQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CompanyByIdQuery, CompanyByIdQueryVariables>(CompanyByIdDocument, options);
+        }
+// @ts-ignore
+export function useCompanyByIdSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<CompanyByIdQuery, CompanyByIdQueryVariables>): Apollo.UseSuspenseQueryResult<CompanyByIdQuery, CompanyByIdQueryVariables>;
+export function useCompanyByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CompanyByIdQuery, CompanyByIdQueryVariables>): Apollo.UseSuspenseQueryResult<CompanyByIdQuery | undefined, CompanyByIdQueryVariables>;
+export function useCompanyByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CompanyByIdQuery, CompanyByIdQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CompanyByIdQuery, CompanyByIdQueryVariables>(CompanyByIdDocument, options);
+        }
+export type CompanyByIdQueryHookResult = ReturnType<typeof useCompanyByIdQuery>;
+export type CompanyByIdLazyQueryHookResult = ReturnType<typeof useCompanyByIdLazyQuery>;
+export type CompanyByIdSuspenseQueryHookResult = ReturnType<typeof useCompanyByIdSuspenseQuery>;
+export type CompanyByIdQueryResult = Apollo.QueryResult<CompanyByIdQuery, CompanyByIdQueryVariables>;
+export const CreateCompanyDocument = gql`
+    mutation CreateCompany($input: CreateCompanyInput!) {
+  createCompany(input: $input) {
+    id
+    name
+    website
+    industry
+    phone
+    address
+    notes
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type CreateCompanyMutationFn = Apollo.MutationFunction<CreateCompanyMutation, CreateCompanyMutationVariables>;
+
+/**
+ * __useCreateCompanyMutation__
+ *
+ * To run a mutation, you first call `useCreateCompanyMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateCompanyMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createCompanyMutation, { data, loading, error }] = useCreateCompanyMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateCompanyMutation(baseOptions?: Apollo.MutationHookOptions<CreateCompanyMutation, CreateCompanyMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateCompanyMutation, CreateCompanyMutationVariables>(CreateCompanyDocument, options);
+      }
+export type CreateCompanyMutationHookResult = ReturnType<typeof useCreateCompanyMutation>;
+export type CreateCompanyMutationResult = Apollo.MutationResult<CreateCompanyMutation>;
+export type CreateCompanyMutationOptions = Apollo.BaseMutationOptions<CreateCompanyMutation, CreateCompanyMutationVariables>;
+export const UpdateCompanyDocument = gql`
+    mutation UpdateCompany($id: UUID!, $input: UpdateCompanyInput!) {
+  updateCompany(id: $id, input: $input) {
+    id
+    name
+    website
+    industry
+    phone
+    address
+    notes
+    ownerId
+    version
+    updatedAt
+  }
+}
+    `;
+export type UpdateCompanyMutationFn = Apollo.MutationFunction<UpdateCompanyMutation, UpdateCompanyMutationVariables>;
+
+/**
+ * __useUpdateCompanyMutation__
+ *
+ * To run a mutation, you first call `useUpdateCompanyMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateCompanyMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateCompanyMutation, { data, loading, error }] = useUpdateCompanyMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateCompanyMutation(baseOptions?: Apollo.MutationHookOptions<UpdateCompanyMutation, UpdateCompanyMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateCompanyMutation, UpdateCompanyMutationVariables>(UpdateCompanyDocument, options);
+      }
+export type UpdateCompanyMutationHookResult = ReturnType<typeof useUpdateCompanyMutation>;
+export type UpdateCompanyMutationResult = Apollo.MutationResult<UpdateCompanyMutation>;
+export type UpdateCompanyMutationOptions = Apollo.BaseMutationOptions<UpdateCompanyMutation, UpdateCompanyMutationVariables>;
+export const DeleteCompanyDocument = gql`
+    mutation DeleteCompany($id: UUID!, $version: Int!) {
+  deleteCompany(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+    `;
+export type DeleteCompanyMutationFn = Apollo.MutationFunction<DeleteCompanyMutation, DeleteCompanyMutationVariables>;
+
+/**
+ * __useDeleteCompanyMutation__
+ *
+ * To run a mutation, you first call `useDeleteCompanyMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteCompanyMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteCompanyMutation, { data, loading, error }] = useDeleteCompanyMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      version: // value for 'version'
+ *   },
+ * });
+ */
+export function useDeleteCompanyMutation(baseOptions?: Apollo.MutationHookOptions<DeleteCompanyMutation, DeleteCompanyMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteCompanyMutation, DeleteCompanyMutationVariables>(DeleteCompanyDocument, options);
+      }
+export type DeleteCompanyMutationHookResult = ReturnType<typeof useDeleteCompanyMutation>;
+export type DeleteCompanyMutationResult = Apollo.MutationResult<DeleteCompanyMutation>;
+export type DeleteCompanyMutationOptions = Apollo.BaseMutationOptions<DeleteCompanyMutation, DeleteCompanyMutationVariables>;
+export const ContactsDocument = gql`
+    query Contacts($filter: ContactFilterInput, $pagination: OffsetPaginationInput) {
+  contacts(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      firstName
+      lastName
+      email
+      phone
+      jobTitle
+      companyId
+      company {
+        id
+        name
+      }
+      ownerId
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useContactsQuery__
+ *
+ * To run a query within a React component, call `useContactsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useContactsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useContactsQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useContactsQuery(baseOptions?: Apollo.QueryHookOptions<ContactsQuery, ContactsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ContactsQuery, ContactsQueryVariables>(ContactsDocument, options);
+      }
+export function useContactsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ContactsQuery, ContactsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ContactsQuery, ContactsQueryVariables>(ContactsDocument, options);
+        }
+// @ts-ignore
+export function useContactsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<ContactsQuery, ContactsQueryVariables>): Apollo.UseSuspenseQueryResult<ContactsQuery, ContactsQueryVariables>;
+export function useContactsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ContactsQuery, ContactsQueryVariables>): Apollo.UseSuspenseQueryResult<ContactsQuery | undefined, ContactsQueryVariables>;
+export function useContactsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ContactsQuery, ContactsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<ContactsQuery, ContactsQueryVariables>(ContactsDocument, options);
+        }
+export type ContactsQueryHookResult = ReturnType<typeof useContactsQuery>;
+export type ContactsLazyQueryHookResult = ReturnType<typeof useContactsLazyQuery>;
+export type ContactsSuspenseQueryHookResult = ReturnType<typeof useContactsSuspenseQuery>;
+export type ContactsQueryResult = Apollo.QueryResult<ContactsQuery, ContactsQueryVariables>;
+export const ContactByIdDocument = gql`
+    query ContactById($id: UUID!) {
+  contact(id: $id) {
+    id
+    firstName
+    lastName
+    email
+    phone
+    jobTitle
+    companyId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useContactByIdQuery__
+ *
+ * To run a query within a React component, call `useContactByIdQuery` and pass it any options that fit your needs.
+ * When your component renders, `useContactByIdQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useContactByIdQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useContactByIdQuery(baseOptions: Apollo.QueryHookOptions<ContactByIdQuery, ContactByIdQueryVariables> & ({ variables: ContactByIdQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ContactByIdQuery, ContactByIdQueryVariables>(ContactByIdDocument, options);
+      }
+export function useContactByIdLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ContactByIdQuery, ContactByIdQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ContactByIdQuery, ContactByIdQueryVariables>(ContactByIdDocument, options);
+        }
+// @ts-ignore
+export function useContactByIdSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<ContactByIdQuery, ContactByIdQueryVariables>): Apollo.UseSuspenseQueryResult<ContactByIdQuery, ContactByIdQueryVariables>;
+export function useContactByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ContactByIdQuery, ContactByIdQueryVariables>): Apollo.UseSuspenseQueryResult<ContactByIdQuery | undefined, ContactByIdQueryVariables>;
+export function useContactByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ContactByIdQuery, ContactByIdQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<ContactByIdQuery, ContactByIdQueryVariables>(ContactByIdDocument, options);
+        }
+export type ContactByIdQueryHookResult = ReturnType<typeof useContactByIdQuery>;
+export type ContactByIdLazyQueryHookResult = ReturnType<typeof useContactByIdLazyQuery>;
+export type ContactByIdSuspenseQueryHookResult = ReturnType<typeof useContactByIdSuspenseQuery>;
+export type ContactByIdQueryResult = Apollo.QueryResult<ContactByIdQuery, ContactByIdQueryVariables>;
+export const CreateContactDocument = gql`
+    mutation CreateContact($input: CreateContactInput!) {
+  createContact(input: $input) {
+    id
+    firstName
+    lastName
+    email
+    phone
+    jobTitle
+    companyId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type CreateContactMutationFn = Apollo.MutationFunction<CreateContactMutation, CreateContactMutationVariables>;
+
+/**
+ * __useCreateContactMutation__
+ *
+ * To run a mutation, you first call `useCreateContactMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateContactMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createContactMutation, { data, loading, error }] = useCreateContactMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateContactMutation(baseOptions?: Apollo.MutationHookOptions<CreateContactMutation, CreateContactMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateContactMutation, CreateContactMutationVariables>(CreateContactDocument, options);
+      }
+export type CreateContactMutationHookResult = ReturnType<typeof useCreateContactMutation>;
+export type CreateContactMutationResult = Apollo.MutationResult<CreateContactMutation>;
+export type CreateContactMutationOptions = Apollo.BaseMutationOptions<CreateContactMutation, CreateContactMutationVariables>;
+export const UpdateContactDocument = gql`
+    mutation UpdateContact($id: UUID!, $input: UpdateContactInput!) {
+  updateContact(id: $id, input: $input) {
+    id
+    firstName
+    lastName
+    email
+    phone
+    jobTitle
+    companyId
+    ownerId
+    version
+    updatedAt
+  }
+}
+    `;
+export type UpdateContactMutationFn = Apollo.MutationFunction<UpdateContactMutation, UpdateContactMutationVariables>;
+
+/**
+ * __useUpdateContactMutation__
+ *
+ * To run a mutation, you first call `useUpdateContactMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateContactMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateContactMutation, { data, loading, error }] = useUpdateContactMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateContactMutation(baseOptions?: Apollo.MutationHookOptions<UpdateContactMutation, UpdateContactMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateContactMutation, UpdateContactMutationVariables>(UpdateContactDocument, options);
+      }
+export type UpdateContactMutationHookResult = ReturnType<typeof useUpdateContactMutation>;
+export type UpdateContactMutationResult = Apollo.MutationResult<UpdateContactMutation>;
+export type UpdateContactMutationOptions = Apollo.BaseMutationOptions<UpdateContactMutation, UpdateContactMutationVariables>;
+export const DeleteContactDocument = gql`
+    mutation DeleteContact($id: UUID!, $version: Int!) {
+  deleteContact(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+    `;
+export type DeleteContactMutationFn = Apollo.MutationFunction<DeleteContactMutation, DeleteContactMutationVariables>;
+
+/**
+ * __useDeleteContactMutation__
+ *
+ * To run a mutation, you first call `useDeleteContactMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteContactMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteContactMutation, { data, loading, error }] = useDeleteContactMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      version: // value for 'version'
+ *   },
+ * });
+ */
+export function useDeleteContactMutation(baseOptions?: Apollo.MutationHookOptions<DeleteContactMutation, DeleteContactMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteContactMutation, DeleteContactMutationVariables>(DeleteContactDocument, options);
+      }
+export type DeleteContactMutationHookResult = ReturnType<typeof useDeleteContactMutation>;
+export type DeleteContactMutationResult = Apollo.MutationResult<DeleteContactMutation>;
+export type DeleteContactMutationOptions = Apollo.BaseMutationOptions<DeleteContactMutation, DeleteContactMutationVariables>;
+export const DealsDocument = gql`
+    query Deals($filter: DealFilterInput, $pagination: OffsetPaginationInput) {
+  deals(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      title
+      value
+      currency
+      status
+      expectedCloseDate
+      stageId
+      companyId
+      contactId
+      ownerId
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useDealsQuery__
+ *
+ * To run a query within a React component, call `useDealsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDealsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDealsQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useDealsQuery(baseOptions?: Apollo.QueryHookOptions<DealsQuery, DealsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<DealsQuery, DealsQueryVariables>(DealsDocument, options);
+      }
+export function useDealsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<DealsQuery, DealsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<DealsQuery, DealsQueryVariables>(DealsDocument, options);
+        }
+// @ts-ignore
+export function useDealsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<DealsQuery, DealsQueryVariables>): Apollo.UseSuspenseQueryResult<DealsQuery, DealsQueryVariables>;
+export function useDealsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<DealsQuery, DealsQueryVariables>): Apollo.UseSuspenseQueryResult<DealsQuery | undefined, DealsQueryVariables>;
+export function useDealsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<DealsQuery, DealsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<DealsQuery, DealsQueryVariables>(DealsDocument, options);
+        }
+export type DealsQueryHookResult = ReturnType<typeof useDealsQuery>;
+export type DealsLazyQueryHookResult = ReturnType<typeof useDealsLazyQuery>;
+export type DealsSuspenseQueryHookResult = ReturnType<typeof useDealsSuspenseQuery>;
+export type DealsQueryResult = Apollo.QueryResult<DealsQuery, DealsQueryVariables>;
+export const DealByIdDocument = gql`
+    query DealById($id: UUID!) {
+  deal(id: $id) {
+    id
+    title
+    value
+    currency
+    status
+    expectedCloseDate
+    stageId
+    companyId
+    contactId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useDealByIdQuery__
+ *
+ * To run a query within a React component, call `useDealByIdQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDealByIdQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDealByIdQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDealByIdQuery(baseOptions: Apollo.QueryHookOptions<DealByIdQuery, DealByIdQueryVariables> & ({ variables: DealByIdQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<DealByIdQuery, DealByIdQueryVariables>(DealByIdDocument, options);
+      }
+export function useDealByIdLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<DealByIdQuery, DealByIdQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<DealByIdQuery, DealByIdQueryVariables>(DealByIdDocument, options);
+        }
+// @ts-ignore
+export function useDealByIdSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<DealByIdQuery, DealByIdQueryVariables>): Apollo.UseSuspenseQueryResult<DealByIdQuery, DealByIdQueryVariables>;
+export function useDealByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<DealByIdQuery, DealByIdQueryVariables>): Apollo.UseSuspenseQueryResult<DealByIdQuery | undefined, DealByIdQueryVariables>;
+export function useDealByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<DealByIdQuery, DealByIdQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<DealByIdQuery, DealByIdQueryVariables>(DealByIdDocument, options);
+        }
+export type DealByIdQueryHookResult = ReturnType<typeof useDealByIdQuery>;
+export type DealByIdLazyQueryHookResult = ReturnType<typeof useDealByIdLazyQuery>;
+export type DealByIdSuspenseQueryHookResult = ReturnType<typeof useDealByIdSuspenseQuery>;
+export type DealByIdQueryResult = Apollo.QueryResult<DealByIdQuery, DealByIdQueryVariables>;
+export const CreateDealDocument = gql`
+    mutation CreateDeal($input: CreateDealInput!) {
+  createDeal(input: $input) {
+    id
+    title
+    value
+    currency
+    status
+    expectedCloseDate
+    stageId
+    companyId
+    contactId
+    ownerId
+    version
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type CreateDealMutationFn = Apollo.MutationFunction<CreateDealMutation, CreateDealMutationVariables>;
+
+/**
+ * __useCreateDealMutation__
+ *
+ * To run a mutation, you first call `useCreateDealMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateDealMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createDealMutation, { data, loading, error }] = useCreateDealMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateDealMutation(baseOptions?: Apollo.MutationHookOptions<CreateDealMutation, CreateDealMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateDealMutation, CreateDealMutationVariables>(CreateDealDocument, options);
+      }
+export type CreateDealMutationHookResult = ReturnType<typeof useCreateDealMutation>;
+export type CreateDealMutationResult = Apollo.MutationResult<CreateDealMutation>;
+export type CreateDealMutationOptions = Apollo.BaseMutationOptions<CreateDealMutation, CreateDealMutationVariables>;
+export const UpdateDealDocument = gql`
+    mutation UpdateDeal($id: UUID!, $input: UpdateDealInput!) {
+  updateDeal(id: $id, input: $input) {
+    id
+    title
+    value
+    currency
+    status
+    expectedCloseDate
+    stageId
+    companyId
+    contactId
+    ownerId
+    version
+    updatedAt
+  }
+}
+    `;
+export type UpdateDealMutationFn = Apollo.MutationFunction<UpdateDealMutation, UpdateDealMutationVariables>;
+
+/**
+ * __useUpdateDealMutation__
+ *
+ * To run a mutation, you first call `useUpdateDealMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateDealMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateDealMutation, { data, loading, error }] = useUpdateDealMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateDealMutation(baseOptions?: Apollo.MutationHookOptions<UpdateDealMutation, UpdateDealMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateDealMutation, UpdateDealMutationVariables>(UpdateDealDocument, options);
+      }
+export type UpdateDealMutationHookResult = ReturnType<typeof useUpdateDealMutation>;
+export type UpdateDealMutationResult = Apollo.MutationResult<UpdateDealMutation>;
+export type UpdateDealMutationOptions = Apollo.BaseMutationOptions<UpdateDealMutation, UpdateDealMutationVariables>;
+export const DeleteDealDocument = gql`
+    mutation DeleteDeal($id: UUID!, $version: Int!) {
+  deleteDeal(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+    `;
+export type DeleteDealMutationFn = Apollo.MutationFunction<DeleteDealMutation, DeleteDealMutationVariables>;
+
+/**
+ * __useDeleteDealMutation__
+ *
+ * To run a mutation, you first call `useDeleteDealMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteDealMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteDealMutation, { data, loading, error }] = useDeleteDealMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      version: // value for 'version'
+ *   },
+ * });
+ */
+export function useDeleteDealMutation(baseOptions?: Apollo.MutationHookOptions<DeleteDealMutation, DeleteDealMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteDealMutation, DeleteDealMutationVariables>(DeleteDealDocument, options);
+      }
+export type DeleteDealMutationHookResult = ReturnType<typeof useDeleteDealMutation>;
+export type DeleteDealMutationResult = Apollo.MutationResult<DeleteDealMutation>;
+export type DeleteDealMutationOptions = Apollo.BaseMutationOptions<DeleteDealMutation, DeleteDealMutationVariables>;
+export const ActivitiesDocument = gql`
+    query Activities($filter: ActivityFilterInput, $pagination: OffsetPaginationInput) {
+  activities(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      type
+      subject
+      body
+      occurredAt
+      dueAt
+      completedAt
+      actorId
+      leadId
+      contactId
+      companyId
+      dealId
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useActivitiesQuery__
+ *
+ * To run a query within a React component, call `useActivitiesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useActivitiesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useActivitiesQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useActivitiesQuery(baseOptions?: Apollo.QueryHookOptions<ActivitiesQuery, ActivitiesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ActivitiesQuery, ActivitiesQueryVariables>(ActivitiesDocument, options);
+      }
+export function useActivitiesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ActivitiesQuery, ActivitiesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ActivitiesQuery, ActivitiesQueryVariables>(ActivitiesDocument, options);
+        }
+// @ts-ignore
+export function useActivitiesSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<ActivitiesQuery, ActivitiesQueryVariables>): Apollo.UseSuspenseQueryResult<ActivitiesQuery, ActivitiesQueryVariables>;
+export function useActivitiesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ActivitiesQuery, ActivitiesQueryVariables>): Apollo.UseSuspenseQueryResult<ActivitiesQuery | undefined, ActivitiesQueryVariables>;
+export function useActivitiesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ActivitiesQuery, ActivitiesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<ActivitiesQuery, ActivitiesQueryVariables>(ActivitiesDocument, options);
+        }
+export type ActivitiesQueryHookResult = ReturnType<typeof useActivitiesQuery>;
+export type ActivitiesLazyQueryHookResult = ReturnType<typeof useActivitiesLazyQuery>;
+export type ActivitiesSuspenseQueryHookResult = ReturnType<typeof useActivitiesSuspenseQuery>;
+export type ActivitiesQueryResult = Apollo.QueryResult<ActivitiesQuery, ActivitiesQueryVariables>;
+export const ActivityByIdDocument = gql`
+    query ActivityById($id: UUID!) {
+  activity(id: $id) {
+    id
+    type
+    subject
+    body
+    occurredAt
+    dueAt
+    completedAt
+    actorId
+    leadId
+    contactId
+    companyId
+    dealId
+    createdAt
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useActivityByIdQuery__
+ *
+ * To run a query within a React component, call `useActivityByIdQuery` and pass it any options that fit your needs.
+ * When your component renders, `useActivityByIdQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useActivityByIdQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useActivityByIdQuery(baseOptions: Apollo.QueryHookOptions<ActivityByIdQuery, ActivityByIdQueryVariables> & ({ variables: ActivityByIdQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<ActivityByIdQuery, ActivityByIdQueryVariables>(ActivityByIdDocument, options);
+      }
+export function useActivityByIdLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<ActivityByIdQuery, ActivityByIdQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<ActivityByIdQuery, ActivityByIdQueryVariables>(ActivityByIdDocument, options);
+        }
+// @ts-ignore
+export function useActivityByIdSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<ActivityByIdQuery, ActivityByIdQueryVariables>): Apollo.UseSuspenseQueryResult<ActivityByIdQuery, ActivityByIdQueryVariables>;
+export function useActivityByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ActivityByIdQuery, ActivityByIdQueryVariables>): Apollo.UseSuspenseQueryResult<ActivityByIdQuery | undefined, ActivityByIdQueryVariables>;
+export function useActivityByIdSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<ActivityByIdQuery, ActivityByIdQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<ActivityByIdQuery, ActivityByIdQueryVariables>(ActivityByIdDocument, options);
+        }
+export type ActivityByIdQueryHookResult = ReturnType<typeof useActivityByIdQuery>;
+export type ActivityByIdLazyQueryHookResult = ReturnType<typeof useActivityByIdLazyQuery>;
+export type ActivityByIdSuspenseQueryHookResult = ReturnType<typeof useActivityByIdSuspenseQuery>;
+export type ActivityByIdQueryResult = Apollo.QueryResult<ActivityByIdQuery, ActivityByIdQueryVariables>;
+export const CreateActivityDocument = gql`
+    mutation CreateActivity($input: CreateActivityInput!) {
+  createActivity(input: $input) {
+    id
+    type
+    subject
+    body
+    occurredAt
+    dueAt
+    completedAt
+    actorId
+    leadId
+    contactId
+    companyId
+    dealId
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type CreateActivityMutationFn = Apollo.MutationFunction<CreateActivityMutation, CreateActivityMutationVariables>;
+
+/**
+ * __useCreateActivityMutation__
+ *
+ * To run a mutation, you first call `useCreateActivityMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateActivityMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createActivityMutation, { data, loading, error }] = useCreateActivityMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateActivityMutation(baseOptions?: Apollo.MutationHookOptions<CreateActivityMutation, CreateActivityMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateActivityMutation, CreateActivityMutationVariables>(CreateActivityDocument, options);
+      }
+export type CreateActivityMutationHookResult = ReturnType<typeof useCreateActivityMutation>;
+export type CreateActivityMutationResult = Apollo.MutationResult<CreateActivityMutation>;
+export type CreateActivityMutationOptions = Apollo.BaseMutationOptions<CreateActivityMutation, CreateActivityMutationVariables>;
+export const UpdateActivityDocument = gql`
+    mutation UpdateActivity($id: UUID!, $input: UpdateActivityInput!) {
+  updateActivity(id: $id, input: $input) {
+    id
+    type
+    subject
+    body
+    occurredAt
+    dueAt
+    completedAt
+    actorId
+    leadId
+    contactId
+    companyId
+    dealId
+    updatedAt
+  }
+}
+    `;
+export type UpdateActivityMutationFn = Apollo.MutationFunction<UpdateActivityMutation, UpdateActivityMutationVariables>;
+
+/**
+ * __useUpdateActivityMutation__
+ *
+ * To run a mutation, you first call `useUpdateActivityMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateActivityMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateActivityMutation, { data, loading, error }] = useUpdateActivityMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateActivityMutation(baseOptions?: Apollo.MutationHookOptions<UpdateActivityMutation, UpdateActivityMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateActivityMutation, UpdateActivityMutationVariables>(UpdateActivityDocument, options);
+      }
+export type UpdateActivityMutationHookResult = ReturnType<typeof useUpdateActivityMutation>;
+export type UpdateActivityMutationResult = Apollo.MutationResult<UpdateActivityMutation>;
+export type UpdateActivityMutationOptions = Apollo.BaseMutationOptions<UpdateActivityMutation, UpdateActivityMutationVariables>;
+export const MarkActivityCompleteDocument = gql`
+    mutation MarkActivityComplete($id: UUID!) {
+  markActivityComplete(id: $id) {
+    id
+    completedAt
+    actorId
+    updatedAt
+  }
+}
+    `;
+export type MarkActivityCompleteMutationFn = Apollo.MutationFunction<MarkActivityCompleteMutation, MarkActivityCompleteMutationVariables>;
+
+/**
+ * __useMarkActivityCompleteMutation__
+ *
+ * To run a mutation, you first call `useMarkActivityCompleteMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useMarkActivityCompleteMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [markActivityCompleteMutation, { data, loading, error }] = useMarkActivityCompleteMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useMarkActivityCompleteMutation(baseOptions?: Apollo.MutationHookOptions<MarkActivityCompleteMutation, MarkActivityCompleteMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<MarkActivityCompleteMutation, MarkActivityCompleteMutationVariables>(MarkActivityCompleteDocument, options);
+      }
+export type MarkActivityCompleteMutationHookResult = ReturnType<typeof useMarkActivityCompleteMutation>;
+export type MarkActivityCompleteMutationResult = Apollo.MutationResult<MarkActivityCompleteMutation>;
+export type MarkActivityCompleteMutationOptions = Apollo.BaseMutationOptions<MarkActivityCompleteMutation, MarkActivityCompleteMutationVariables>;
+export const DeleteActivityDocument = gql`
+    mutation DeleteActivity($id: UUID!) {
+  deleteActivity(id: $id) {
+    id
+    deletedAt
+  }
+}
+    `;
+export type DeleteActivityMutationFn = Apollo.MutationFunction<DeleteActivityMutation, DeleteActivityMutationVariables>;
+
+/**
+ * __useDeleteActivityMutation__
+ *
+ * To run a mutation, you first call `useDeleteActivityMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteActivityMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteActivityMutation, { data, loading, error }] = useDeleteActivityMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteActivityMutation(baseOptions?: Apollo.MutationHookOptions<DeleteActivityMutation, DeleteActivityMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteActivityMutation, DeleteActivityMutationVariables>(DeleteActivityDocument, options);
+      }
+export type DeleteActivityMutationHookResult = ReturnType<typeof useDeleteActivityMutation>;
+export type DeleteActivityMutationResult = Apollo.MutationResult<DeleteActivityMutation>;
+export type DeleteActivityMutationOptions = Apollo.BaseMutationOptions<DeleteActivityMutation, DeleteActivityMutationVariables>;
 export const PipelineStagesDocument = gql`
     query PipelineStages($includeInactive: Boolean = false) {
   pipelineStages(includeInactive: $includeInactive) {
