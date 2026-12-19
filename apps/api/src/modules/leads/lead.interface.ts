@@ -16,6 +16,7 @@ export interface LeadDto {
   score: number;
   estimatedValue: string | null;
   notes: string | null;
+  tags: string[];
   ownerId: string | null;
   convertedAt: Date | null;
   convertedContactId: string | null;
@@ -51,6 +52,28 @@ export interface LeadDuplicateMatch {
   matchType: LeadDuplicateMatchType;
   matchedNormalizedEmail: string | null;
   matchedNormalizedPhone: string | null;
+}
+
+export interface CrossEntityLeadDuplicateMatch {
+  entityType: "LEAD" | "CONTACT";
+  entityId: string;
+  matchType: LeadDuplicateMatchType;
+  matchedNormalizedEmail: string | null;
+  matchedNormalizedPhone: string | null;
+  createdAt: Date;
+}
+
+export interface BulkLeadItemResult {
+  leadId: string;
+  success: boolean;
+  error?: string;
+}
+
+export interface BulkLeadOperationResult {
+  total: number;
+  succeeded: number;
+  failed: number;
+  items: BulkLeadItemResult[];
 }
 
 export interface LeadDedupResult {
@@ -121,7 +144,7 @@ export interface LeadUpdateResult {
 }
 
 export interface ConvertLeadInput {
-  stageId: string;
+  stageId?: string;
   version?: number;
   title?: string;
   value?: string;

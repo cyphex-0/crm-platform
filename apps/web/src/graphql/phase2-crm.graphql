@@ -38,6 +38,19 @@ query LeadById($id: UUID!) {
     score
     estimatedValue
     notes
+    tags
+    ownershipHistory {
+      id
+      leadId
+      previousOwnerId
+      previousOwner { id fullName }
+      newOwnerId
+      newOwner { id fullName }
+      changedById
+      changedBy { id fullName }
+      assignmentMode
+      changedAt
+    }
     ownerId
     convertedAt
     convertedCompanyId
@@ -111,6 +124,93 @@ mutation CheckLeadDuplicate($email: String, $phone: String) {
     matchType
     matchedNormalizedEmail
     matchedNormalizedPhone
+  }
+}
+
+query FindLeadDuplicates($email: String, $phone: String) {
+  findLeadDuplicates(email: $email, phone: $phone) {
+    entityType
+    entityId
+    matchType
+    matchedNormalizedEmail
+    matchedNormalizedPhone
+  }
+}
+
+query CsvImportJob(
+  $jobId: UUID!
+  $statusFilter: CsvImportRowStatus
+  $page: Int
+  $pageSize: Int
+) {
+  csvImportJob(
+    jobId: $jobId
+    statusFilter: $statusFilter
+    page: $page
+    pageSize: $pageSize
+  ) {
+    id
+    status
+    totalRows
+    processedRows
+    createdRows
+    skippedRows
+    mergedRows
+    failedRows
+    errorMessage
+    rows {
+      id
+      rowNumber
+      status
+      matchType
+      resolution
+      matchedLeadId
+      matchedContactId
+      errorMessage
+    }
+    totalRowCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+mutation BulkAssignLeads($input: BulkAssignLeadsInput!) {
+  bulkAssignLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+
+mutation BulkTagLeads($input: BulkTagLeadsInput!) {
+  bulkTagLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
+  }
+}
+
+mutation BulkSoftDeleteLeads($input: BulkSoftDeleteLeadsInput!) {
+  bulkSoftDeleteLeads(input: $input) {
+    total
+    succeeded
+    failed
+    items {
+      leadId
+      success
+      error
+    }
   }
 }
 

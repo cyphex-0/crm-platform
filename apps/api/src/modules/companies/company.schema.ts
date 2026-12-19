@@ -1,23 +1,11 @@
-import { normalizePhone, nonEmptyStringSchema, uuidSchema } from "@bizpilot/shared";
+import { nonEmptyStringSchema, uuidSchema } from "@bizpilot/shared";
 import { z } from "zod";
 
 const companyFields = z.object({
   name: nonEmptyStringSchema.max(160),
   website: z.string().trim().url().max(512).nullish(),
   industry: z.string().trim().max(100).nullish(),
-  phone: z
-    .string()
-    .trim()
-    .nullish()
-    .transform((value, ctx) => {
-      if (!value) return null;
-      const normalized = normalizePhone(value);
-      if (!normalized) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Invalid phone number format" });
-        return z.NEVER;
-      }
-      return normalized;
-    }),
+  phone: z.string().trim().transform((value) => (value ? value : null)).nullish(),
   address: z.string().max(5000).nullish(),
   notes: z.string().max(50000).nullish(),
   ownerId: uuidSchema.nullish(),

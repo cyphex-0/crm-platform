@@ -49,6 +49,9 @@ model Organization {
   leads            Lead[]
   deals            Deal[]
   activities       Activity[]
+  dealStageHistories DealStageHistory[]
+  leadOwnershipHistories LeadOwnershipHistory[]
+  csvImportJobs    CsvImportJob[]
 }
 
 model OrganizationSequence {
@@ -115,6 +118,8 @@ model PipelineStage {
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   deals        Deal[]
+  stageHistoryFrom DealStageHistory[] @relation("DealStageHistoryFrom")
+  stageHistoryTo   DealStageHistory[] @relation("DealStageHistoryTo")
 
   @@unique([organizationId, slug])
   @@index([organizationId, isActive, order])
@@ -130,6 +135,7 @@ model WinLossReason {
   createdAt      DateTime    @default(now()) @db.Timestamptz(6)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  deals        Deal[]
 
   @@unique([organizationId, type, label])
 }

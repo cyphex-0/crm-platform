@@ -254,6 +254,8 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     createLeadRouter({
       prisma,
       leadService,
+      storageProvider,
+      auditLogService,
     }),
   );
 
