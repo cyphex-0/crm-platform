@@ -12,6 +12,7 @@ import type {
 type VersionedSoftDeletedRecord = {
   id: string;
   deletedAt: Date | null;
+  deletedById: string | null;
   version: number;
 };
 
@@ -29,6 +30,11 @@ interface AdapterDefinition<T extends VersionedSoftDeletedRecord> {
     organizationId: string,
     id: string,
   ): Promise<T | null>;
+  assertRestorable?: (
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    record: T,
+  ) => Promise<void>;
   restore(
     tx: Prisma.TransactionClient,
     organizationId: string,
@@ -79,6 +85,10 @@ function createAdapter<T extends VersionedSoftDeletedRecord>(
         throw new NotFoundError(`Soft-deleted ${definition.entityType.toLowerCase()} not found`);
       }
 
+      if (definition.assertRestorable) {
+        await definition.assertRestorable(tx, organizationId, record);
+      }
+
       let updatedCount: number;
       try {
         updatedCount = await definition.restore(tx, organizationId, id, record.version);
@@ -97,10 +107,12 @@ function createAdapter<T extends VersionedSoftDeletedRecord>(
         displayName: definition.displayName(record),
         beforeJson: {
           deletedAt: deletedAt.toISOString(),
+          deletedById: record.deletedById,
           version: record.version,
         },
         afterJson: {
           deletedAt: null,
+          deletedById: null,
           version: record.version + 1,
         },
       };
@@ -120,6 +132,7 @@ function createAdapter<T extends VersionedSoftDeletedRecord>(
         beforeJson: {
           displayName: definition.displayName(record),
           deletedAt: deletedAt.toISOString(),
+          deletedById: record.deletedById,
           version: record.version,
         },
       };
@@ -135,6 +148,7 @@ const companySelect = {
   phone: true,
   ownerId: true,
   deletedAt: true,
+  deletedById: true,
   version: true,
 } satisfies Prisma.CompanySelect;
 type CompanyRecord = Prisma.CompanyGetPayload<{ select: typeof companySelect }>;
@@ -148,6 +162,7 @@ const contactSelect = {
   companyId: true,
   ownerId: true,
   deletedAt: true,
+  deletedById: true,
   version: true,
 } satisfies Prisma.ContactSelect;
 type ContactRecord = Prisma.ContactGetPayload<{ select: typeof contactSelect }>;
@@ -163,6 +178,7 @@ const leadSelect = {
   score: true,
   ownerId: true,
   deletedAt: true,
+  deletedById: true,
   version: true,
 } satisfies Prisma.LeadSelect;
 type LeadRecord = Prisma.LeadGetPayload<{ select: typeof leadSelect }>;
@@ -173,8 +189,12 @@ const dealSelect = {
   value: true,
   currency: true,
   status: true,
+  stageId: true,
+  companyId: true,
+  contactId: true,
   ownerId: true,
   deletedAt: true,
+  deletedById: true,
   version: true,
 } satisfies Prisma.DealSelect;
 type DealRecord = Prisma.DealGetPayload<{ select: typeof dealSelect }>;
@@ -202,7 +222,7 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
         (
           await tx.lead.updateMany({
             where: { id, organizationId, deletedAt: { not: null }, version },
-            data: { deletedAt: null, version: { increment: 1 } },
+            data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
           })
         ).count,
       purge: async (tx, organizationId, id, version) =>
@@ -217,7 +237,7 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
         displayName: `${record.firstName} ${record.lastName}`.trim(),
         subtitle: record.companyName ?? record.email,
         deletedAt: requireDeletedAt("Lead", record.deletedAt),
-        deletedById: null,
+        deletedById: record.deletedById,
         metadataJson: {
           status: record.status,
           source: record.source,
@@ -243,11 +263,24 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
           where: { id, organizationId, deletedAt: { not: null } },
           select: contactSelect,
         }),
+      assertRestorable: async (tx, organizationId, record) => {
+        if (!record.companyId) return;
+        const company = await tx.company.findFirst({
+          where: { id: record.companyId, organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!company) {
+          throw new ConflictError(
+            "Cannot restore contact while its parent company is deleted or missing",
+            { companyId: record.companyId },
+          );
+        }
+      },
       restore: async (tx, organizationId, id, version) =>
         (
           await tx.contact.updateMany({
             where: { id, organizationId, deletedAt: { not: null }, version },
-            data: { deletedAt: null, version: { increment: 1 } },
+            data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
           })
         ).count,
       purge: async (tx, organizationId, id, version) =>
@@ -262,7 +295,7 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
         displayName: `${record.firstName} ${record.lastName}`.trim(),
         subtitle: record.email ?? record.jobTitle,
         deletedAt: requireDeletedAt("Contact", record.deletedAt),
-        deletedById: null,
+        deletedById: record.deletedById,
         metadataJson: {
           companyId: record.companyId,
           ownerId: record.ownerId,
@@ -290,7 +323,7 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
         (
           await tx.company.updateMany({
             where: { id, organizationId, deletedAt: { not: null }, version },
-            data: { deletedAt: null, version: { increment: 1 } },
+            data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
           })
         ).count,
       purge: async (tx, organizationId, id, version) =>
@@ -305,7 +338,7 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
         displayName: record.name,
         subtitle: record.website ?? record.industry,
         deletedAt: requireDeletedAt("Company", record.deletedAt),
-        deletedById: null,
+        deletedById: record.deletedById,
         metadataJson: {
           industry: record.industry,
           phone: record.phone,
@@ -330,11 +363,47 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
           where: { id, organizationId, deletedAt: { not: null } },
           select: dealSelect,
         }),
+      assertRestorable: async (tx, organizationId, record) => {
+        const stage = await tx.pipelineStage.findFirst({
+          where: { id: record.stageId, organizationId, isActive: true },
+          select: { id: true },
+        });
+        if (!stage) {
+          throw new ConflictError(
+            "Cannot restore deal because its pipeline stage is inactive or missing",
+            { stageId: record.stageId },
+          );
+        }
+        if (record.companyId) {
+          const company = await tx.company.findFirst({
+            where: { id: record.companyId, organizationId, deletedAt: null },
+            select: { id: true },
+          });
+          if (!company) {
+            throw new ConflictError(
+              "Cannot restore deal while its parent company is deleted or missing",
+              { companyId: record.companyId },
+            );
+          }
+        }
+        if (record.contactId) {
+          const contact = await tx.contact.findFirst({
+            where: { id: record.contactId, organizationId, deletedAt: null },
+            select: { id: true },
+          });
+          if (!contact) {
+            throw new ConflictError(
+              "Cannot restore deal while its linked contact is deleted or missing",
+              { contactId: record.contactId },
+            );
+          }
+        }
+      },
       restore: async (tx, organizationId, id, version) =>
         (
           await tx.deal.updateMany({
             where: { id, organizationId, deletedAt: { not: null }, version },
-            data: { deletedAt: null, version: { increment: 1 } },
+            data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
           })
         ).count,
       purge: async (tx, organizationId, id, version) =>
@@ -349,11 +418,14 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
         displayName: record.title,
         subtitle: `${record.status} | ${record.value.toString()} ${record.currency}`,
         deletedAt: requireDeletedAt("Deal", record.deletedAt),
-        deletedById: null,
+        deletedById: record.deletedById,
         metadataJson: {
           status: record.status,
           value: record.value.toString(),
           currency: record.currency,
+          stageId: record.stageId,
+          companyId: record.companyId,
+          contactId: record.contactId,
           ownerId: record.ownerId,
         },
       }),

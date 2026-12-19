@@ -42,6 +42,10 @@ import { LeadService } from "./modules/leads/lead.service.js";
 import { createLeadRouter } from "./modules/leads/lead.route.js";
 import { OrganizationService } from "./modules/organizations/organization.service.js";
 import { PipelineStageService } from "./modules/organizations/pipeline-stage.service.js";
+import {
+  registerPhase2PortfolioHandlers,
+  registerPhase2StageMigrationHook,
+} from "./modules/organizations/phase2-hooks.js";
 import { PortfolioReassignmentRegistry } from "./modules/organizations/portfolio-reassignment.registry.js";
 import { StageDealMigrationRegistry } from "./modules/organizations/stage-deal-migration.registry.js";
 import { UserManagementService } from "./modules/organizations/user-management.service.js";
@@ -85,8 +89,10 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const emailProvider = deps.emailProvider ?? createEmailProvider(env);
   const portfolioReassignmentRegistry =
     deps.portfolioReassignmentRegistry ?? new PortfolioReassignmentRegistry();
+  registerPhase2PortfolioHandlers(portfolioReassignmentRegistry);
   const stageDealMigrationRegistry =
     deps.stageDealMigrationRegistry ?? new StageDealMigrationRegistry();
+  registerPhase2StageMigrationHook(stageDealMigrationRegistry);
   const recycleBinRegistry = deps.recycleBinRegistry ?? new RecycleBinRegistry();
   registerPhase2RecycleBinAdapters(recycleBinRegistry);
 
