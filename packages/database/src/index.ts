@@ -9,6 +9,7 @@ export {
   type Organization,
   type OrganizationSettings,
   type OrganizationCurrencyRate,
+  type OrganizationSequence,
   type PipelineStage,
   type WinLossReason,
   type LeadScoringRule,
@@ -18,5 +19,14 @@ export {
   type PasswordResetToken,
   type AuditLog,
   type JobExecutionLog,
+  type Company,
+  type Contact,
+  type Lead,
+  type LeadOwnershipHistory,
+  type Deal,
+  type DealStageHistory,
+  type CsvImportJob,
+  type CsvImportRow,
+  type Activity,
 } from "@prisma/client";
 export { Pool, type PoolClient } from "pg";
