@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { createReadStream, createWriteStream } from "node:fs";
+import { rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { PassThrough, Readable, Transform } from "node:stream";
+import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { parse } from "csv-parse";
 import { stringify } from "csv-stringify";
@@ -954,14 +956,24 @@ export class LeadCsvImportService {
 
   private async writeErrorReport(organizationId: string, jobId: string): Promise<string> {
     const storageKey = `organizations/${organizationId}/lead-import-errors/${jobId}.csv`;
-    const body = new PassThrough();
-    const upload = this.storage.putObject({
-      key: storageKey,
-      body,
-      contentType: "text/csv; charset=utf-8",
-    });
-    await Promise.all([upload, pipeline(Readable.from(this.errorRows(jobId)), stringify(), body)]);
-    return storageKey;
+    const tempPath = path.join(tmpdir(), `lead-import-errors-${jobId}-${randomUUID()}.csv`);
+    try {
+      await pipeline(
+        Readable.from(this.errorRows(jobId)),
+        stringify(),
+        createWriteStream(tempPath, { flags: "wx" }),
+      );
+      const { size } = await stat(tempPath);
+      await this.storage.putObject({
+        key: storageKey,
+        body: createReadStream(tempPath),
+        contentType: "text/csv; charset=utf-8",
+        contentLength: size,
+      });
+      return storageKey;
+    } finally {
+      await rm(tempPath, { force: true });
+    }
   }
 
   async getErrorsStream(actor: AuthContext, jobId: string): Promise<Readable> {

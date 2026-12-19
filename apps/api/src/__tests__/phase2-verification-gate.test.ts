@@ -119,11 +119,11 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
 
     const [stageA, stageB] = await Promise.all([
       harness.prisma.pipelineStage.findFirst({
-        where: { organizationId: orgA.id, isActive: true },
+        where: { organizationId: orgA.id, isActive: true, isInitialQualified: true },
         select: { id: true },
       }),
       harness.prisma.pipelineStage.findFirst({
-        where: { organizationId: orgB.id, isActive: true },
+        where: { organizationId: orgB.id, isActive: true, isInitialQualified: true },
         select: { id: true },
       }),
     ]);
@@ -348,7 +348,7 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
 
     const capMarker = `row-cap-${randomUUID()}`;
     const overRowLimit = csvDocument(
-      Array.from({ length: 10_001 }, (_, index) => [
+      Array.from({ length: harness.env.MAX_CSV_IMPORT_ROWS + 1 }, (_, index) => [
         "Cap",
         "Row",
         "",
@@ -374,7 +374,7 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
     const validPrefix = csvDocument([
       ["Byte", "Cap", "", byteMarker, "", "NEW", "WEBSITE", "0", "", "", ""],
     ]);
-    const overByteLimit = `${validPrefix}${"x".repeat(10 * 1024 * 1024 + 1)}`;
+    const overByteLimit = `${validPrefix}${"x".repeat(harness.env.MAX_CSV_IMPORT_BYTES + 1)}`;
     const byteLimitResponse = await importCsv(harness, orgA, overByteLimit);
     expect(byteLimitResponse.status).toBe(400);
     expect(
@@ -382,6 +382,21 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
         where: { organizationId: orgA.id, normalizedEmail: byteMarker },
       }),
     ).toBe(0);
+
+    const inspectOversizedResponse = await request(harness.runtime.app)
+      .post("/api/v1/leads/import/inspect")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .attach("file", Buffer.alloc(harness.env.MAX_CSV_IMPORT_BYTES + 1024, "a"), "oversized.csv");
+    expect(inspectOversizedResponse.status).toBe(400);
+
+    const configResponse = await request(harness.runtime.app)
+      .get("/api/v1/leads/import/config")
+      .set("Authorization", `Bearer ${orgA.token}`);
+    expect(configResponse.status).toBe(200);
+    expect(configResponse.body).toEqual({
+      maxBytes: harness.env.MAX_CSV_IMPORT_BYTES,
+      maxRows: harness.env.MAX_CSV_IMPORT_ROWS,
+    });
   });
 
   it("isolates lead reads, mutations, deduplication, conversion, DataLoaders, and CSV by organization", async () => {
@@ -442,6 +457,7 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
         organizationId: orgA.id,
         title: `Loader Deal ${identity}`,
         value: "1.00",
+        currency: "USD",
         stageId: stageAId,
         companyId: company.id,
         contactId: contact.id,
@@ -511,5 +527,387 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
       deletedAt: null,
       convertedAt: null,
     });
+  });
+
+  it("runs the full 3-step S3 CSV import pipeline with BOM, dedup, MERGE/SKIP, and formula-safe errors", async () => {
+    await harness.prisma.organizationSettings.update({
+      where: { organizationId: orgA.id },
+      data: { defaultPhoneCountry: "BD" },
+    });
+
+    const existingEmail = `s3-merge-${randomUUID()}@example.com`;
+    const existingLead = await createLead(harness, orgA, {
+      firstName: "S3",
+      lastName: "Existing",
+      email: existingEmail,
+      phone: "+8801712345678",
+    });
+
+    const skipEmail = `s3-skip-${randomUUID()}@example.com`;
+    await createLead(harness, orgA, {
+      firstName: "S3",
+      lastName: "SkipMe",
+      email: skipEmail,
+    });
+
+    const cleanEmail = `s3-clean-${randomUUID()}@example.com`;
+    const csvWithBom =
+      "\uFEFF" +
+      csvRow(CSV_COLUMNS) +
+      "\n" +
+      [
+        csvRow([
+          "S3",
+          "Merged",
+          "Dhaka Corp",
+          "",
+          "01712345678",
+          "NEW",
+          "WEBSITE",
+          "80",
+          "5000.00",
+          "enriched",
+          "",
+        ]),
+        csvRow(["S3", "Skipped", "", skipEmail, "", "NEW", "WEBSITE", "0", "", "", ""]),
+        csvRow([
+          "S3",
+          "Clean",
+          "Fresh Co",
+          cleanEmail,
+          "",
+          "QUALIFIED",
+          "REFERRAL",
+          "55",
+          "",
+          "",
+          "",
+        ]),
+        csvRow(["S3", "IntraDup", "", cleanEmail, "", "NEW", "WEBSITE", "0", "", "", ""]),
+        csvRow(["=CMD|bad", "Invalid", "", "not-an-email", "", "NEW", "WEBSITE", "0", "", "", ""]),
+      ].join("\r\n") +
+      "\r\n";
+
+    const inspectRes = await request(harness.runtime.app)
+      .post("/api/v1/leads/import/inspect")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .attach("file", Buffer.from(csvWithBom, "utf8"), "leads-bom.csv");
+    expect(inspectRes.status).toBe(200);
+    expect(inspectRes.body.headers).toEqual(CSV_COLUMNS);
+    expect(inspectRes.body.sampleRows).toHaveLength(5);
+    expect(typeof inspectRes.body.storageKey).toBe("string");
+
+    const parseRes = await request(harness.runtime.app)
+      .post("/api/v1/leads/import/parse")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        storageKey: inspectRes.body.storageKey,
+        originalFilename: "leads-bom.csv",
+      });
+    expect(parseRes.status).toBe(201);
+    expect(parseRes.body).toMatchObject({
+      totalRows: 5,
+      readyRows: 3,
+      failedRows: 2,
+    });
+
+    const jobId = parseRes.body.jobId as string;
+    const commitRes = await request(harness.runtime.app)
+      .post(`/api/v1/leads/import/${jobId}/commit`)
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        resolutions: [
+          { rowNumber: 2, resolution: "MERGE" },
+          { rowNumber: 3, resolution: "SKIP" },
+          { rowNumber: 4, resolution: "INSERT" },
+        ],
+      });
+    expect(commitRes.status).toBe(200);
+    expect(commitRes.body).toMatchObject({
+      jobId,
+      status: "COMPLETED",
+      totalRows: 5,
+      createdRows: 1,
+      skippedRows: 1,
+      mergedRows: 1,
+      failedRows: 2,
+    });
+    expect(commitRes.body.errorReportStorageKey).toBeTruthy();
+
+    const mergedLead = await harness.prisma.lead.findUniqueOrThrow({
+      where: { id: existingLead.id },
+    });
+    expect(mergedLead).toMatchObject({
+      companyName: "Dhaka Corp",
+      score: 80,
+      scoreTier: "HOT",
+      notes: "enriched",
+    });
+
+    const errorsRes = await request(harness.runtime.app)
+      .get(`/api/v1/leads/import/${jobId}/errors`)
+      .set("Authorization", `Bearer ${orgA.token}`);
+    expect(errorsRes.status).toBe(200);
+    expect(errorsRes.headers["x-content-type-options"]).toBe("nosniff");
+    expect(errorsRes.text).toContain("Duplicate of import row 4");
+    expect(errorsRes.text).toContain('"{""email"":""not-an-email""');
+    expect(errorsRes.text).toContain('""firstName"":""=CMD|bad""');
+  });
+
+  it("enforces repVisibilityScope, conversion guards, Contact P2002->409, URL safety, and Phase 1 hooks", async () => {
+    const repA = await harness.prisma.user.create({
+      data: {
+        organizationId: orgA.id,
+        email: `repa-${randomUUID()}@example.com`,
+        normalizedEmail: `repa-${randomUUID()}@example.com`,
+        fullName: "Rep A",
+        role: "REP",
+        status: "ACTIVE",
+      },
+    });
+    const repB = await harness.prisma.user.create({
+      data: {
+        organizationId: orgA.id,
+        email: `repb-${randomUUID()}@example.com`,
+        normalizedEmail: `repb-${randomUUID()}@example.com`,
+        fullName: "Rep B",
+        role: "REP",
+        status: "ACTIVE",
+      },
+    });
+
+    await harness.prisma.organizationSettings.update({
+      where: { organizationId: orgA.id },
+      data: { repVisibilityScope: "OWN_ASSIGNED" },
+    });
+
+    const loginEmail = `rep-login-${randomUUID()}@example.com`;
+    const inviteRes = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($input: InviteUserInput!) { inviteUser(input: $input) { id } }`,
+        variables: { input: { email: loginEmail, role: "REP" } },
+      });
+    expect(inviteRes.body.errors).toBeUndefined();
+
+    // Direct service verification for OWN_ASSIGNED defaulting & visibility isolation
+    const repAActor = {
+      userId: repA.id,
+      organizationId: orgA.id,
+      role: "REP" as const,
+      email: repA.email,
+    };
+    const repBActor = {
+      userId: repB.id,
+      organizationId: orgA.id,
+      role: "REP" as const,
+      email: repB.email,
+    };
+    const createdByRepA = await harness.runtime.services.leadService.createLead(repAActor, {
+      firstName: "Private",
+      lastName: "RepALead",
+      status: "NEW",
+      source: "WEBSITE",
+    });
+    expect(createdByRepA.lead.ownerId).toBe(repA.id);
+    await expect(
+      harness.runtime.services.leadService.getLeadById(repBActor, createdByRepA.lead.id),
+    ).rejects.toThrow();
+
+    // Activities read uses ACTIVITIES_READ
+    const createdActivity = await harness.runtime.services.activityService.create(repAActor, {
+      type: "NOTE",
+      subject: "Follow-up note",
+      leadId: createdByRepA.lead.id,
+    });
+    const listActivities = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `query($filter: ActivityFilterInput) { activities(filter: $filter) { items { id subject } } }`,
+        variables: { filter: { leadId: createdByRepA.lead.id } },
+      });
+    expect(listActivities.body.errors).toBeUndefined();
+    expect(
+      listActivities.body.data.activities.items.some(
+        (a: { id: string }) => a.id === createdActivity.id,
+      ),
+    ).toBe(true);
+
+    // Closed stage rejected on convertLeadToDeal
+    const closedStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: orgA.id, isActive: true, isClosed: true },
+      select: { id: true },
+    });
+    const rejectClosedRes = await request(harness.runtime.app)
+      .post(`/api/v1/leads/${createdByRepA.lead.id}/convert`)
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({ stageId: closedStage.id });
+    expect(rejectClosedRes.status).toBe(400);
+
+    // Existing Company/Contact conversion & Activity migration + DealStageHistory
+    const existingCompany = await harness.runtime.services.companyService.create(
+      { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
+      { name: `Explicit Co ${randomUUID()}` },
+    );
+    const convertLead = await createLead(harness, orgA, {
+      firstName: "Explicit",
+      lastName: "Convert",
+      companyName: "Ignored Auto Name",
+      email: `explicit-${randomUUID()}@example.com`,
+      phone: "+8801711112222",
+    });
+    const convActivity = await harness.runtime.services.activityService.create(
+      { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
+      { type: "CALL", subject: "Discovery call", leadId: convertLead.id },
+    );
+    const convertRes = await request(harness.runtime.app)
+      .post(`/api/v1/leads/${convertLead.id}/convert`)
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({ existingCompanyId: existingCompany.id });
+    expect(convertRes.status).toBe(201);
+    expect(convertRes.body.companyId).toBe(existingCompany.id);
+    const migratedActivity = await harness.prisma.activity.findUniqueOrThrow({
+      where: { id: convActivity.id },
+    });
+    expect(migratedActivity.dealId).toBe(convertRes.body.deal.id);
+    expect(migratedActivity.companyId).toBe(existingCompany.id);
+    expect(
+      await harness.prisma.dealStageHistory.count({
+        where: { organizationId: orgA.id, dealId: convertRes.body.deal.id },
+      }),
+    ).toBe(1);
+    expect(
+      await harness.prisma.activity.count({
+        where: { organizationId: orgA.id, dealId: convertRes.body.deal.id, type: "SYSTEM" },
+      }),
+    ).toBe(1);
+
+    // Unsafe URL rejected on Company.website
+    const unsafeUrlRes = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($input: CreateCompanyInput!) { createCompany(input: $input) { id } }`,
+        variables: { input: { name: "Bad URL Co", website: "javascript:alert(1)" } },
+      });
+    expect(unsafeUrlRes.body.errors).toBeDefined();
+
+    // Duplicate Contact email maps P2002 -> 409 CONFLICT
+    const dupContactEmail = `dup-contact-${randomUUID()}@example.com`;
+    const firstContact = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($input: CreateContactInput!) { createContact(input: $input) { id } }`,
+        variables: {
+          input: {
+            firstName: "First",
+            lastName: "Contact",
+            email: dupContactEmail,
+            companyId: existingCompany.id,
+          },
+        },
+      });
+    expect(firstContact.body.errors).toBeUndefined();
+    const secondContact = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($input: CreateContactInput!) { createContact(input: $input) { id } }`,
+        variables: { input: { firstName: "Second", lastName: "Contact", email: dupContactEmail } },
+      });
+    expect(secondContact.body.errors[0].extensions.httpStatus).toBe(409);
+
+    // Recycle Bin blocks restoring Contact when parent Company is soft-deleted
+    await harness.runtime.services.contactService.softDelete(
+      { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
+      firstContact.body.data.createContact.id,
+      1,
+    );
+    await harness.runtime.services.companyService.softDelete(
+      { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
+      existingCompany.id,
+      1,
+    );
+    const restoreBlockedRes = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($entityType: RecycleBinEntityType!, $id: UUID!) { restoreSoftDeletedRecord(entityType: $entityType, id: $id) { id } }`,
+        variables: { entityType: "CONTACT", id: firstContact.body.data.createContact.id },
+      });
+    expect(restoreBlockedRes.body.errors[0].extensions.httpStatus).toBe(409);
+
+    // Phase 1 PortfolioReassignmentRegistry reassigns active Lead & open Deal on deactivateUser
+    const openDeal = await harness.runtime.services.dealService.create(
+      { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
+      { title: `Hook Deal ${randomUUID()}`, value: "2500.00", stageId: stageAId, ownerId: repA.id },
+    );
+    const deactivateRes = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($uid: UUID!, $to: UUID) { deactivateUser(userId: $uid, reassignToUserId: $to) { reassignedCount } }`,
+        variables: { uid: repA.id, to: repB.id },
+      });
+    expect(deactivateRes.body.errors).toBeUndefined();
+    expect(deactivateRes.body.data.deactivateUser.reassignedCount).toBeGreaterThanOrEqual(2);
+    const reassignedLead = await harness.prisma.lead.findUniqueOrThrow({
+      where: { id: createdByRepA.lead.id },
+    });
+    const reassignedDeal = await harness.prisma.deal.findUniqueOrThrow({
+      where: { id: openDeal.id },
+    });
+    expect(reassignedLead.ownerId).toBe(repB.id);
+    expect(reassignedDeal.ownerId).toBe(repB.id);
+    expect(
+      await harness.prisma.leadOwnershipHistory.count({
+        where: { leadId: createdByRepA.lead.id, assignmentMode: "REASSIGN_ON_DEACTIVATE" },
+      }),
+    ).toBe(1);
+
+    // Phase 1 StageDealMigrationRegistry blocks & migrates active Deals on deactivatePipelineStage
+    const customStageRes = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($input: CreatePipelineStageInput!) { createPipelineStage(input: $input) { id } }`,
+        variables: {
+          input: {
+            name: `Temp Stage ${randomUUID().slice(0, 6)}`,
+            slug: `temp-stage-${randomUUID().slice(0, 6)}`,
+            winProbability: "40",
+            color: "#3b82f6",
+          },
+        },
+      });
+    expect(customStageRes.body.errors).toBeUndefined();
+    const tempStageId = customStageRes.body.data.createPipelineStage.id as string;
+    const stageDeal = await harness.runtime.services.dealService.create(
+      { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
+      { title: `Stage Hook Deal ${randomUUID()}`, value: "1000.00", stageId: tempStageId },
+    );
+    const blockedDeact = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($id: UUID!) { deactivatePipelineStage(stageId: $id) { stage { id } } }`,
+        variables: { id: tempStageId },
+      });
+    expect(blockedDeact.body.errors[0].extensions.httpStatus).toBe(409);
+
+    const migratedDeact = await request(harness.runtime.app)
+      .post("/graphql")
+      .set("Authorization", `Bearer ${orgA.token}`)
+      .send({
+        query: `mutation($id: UUID!, $to: UUID) { deactivatePipelineStage(stageId: $id, migrateDealsToStageId: $to) { migratedDealCount } }`,
+        variables: { id: tempStageId, to: stageAId },
+      });
+    expect(migratedDeact.body.errors).toBeUndefined();
+    expect(migratedDeact.body.data.deactivatePipelineStage.migratedDealCount).toBe(1);
+    const movedDeal = await harness.prisma.deal.findUniqueOrThrow({ where: { id: stageDeal.id } });
+    expect(movedDeal.stageId).toBe(stageAId);
   });
 });

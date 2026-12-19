@@ -153,6 +153,9 @@ describe("packages/shared — security (RBAC, CSV sanitize, merge tags, URL vali
     expect(hasPermission("MANAGER", Permission.ROUTING_MANAGE)).toBe(true);
     expect(hasPermission("MANAGER", Permission.QUOTATIONS_OVERRIDE_DISCOUNT)).toBe(true);
     expect(hasPermission("REP", Permission.DEALS_MOVE)).toBe(true);
+    expect(hasPermission("REP", Permission.ACTIVITIES_READ)).toBe(true);
+    expect(hasPermission("MANAGER", Permission.ACTIVITIES_READ)).toBe(true);
+    expect(hasPermission("ADMIN", Permission.ACTIVITIES_READ)).toBe(true);
     expect(hasPermission("REP", Permission.DEALS_REOPEN)).toBe(false);
     expect(hasPermission("REP", Permission.LEADS_EXPORT)).toBe(false);
     expect(() => assertPermission("REP", Permission.USERS_MANAGE)).toThrow(ForbiddenError);

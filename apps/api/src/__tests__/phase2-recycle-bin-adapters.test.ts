@@ -27,6 +27,7 @@ function createLeadRecord() {
     score: 0,
     ownerId: null,
     deletedAt,
+    deletedById: "deleter-1",
     version: 3,
   };
 }
@@ -41,7 +42,7 @@ describe("Phase 2 Recycle Bin adapters", () => {
     expect(registry.listRegisteredTypes()).toEqual(["LEAD", "CONTACT", "COMPANY", "DEAL"]);
   });
 
-  it("lists and restores leads within the organization using optimistic version checks", async () => {
+  it("lists and restores leads within the organization using optimistic version checks and deletedById", async () => {
     const record = createLeadRecord();
     const count = vi.fn().mockResolvedValue(1);
     const findMany = vi.fn().mockResolvedValue([record]);
@@ -64,6 +65,7 @@ describe("Phase 2 Recycle Bin adapters", () => {
       displayName: "Ada Lovelace",
       subtitle: "Analytical Engines",
       entityType: "LEAD",
+      deletedById: "deleter-1",
     });
     expect(count).toHaveBeenCalledWith({
       where: { organizationId, deletedAt: { not: null } },
@@ -84,13 +86,65 @@ describe("Phase 2 Recycle Bin adapters", () => {
     );
     expect(updateMany).toHaveBeenCalledWith({
       where: { id: leadId, organizationId, deletedAt: { not: null }, version: 3 },
-      data: { deletedAt: null, version: { increment: 1 } },
+      data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
     });
     expect(restored).toEqual({
       displayName: "Ada Lovelace",
-      beforeJson: { deletedAt: deletedAt.toISOString(), version: 3 },
-      afterJson: { deletedAt: null, version: 4 },
+      beforeJson: { deletedAt: deletedAt.toISOString(), deletedById: "deleter-1", version: 3 },
+      afterJson: { deletedAt: null, deletedById: null, version: 4 },
     });
+  });
+
+  it("blocks restoring a contact while its parent company is deleted", async () => {
+    const contactRecord = {
+      id: "contact-1",
+      firstName: "Grace",
+      lastName: "Hopper",
+      email: "grace@example.com",
+      jobTitle: "CTO",
+      companyId: "company-deleted",
+      ownerId: null,
+      deletedAt,
+      deletedById: "deleter-1",
+      version: 2,
+    };
+    const tx = {
+      contact: { findFirst: vi.fn().mockResolvedValue(contactRecord) },
+      company: { findFirst: vi.fn().mockResolvedValue(null) },
+    } as unknown as Prisma.TransactionClient;
+    const registry = new RecycleBinRegistry();
+    registerPhase2RecycleBinAdapters(registry);
+
+    await expect(
+      registry.get("CONTACT")!.restore(tx, organizationId, "contact-1", actor),
+    ).rejects.toBeInstanceOf(ConflictError);
+  });
+
+  it("blocks restoring a deal while its pipeline stage is inactive", async () => {
+    const dealRecord = {
+      id: "deal-1",
+      title: "Enterprise Expansion",
+      value: { toString: () => "5000.00" },
+      currency: "USD",
+      status: "OPEN",
+      stageId: "stage-inactive",
+      companyId: null,
+      contactId: null,
+      ownerId: null,
+      deletedAt,
+      deletedById: "deleter-1",
+      version: 2,
+    };
+    const tx = {
+      deal: { findFirst: vi.fn().mockResolvedValue(dealRecord) },
+      pipelineStage: { findFirst: vi.fn().mockResolvedValue(null) },
+    } as unknown as Prisma.TransactionClient;
+    const registry = new RecycleBinRegistry();
+    registerPhase2RecycleBinAdapters(registry);
+
+    await expect(
+      registry.get("DEAL")!.restore(tx, organizationId, "deal-1", actor),
+    ).rejects.toBeInstanceOf(ConflictError);
   });
 
   it("reports a conflict when an optimistic restore update loses a race", async () => {
@@ -132,6 +186,7 @@ describe("Phase 2 Recycle Bin adapters", () => {
       beforeJson: {
         displayName: "Ada Lovelace",
         deletedAt: deletedAt.toISOString(),
+        deletedById: "deleter-1",
         version: 3,
       },
     });
