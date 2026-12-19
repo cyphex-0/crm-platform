@@ -263,11 +263,12 @@ export default function ContactsPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          {contact.companyId
-                            ? (companyNames.get(contact.companyId) ?? (
-                                <Badge>{contact.companyId.slice(0, 8)}</Badge>
-                              ))
-                            : "—"}
+                          {contact.company?.name ??
+                            (contact.companyId
+                              ? (companyNames.get(contact.companyId) ?? (
+                                  <Badge>{contact.companyId.slice(0, 8)}</Badge>
+                                ))
+                              : "—")}
                         </td>
                         <td className="px-4 py-3 text-muted-foreground">
                           {contact.jobTitle ?? "—"}

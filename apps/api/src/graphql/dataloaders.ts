@@ -5,6 +5,7 @@ type Company = Prisma.CompanyGetPayload<Record<string, never>>;
 type Contact = Prisma.ContactGetPayload<Record<string, never>>;
 type Deal = Prisma.DealGetPayload<Record<string, never>>;
 type Lead = Prisma.LeadGetPayload<Record<string, never>>;
+type LeadOwnershipHistory = Prisma.LeadOwnershipHistoryGetPayload<Record<string, never>>;
 
 export interface TenantEntityKey {
   orgId: string;
@@ -30,6 +31,11 @@ export interface AppDataLoaders {
   readonly dealLoader: DataLoader<TenantEntityKey, Deal | null, string>;
   readonly contactsByCompanyLoader: DataLoader<TenantEntityKey, Contact[], string>;
   readonly dealsByCompanyLoader: DataLoader<TenantEntityKey, Deal[], string>;
+  readonly leadOwnershipHistoryByLeadLoader: DataLoader<
+    TenantEntityKey,
+    LeadOwnershipHistory[],
+    string
+  >;
 }
 
 function createEntityLoader<T extends { id: string }>(
@@ -170,6 +176,34 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       }),
   );
+  const leadOwnershipHistoryByLeadLoader = new DataLoader<
+    TenantEntityKey,
+    LeadOwnershipHistory[],
+    string
+  >(
+    async (keys) => {
+      const organizationId = deps.organizationId;
+      if (!organizationId) return keys.map(() => []);
+      const leadIds = Array.from(
+        new Set(keys.filter((key) => key.orgId === organizationId).map((key) => key.id)),
+      );
+      const rows =
+        leadIds.length > 0
+          ? await deps.prisma.leadOwnershipHistory.findMany({
+              where: { organizationId, leadId: { in: leadIds } },
+              orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+            })
+          : [];
+      const grouped = new Map<string, LeadOwnershipHistory[]>();
+      for (const row of rows) {
+        const group = grouped.get(row.leadId) ?? [];
+        group.push(row);
+        grouped.set(row.leadId, group);
+      }
+      return keys.map((key) => (key.orgId === organizationId ? (grouped.get(key.id) ?? []) : []));
+    },
+    { cacheKeyFn: (key) => `${key.orgId}:${key.id}` },
+  );
 
   return {
     organizationId: deps.organizationId,
@@ -182,5 +216,6 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
     dealLoader,
     contactsByCompanyLoader,
     dealsByCompanyLoader,
+    leadOwnershipHistoryByLeadLoader,
   };
 }

@@ -27,6 +27,7 @@ import {
   useDealByIdQuery,
   useDealsQuery,
   useDeleteDealMutation,
+  useOrganizationSettingsQuery,
   usePipelineStagesQuery,
   useUpdateDealMutation,
 } from "../../../graphql/generated";
@@ -52,7 +53,7 @@ type DealRow = DealsQuery["deals"]["items"][number];
 const emptyValues: DealFormValues = {
   title: "",
   value: "0.00",
-  currency: "USD",
+  currency: "",
   status: DealStatus.Open,
   stageId: "",
   expectedCloseDate: "",
@@ -92,6 +93,9 @@ export default function DealsPage() {
     variables: { includeInactive: false },
     skip: !canRead,
   });
+  const { data: settingsData } = useOrganizationSettingsQuery({
+    skip: !canRead,
+  });
   const { data: detailData, loading: detailLoading } = useDealByIdQuery({
     variables: { id: detailId ?? "" },
     skip: !detailId,
@@ -114,7 +118,11 @@ export default function DealsPage() {
     setEditing(null);
     form.reset({
       ...emptyValues,
-      stageId: stagesData?.pipelineStages[0]?.id ?? "",
+      currency: settingsData?.organizationSettings.defaultCurrency ?? "",
+      stageId:
+        stagesData?.pipelineStages.find((stage) => stage.isInitialQualified)?.id ??
+        stagesData?.pipelineStages[0]?.id ??
+        "",
     });
     setModalOpen(true);
   };

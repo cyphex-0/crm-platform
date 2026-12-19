@@ -105,7 +105,8 @@ export const phase2Resolvers = {
       _parent: unknown,
       args: {
         jobId: string;
-        statusFilter?: "PENDING" | "READY" | "INVALID" | "INSERTED" | "SKIPPED" | "MERGED" | "FAILED";
+        statusFilter?:
+          "PENDING" | "READY" | "INVALID" | "INSERTED" | "SKIPPED" | "MERGED" | "FAILED";
         page?: number;
         pageSize?: number;
       },
@@ -175,7 +176,7 @@ export const phase2Resolvers = {
       });
     },
     activity: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
-      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
+      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
       const { id } = activityIdSchema.parse(args);
       return ctx.services.activityService.getById(auth, id);
     },
@@ -184,7 +185,7 @@ export const phase2Resolvers = {
       args: { filter?: ActivityListFilters | null; pagination?: PaginationArgs | null },
       ctx: GraphQLContext,
     ) => {
-      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
+      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
       const query = listActivitiesSchema.parse({
         ...(args.filter ?? {}),
         ...(args.pagination ?? {}),
@@ -482,21 +483,10 @@ export const phase2Resolvers = {
       return key ? ctx.loaders.userLoader.load(key) : null;
     },
     ownershipHistory: async (parent: LeadParent, _args: unknown, ctx: GraphQLContext) => {
-      const auth = await requireGqlPermission(ctx, Permission.LEADS_READ);
-      const visibilityWhere = await ctx.services.leadService.getLeadVisibilityWhere(auth);
-      const visibleLead = await ctx.prisma.lead.findFirst({
-        where: {
-          id: parent.id,
-          organizationId: parent.organizationId,
-          deletedAt: null,
-          ...visibilityWhere,
-        },
-        select: { id: true },
-      });
-      if (!visibleLead) return [];
-      const history = await ctx.prisma.leadOwnershipHistory.findMany({
-        where: { organizationId: parent.organizationId, leadId: parent.id },
-        orderBy: { createdAt: "desc" },
+      await requireGqlPermission(ctx, Permission.LEADS_READ);
+      const history = await ctx.loaders.leadOwnershipHistoryByLeadLoader.load({
+        orgId: parent.organizationId,
+        id: parent.id,
       });
       return history.map((item) => ({
         ...item,
@@ -601,7 +591,7 @@ export const phase2Resolvers = {
 
   Activity: {
     actor: async (parent: ActivityParent, _args: unknown, ctx: GraphQLContext) => {
-      await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
+      await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
       return ctx.loaders.userLoader.load({ orgId: parent.organizationId, id: parent.actorId });
     },
     lead: async (parent: ActivityParent, _args: unknown, ctx: GraphQLContext) => {

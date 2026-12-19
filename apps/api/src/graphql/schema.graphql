@@ -412,6 +412,12 @@ enum LeadSource {
   OTHER
 }
 
+enum LeadScoreTier {
+  HOT
+  WARM
+  COLD
+}
+
 enum LeadDedupPolicy {
   SKIP
   MERGE
@@ -498,7 +504,10 @@ type Lead {
   organizationId: UUID!
   firstName: String!
   lastName: String!
+  fullName: String
+  jobTitle: String
   companyName: String
+  customSourceLabel: String
   email: String
   normalizedEmail: String
   phone: String
@@ -506,8 +515,10 @@ type Lead {
   status: LeadStatus!
   source: LeadSource!
   score: Int!
+  scoreTier: LeadScoreTier!
   estimatedValue: Decimal
   notes: String
+  notesSummary: String
   tags: [String!]!
   ownerId: UUID
   owner: User
@@ -535,6 +546,7 @@ type LeadOwnershipHistory {
   changedById: UUID
   changedBy: User
   assignmentMode: LeadAssignmentMode!
+  reason: String
   changedAt: DateTime!
 }
 
@@ -583,10 +595,15 @@ type Deal {
   organizationId: UUID!
   title: String!
   value: Decimal!
+  amount: Decimal
   currency: String!
+  exchangeRateToBase: Decimal
+  baseAmount: Decimal
   status: DealStatus!
   expectedCloseDate: DateTime
   stageId: UUID!
+  position: Decimal
+  stageEnteredAt: DateTime
   companyId: UUID
   company: Company
   contactId: UUID
@@ -769,7 +786,9 @@ input LeadFilterInput {
 input CreateLeadInput {
   firstName: String!
   lastName: String!
+  jobTitle: String
   companyName: String
+  customSourceLabel: String
   email: String
   phone: String
   status: LeadStatus!
@@ -777,6 +796,8 @@ input CreateLeadInput {
   score: Int
   estimatedValue: Decimal
   notes: String
+  notesSummary: String
+  tags: [String!]
   ownerId: UUID
   dedupPolicy: LeadDedupPolicy
 }
@@ -785,7 +806,9 @@ input UpdateLeadInput {
   version: Int!
   firstName: String
   lastName: String
+  jobTitle: String
   companyName: String
+  customSourceLabel: String
   email: String
   phone: String
   status: LeadStatus
@@ -793,6 +816,8 @@ input UpdateLeadInput {
   score: Int
   estimatedValue: Decimal
   notes: String
+  notesSummary: String
+  tags: [String!]
   ownerId: UUID
 }
 
@@ -804,6 +829,8 @@ input ConvertLeadToDealInput {
   currency: String
   expectedCloseDate: DateTime
   ownerId: UUID
+  existingCompanyId: UUID
+  existingContactId: UUID
 }
 
 input CompanyFilterInput {

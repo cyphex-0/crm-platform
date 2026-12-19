@@ -232,6 +232,8 @@ export type ContactPage = {
 
 export type ConvertLeadToDealInput = {
   currency?: InputMaybe<Scalars['String']['input']>;
+  existingCompanyId?: InputMaybe<Scalars['UUID']['input']>;
+  existingContactId?: InputMaybe<Scalars['UUID']['input']>;
   expectedCloseDate?: InputMaybe<Scalars['DateTime']['input']>;
   ownerId?: InputMaybe<Scalars['UUID']['input']>;
   stageId?: InputMaybe<Scalars['UUID']['input']>;
@@ -287,17 +289,21 @@ export type CreateDealInput = {
 
 export type CreateLeadInput = {
   companyName?: InputMaybe<Scalars['String']['input']>;
+  customSourceLabel?: InputMaybe<Scalars['String']['input']>;
   dedupPolicy?: InputMaybe<LeadDedupPolicy>;
   email?: InputMaybe<Scalars['String']['input']>;
   estimatedValue?: InputMaybe<Scalars['Decimal']['input']>;
   firstName: Scalars['String']['input'];
+  jobTitle?: InputMaybe<Scalars['String']['input']>;
   lastName: Scalars['String']['input'];
   notes?: InputMaybe<Scalars['String']['input']>;
+  notesSummary?: InputMaybe<Scalars['String']['input']>;
   ownerId?: InputMaybe<Scalars['UUID']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   score?: InputMaybe<Scalars['Int']['input']>;
   source: LeadSource;
   status: LeadStatus;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 export type CreatePipelineStageInput = {
@@ -401,6 +407,8 @@ export type DeactivateUserResult = {
 
 export type Deal = {
   __typename?: 'Deal';
+  amount?: Maybe<Scalars['Decimal']['output']>;
+  baseAmount?: Maybe<Scalars['Decimal']['output']>;
   company?: Maybe<Company>;
   companyId?: Maybe<Scalars['UUID']['output']>;
   contact?: Maybe<Contact>;
@@ -408,11 +416,14 @@ export type Deal = {
   createdAt: Scalars['DateTime']['output'];
   currency: Scalars['String']['output'];
   deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  exchangeRateToBase?: Maybe<Scalars['Decimal']['output']>;
   expectedCloseDate?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['UUID']['output'];
   organizationId: Scalars['UUID']['output'];
   owner?: Maybe<User>;
   ownerId?: Maybe<Scalars['UUID']['output']>;
+  position?: Maybe<Scalars['Decimal']['output']>;
+  stageEnteredAt?: Maybe<Scalars['DateTime']['output']>;
   stageId: Scalars['UUID']['output'];
   status: DealStatus;
   title: Scalars['String']['output'];
@@ -475,21 +486,26 @@ export type Lead = {
   convertedDeal?: Maybe<Deal>;
   convertedDealId?: Maybe<Scalars['UUID']['output']>;
   createdAt: Scalars['DateTime']['output'];
+  customSourceLabel?: Maybe<Scalars['String']['output']>;
   deletedAt?: Maybe<Scalars['DateTime']['output']>;
   email?: Maybe<Scalars['String']['output']>;
   estimatedValue?: Maybe<Scalars['Decimal']['output']>;
   firstName: Scalars['String']['output'];
+  fullName?: Maybe<Scalars['String']['output']>;
   id: Scalars['UUID']['output'];
+  jobTitle?: Maybe<Scalars['String']['output']>;
   lastName: Scalars['String']['output'];
   normalizedEmail?: Maybe<Scalars['String']['output']>;
   normalizedPhone?: Maybe<Scalars['String']['output']>;
   notes?: Maybe<Scalars['String']['output']>;
+  notesSummary?: Maybe<Scalars['String']['output']>;
   organizationId: Scalars['UUID']['output'];
   owner?: Maybe<User>;
   ownerId?: Maybe<Scalars['UUID']['output']>;
   ownershipHistory: Array<LeadOwnershipHistory>;
   phone?: Maybe<Scalars['String']['output']>;
   score: Scalars['Int']['output'];
+  scoreTier: LeadScoreTier;
   source: LeadSource;
   status: LeadStatus;
   tags: Array<Scalars['String']['output']>;
@@ -574,6 +590,7 @@ export type LeadOwnershipHistory = {
   newOwnerId?: Maybe<Scalars['UUID']['output']>;
   previousOwner?: Maybe<User>;
   previousOwnerId?: Maybe<Scalars['UUID']['output']>;
+  reason?: Maybe<Scalars['String']['output']>;
 };
 
 export type LeadPage = {
@@ -584,6 +601,12 @@ export type LeadPage = {
   totalCount: Scalars['Int']['output'];
   totalPages: Scalars['Int']['output'];
 };
+
+export enum LeadScoreTier {
+  Cold = 'COLD',
+  Hot = 'HOT',
+  Warm = 'WARM'
+}
 
 export enum LeadSource {
   ColdCall = 'COLD_CALL',
@@ -1196,16 +1219,20 @@ export type UpdateDealInput = {
 
 export type UpdateLeadInput = {
   companyName?: InputMaybe<Scalars['String']['input']>;
+  customSourceLabel?: InputMaybe<Scalars['String']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
   estimatedValue?: InputMaybe<Scalars['Decimal']['input']>;
   firstName?: InputMaybe<Scalars['String']['input']>;
+  jobTitle?: InputMaybe<Scalars['String']['input']>;
   lastName?: InputMaybe<Scalars['String']['input']>;
   notes?: InputMaybe<Scalars['String']['input']>;
+  notesSummary?: InputMaybe<Scalars['String']['input']>;
   ownerId?: InputMaybe<Scalars['UUID']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
   score?: InputMaybe<Scalars['Int']['input']>;
   source?: InputMaybe<LeadSource>;
   status?: InputMaybe<LeadStatus>;
+  tags?: InputMaybe<Array<Scalars['String']['input']>>;
   version: Scalars['Int']['input'];
 };
 
@@ -1391,21 +1418,21 @@ export type LeadsQueryVariables = Exact<{
 }>;
 
 
-export type LeadsQuery = { __typename?: 'Query', leads: { __typename?: 'LeadPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, estimatedValue?: string | null, notes?: string | null, ownerId?: string | null, convertedAt?: string | null, convertedDealId?: string | null, version: number, createdAt: string }> } };
+export type LeadsQuery = { __typename?: 'Query', leads: { __typename?: 'LeadPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, scoreTier: LeadScoreTier, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, convertedAt?: string | null, convertedDealId?: string | null, version: number, createdAt: string }> } };
 
 export type LeadByIdQueryVariables = Exact<{
   id: Scalars['UUID']['input'];
 }>;
 
 
-export type LeadByIdQuery = { __typename?: 'Query', lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, convertedAt?: string | null, convertedCompanyId?: string | null, convertedContactId?: string | null, convertedDealId?: string | null, version: number, createdAt: string, updatedAt: string, ownershipHistory: Array<{ __typename?: 'LeadOwnershipHistory', id: string, leadId: string, previousOwnerId?: string | null, newOwnerId?: string | null, changedById?: string | null, assignmentMode: LeadAssignmentMode, changedAt: string, previousOwner?: { __typename?: 'User', id: string, fullName: string } | null, newOwner?: { __typename?: 'User', id: string, fullName: string } | null, changedBy?: { __typename?: 'User', id: string, fullName: string } | null }> } | null };
+export type LeadByIdQuery = { __typename?: 'Query', lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string, jobTitle?: string | null, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, scoreTier: LeadScoreTier, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, convertedAt?: string | null, convertedCompanyId?: string | null, convertedContactId?: string | null, convertedDealId?: string | null, version: number, createdAt: string, updatedAt: string, ownershipHistory: Array<{ __typename?: 'LeadOwnershipHistory', id: string, leadId: string, previousOwnerId?: string | null, newOwnerId?: string | null, changedById?: string | null, assignmentMode: LeadAssignmentMode, reason?: string | null, changedAt: string, previousOwner?: { __typename?: 'User', id: string, fullName: string } | null, newOwner?: { __typename?: 'User', id: string, fullName: string } | null, changedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, convertedCompany?: { __typename?: 'Company', id: string, name: string } | null, convertedContact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null } | null, convertedDeal?: { __typename?: 'Deal', id: string, title: string } | null } | null };
 
 export type CreateLeadMutationVariables = Exact<{
   input: CreateLeadInput;
 }>;
 
 
-export type CreateLeadMutation = { __typename?: 'Mutation', createLead: { __typename?: 'LeadCreateResult', dedupAction: LeadDedupAction, matchedLeadId?: string | null, lead: { __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, estimatedValue?: string | null, notes?: string | null, ownerId?: string | null, version: number, createdAt: string }, duplicateMatch?: { __typename?: 'LeadDuplicateMatch', leadId: string, matchType: LeadDuplicateMatchType, matchedNormalizedEmail?: string | null, matchedNormalizedPhone?: string | null } | null } };
+export type CreateLeadMutation = { __typename?: 'Mutation', createLead: { __typename?: 'LeadCreateResult', dedupAction: LeadDedupAction, matchedLeadId?: string | null, lead: { __typename?: 'Lead', id: string, firstName: string, lastName: string, companyName?: string | null, email?: string | null, phone?: string | null, status: LeadStatus, source: LeadSource, score: number, scoreTier: LeadScoreTier, estimatedValue?: string | null, notes?: string | null, tags: Array<string>, ownerId?: string | null, version: number, createdAt: string }, duplicateMatch?: { __typename?: 'LeadDuplicateMatch', leadId: string, matchType: LeadDuplicateMatchType, matchedNormalizedEmail?: string | null, matchedNormalizedPhone?: string | null } | null } };
 
 export type UpdateLeadMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -1447,7 +1474,7 @@ export type CsvImportJobQueryVariables = Exact<{
 }>;
 
 
-export type CsvImportJobQuery = { __typename?: 'Query', csvImportJob: { __typename?: 'CsvImportJob', id: string, status: CsvImportJobStatus, totalRows: number, processedRows: number, createdRows: number, skippedRows: number, mergedRows: number, failedRows: number, errorMessage?: string | null, totalRowCount: number, page: number, pageSize: number, totalPages: number, rows: Array<{ __typename?: 'CsvImportRow', id: string, rowNumber: number, status: CsvImportRowStatus, matchType: CsvImportMatchType, resolution?: CsvImportResolution | null, matchedLeadId?: string | null, matchedContactId?: string | null, errorMessage?: string | null }> } };
+export type CsvImportJobQuery = { __typename?: 'Query', csvImportJob: { __typename?: 'CsvImportJob', id: string, status: CsvImportJobStatus, totalRows: number, processedRows: number, createdRows: number, skippedRows: number, mergedRows: number, failedRows: number, errorMessage?: string | null, errorReportStorageKey?: string | null, totalRowCount: number, page: number, pageSize: number, totalPages: number, rows: Array<{ __typename?: 'CsvImportRow', id: string, rowNumber: number, status: CsvImportRowStatus, matchType: CsvImportMatchType, resolution?: CsvImportResolution | null, matchedLeadId?: string | null, matchedContactId?: string | null, errorMessage?: string | null }> } };
 
 export type BulkAssignLeadsMutationVariables = Exact<{
   input: BulkAssignLeadsInput;
@@ -1522,7 +1549,7 @@ export type ContactsQueryVariables = Exact<{
 }>;
 
 
-export type ContactsQuery = { __typename?: 'Query', contacts: { __typename?: 'ContactPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string }> } };
+export type ContactsQuery = { __typename?: 'Query', contacts: { __typename?: 'ContactPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, company?: { __typename?: 'Company', id: string, name: string } | null }> } };
 
 export type ContactByIdQueryVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -2374,8 +2401,10 @@ export const LeadsDocument = gql`
       status
       source
       score
+      scoreTier
       estimatedValue
       notes
+      tags
       ownerId
       convertedAt
       convertedDealId
@@ -2432,12 +2461,14 @@ export const LeadByIdDocument = gql`
     id
     firstName
     lastName
+    jobTitle
     companyName
     email
     phone
     status
     source
     score
+    scoreTier
     estimatedValue
     notes
     tags
@@ -2460,13 +2491,28 @@ export const LeadByIdDocument = gql`
         fullName
       }
       assignmentMode
+      reason
       changedAt
     }
     ownerId
     convertedAt
     convertedCompanyId
+    convertedCompany {
+      id
+      name
+    }
     convertedContactId
+    convertedContact {
+      id
+      firstName
+      lastName
+      email
+    }
     convertedDealId
+    convertedDeal {
+      id
+      title
+    }
     version
     createdAt
     updatedAt
@@ -2522,8 +2568,10 @@ export const CreateLeadDocument = gql`
       status
       source
       score
+      scoreTier
       estimatedValue
       notes
+      tags
       ownerId
       version
       createdAt
@@ -2750,6 +2798,7 @@ export const CsvImportJobDocument = gql`
     mergedRows
     failedRows
     errorMessage
+    errorReportStorageKey
     rows {
       id
       rowNumber
@@ -3229,6 +3278,10 @@ export const ContactsDocument = gql`
       phone
       jobTitle
       companyId
+      company {
+        id
+        name
+      }
       ownerId
       version
       createdAt

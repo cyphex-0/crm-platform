@@ -16,6 +16,12 @@ export const phase2TypeDefs = /* GraphQL */ `
     OTHER
   }
 
+  enum LeadScoreTier {
+    HOT
+    WARM
+    COLD
+  }
+
   enum LeadDedupPolicy {
     SKIP
     MERGE
@@ -102,7 +108,10 @@ export const phase2TypeDefs = /* GraphQL */ `
     organizationId: UUID!
     firstName: String!
     lastName: String!
+    fullName: String
+    jobTitle: String
     companyName: String
+    customSourceLabel: String
     email: String
     normalizedEmail: String
     phone: String
@@ -110,8 +119,10 @@ export const phase2TypeDefs = /* GraphQL */ `
     status: LeadStatus!
     source: LeadSource!
     score: Int!
+    scoreTier: LeadScoreTier!
     estimatedValue: Decimal
     notes: String
+    notesSummary: String
     tags: [String!]!
     ownerId: UUID
     owner: User
@@ -139,6 +150,7 @@ export const phase2TypeDefs = /* GraphQL */ `
     changedById: UUID
     changedBy: User
     assignmentMode: LeadAssignmentMode!
+    reason: String
     changedAt: DateTime!
   }
 
@@ -187,10 +199,15 @@ export const phase2TypeDefs = /* GraphQL */ `
     organizationId: UUID!
     title: String!
     value: Decimal!
+    amount: Decimal
     currency: String!
+    exchangeRateToBase: Decimal
+    baseAmount: Decimal
     status: DealStatus!
     expectedCloseDate: DateTime
     stageId: UUID!
+    position: Decimal
+    stageEnteredAt: DateTime
     companyId: UUID
     company: Company
     contactId: UUID
@@ -373,7 +390,9 @@ export const phase2TypeDefs = /* GraphQL */ `
   input CreateLeadInput {
     firstName: String!
     lastName: String!
+    jobTitle: String
     companyName: String
+    customSourceLabel: String
     email: String
     phone: String
     status: LeadStatus!
@@ -381,6 +400,8 @@ export const phase2TypeDefs = /* GraphQL */ `
     score: Int
     estimatedValue: Decimal
     notes: String
+    notesSummary: String
+    tags: [String!]
     ownerId: UUID
     dedupPolicy: LeadDedupPolicy
   }
@@ -389,7 +410,9 @@ export const phase2TypeDefs = /* GraphQL */ `
     version: Int!
     firstName: String
     lastName: String
+    jobTitle: String
     companyName: String
+    customSourceLabel: String
     email: String
     phone: String
     status: LeadStatus
@@ -397,6 +420,8 @@ export const phase2TypeDefs = /* GraphQL */ `
     score: Int
     estimatedValue: Decimal
     notes: String
+    notesSummary: String
+    tags: [String!]
     ownerId: UUID
   }
 
@@ -408,6 +433,8 @@ export const phase2TypeDefs = /* GraphQL */ `
     currency: String
     expectedCloseDate: DateTime
     ownerId: UUID
+    existingCompanyId: UUID
+    existingContactId: UUID
   }
 
   input CompanyFilterInput {

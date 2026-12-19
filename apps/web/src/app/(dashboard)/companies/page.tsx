@@ -29,6 +29,7 @@ import {
   useUpdateCompanyMutation,
 } from "../../../graphql/generated";
 import type { CompaniesQuery } from "../../../graphql/generated";
+import { isSafeHttpUrl } from "@bizpilot/shared";
 import { Permission, hasPermission } from "../../../lib/permissions";
 import { useAuth } from "../../../providers/auth-provider";
 import { useToast } from "../../../providers/toast-provider";
@@ -39,8 +40,8 @@ const companySchema = z.object({
     .string()
     .trim()
     .refine(
-      (value) => value === "" || z.string().url().safeParse(value).success,
-      "Enter a valid website URL",
+      (value) => value === "" || isSafeHttpUrl(value),
+      "Enter a valid http or https URL without embedded credentials",
     ),
   industry: z.string().trim().max(100),
   phone: z.string().trim().max(32),

@@ -10,8 +10,10 @@ query Leads($filter: LeadFilterInput, $pagination: OffsetPaginationInput) {
       status
       source
       score
+      scoreTier
       estimatedValue
       notes
+      tags
       ownerId
       convertedAt
       convertedDealId
@@ -30,12 +32,14 @@ query LeadById($id: UUID!) {
     id
     firstName
     lastName
+    jobTitle
     companyName
     email
     phone
     status
     source
     score
+    scoreTier
     estimatedValue
     notes
     tags
@@ -43,19 +47,43 @@ query LeadById($id: UUID!) {
       id
       leadId
       previousOwnerId
-      previousOwner { id fullName }
+      previousOwner {
+        id
+        fullName
+      }
       newOwnerId
-      newOwner { id fullName }
+      newOwner {
+        id
+        fullName
+      }
       changedById
-      changedBy { id fullName }
+      changedBy {
+        id
+        fullName
+      }
       assignmentMode
+      reason
       changedAt
     }
     ownerId
     convertedAt
     convertedCompanyId
+    convertedCompany {
+      id
+      name
+    }
     convertedContactId
+    convertedContact {
+      id
+      firstName
+      lastName
+      email
+    }
     convertedDealId
+    convertedDeal {
+      id
+      title
+    }
     version
     createdAt
     updatedAt
@@ -74,8 +102,10 @@ mutation CreateLead($input: CreateLeadInput!) {
       status
       source
       score
+      scoreTier
       estimatedValue
       notes
+      tags
       ownerId
       version
       createdAt
@@ -137,18 +167,8 @@ query FindLeadDuplicates($email: String, $phone: String) {
   }
 }
 
-query CsvImportJob(
-  $jobId: UUID!
-  $statusFilter: CsvImportRowStatus
-  $page: Int
-  $pageSize: Int
-) {
-  csvImportJob(
-    jobId: $jobId
-    statusFilter: $statusFilter
-    page: $page
-    pageSize: $pageSize
-  ) {
+query CsvImportJob($jobId: UUID!, $statusFilter: CsvImportRowStatus, $page: Int, $pageSize: Int) {
+  csvImportJob(jobId: $jobId, statusFilter: $statusFilter, page: $page, pageSize: $pageSize) {
     id
     status
     totalRows
@@ -158,6 +178,7 @@ query CsvImportJob(
     mergedRows
     failedRows
     errorMessage
+    errorReportStorageKey
     rows {
       id
       rowNumber
@@ -330,6 +351,10 @@ query Contacts($filter: ContactFilterInput, $pagination: OffsetPaginationInput) 
       phone
       jobTitle
       companyId
+      company {
+        id
+        name
+      }
       ownerId
       version
       createdAt
