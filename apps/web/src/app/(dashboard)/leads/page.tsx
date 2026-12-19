@@ -27,6 +27,7 @@ import {
   Textarea,
 } from "../../../components/ui";
 import {
+  BulkTagMode,
   CsvImportResolution,
   CsvImportRowStatus,
   LeadDedupPolicy,
@@ -213,7 +214,7 @@ export default function LeadsPage() {
   const [assignOwnerId, setAssignOwnerId] = useState("");
   const [tagOpen, setTagOpen] = useState(false);
   const [tagText, setTagText] = useState("");
-  const [tagMode, setTagMode] = useState<"ADD" | "REMOVE">("ADD");
+  const [tagMode, setTagMode] = useState<BulkTagMode>(BulkTagMode.Add);
   const [deleteSelectedOpen, setDeleteSelectedOpen] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState("");
   const [importOpen, setImportOpen] = useState(false);
@@ -1195,10 +1196,10 @@ export default function LeadsPage() {
             <SelectField
               id="bulk-tag-mode"
               value={tagMode}
-              onChange={(event) => setTagMode(event.target.value as "ADD" | "REMOVE")}
+              onChange={(event) => setTagMode(event.target.value as BulkTagMode)}
             >
-              <option value="ADD">Add tags</option>
-              <option value="REMOVE">Remove tags</option>
+              <option value={BulkTagMode.Add}>Add tags</option>
+              <option value={BulkTagMode.Remove}>Remove tags</option>
             </SelectField>
           </div>
           <Input
@@ -1213,7 +1214,7 @@ export default function LeadsPage() {
               Cancel
             </Button>
             <Button onClick={() => void handleTags()}>
-              {tagMode === "ADD" ? "Apply tags" : "Remove tags"}
+              {tagMode === BulkTagMode.Add ? "Apply tags" : "Remove tags"}
             </Button>
           </div>
         </div>

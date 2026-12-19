@@ -5,7 +5,11 @@ const contactFields = z.object({
   firstName: nonEmptyStringSchema.max(100),
   lastName: nonEmptyStringSchema.max(100),
   email: emailSchema.nullish(),
-  phone: z.string().trim().transform((value) => (value ? value : null)).nullish(),
+  phone: z
+    .string()
+    .trim()
+    .transform((value) => (value ? value : null))
+    .nullish(),
   jobTitle: z.string().trim().max(160).nullish(),
   companyId: uuidSchema.nullish(),
   ownerId: uuidSchema.nullish(),
