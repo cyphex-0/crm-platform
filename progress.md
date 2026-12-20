@@ -1,8 +1,8 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-2-leads-crm`
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`
-- **Overall Status:** Phase 2 complete and verified against live PostgreSQL, Redis, MinIO, and Mailpit services (18/18 Turborepo tasks passing, 0 cached, 0 format/schema/codegen drift). Pending manual browser verification before merging into `main` and starting Phase 3.
+- **Active Feature Branch:** `feat/phase-3-profiles-search`
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`
+- **Overall Status:** Phase 3 complete and verified against live PostgreSQL, Redis, MinIO, and Mailpit services (18/18 Turborepo tasks passing, 0 cached, 0 schema/codegen drift).
 
 ---
 
@@ -95,11 +95,11 @@
 
 - **Prisma Migrate Deploy & Diff (`bizpilot_phase2_check`):** 6/6 migrations applied cleanly; `prisma migrate diff --from-schema-datasource prisma --to-schema-datamodel prisma --script` returned `-- This is an empty migration.` (exit `0`).
 - **Workspace Pipeline (`pnpm turbo lint typecheck test test:integration build --force`):**
-  - **18 / 18** Turborepo tasks succeeded (`0 cached`).
+  - **18 / 18** Turborepo tasks succeeded (`0 cached`, `1m10.266s`).
   - `@bizpilot/shared:test`: **14 / 14** tests passed (`src/__tests__/shared.test.ts`).
   - `@bizpilot/database:test`: **6 / 6** tests passed (`src/__tests__/unit.test.ts`).
   - `@bizpilot/database:test:integration`: **3 / 3** tests passed (`src/__tests__/database.test.ts`).
-  - `@bizpilot/api:test`: **7 / 7** test files, **32 / 32** tests passed:
+  - `@bizpilot/api:test`: **10 / 10** test files, **39 / 39** tests passed:
     - `health.test.ts`: **7 / 7**
     - `phase1-auth-security.test.ts`: **5 / 5**
     - `phase1-offboarding-stages-logo.test.ts`: **4 / 4**
@@ -107,12 +107,16 @@
     - `phase1-audit-recycle.test.ts`: **2 / 2**
     - `phase2-recycle-bin-adapters.test.ts`: **6 / 6**
     - `phase2-verification-gate.test.ts`: **5 / 5**
-  - `@bizpilot/web:build`: All **19** App Router routes + Next.js middleware compiled with zero lint or type errors.
+    - `phase3-feature2-profiles.test.ts`: **3 / 3**
+    - `phase3-attachments.test.ts`: **2 / 2**
+    - `phase3-search-saved-views.test.ts`: **2 / 2**
+  - `@bizpilot/web:build`: All **19** App Router routes (including `/companies/[id]` and `/contacts/[id]`) + Next.js middleware compiled with zero lint or type errors.
 
 ---
 
-## Phase 3 Readiness Notes
+## Phase 3 Deliverables Summary
 
-- Manual browser verification across `/leads`, `/leads/[id]`, `/contacts`, `/companies`, `/deals`, `/settings/users`, `/settings/pipeline`, `/recycle-bin`, and `/audit-log` should be completed before merging `phase-2-leads-crm` into `main`.
-- Phase 3 (`Attachment`, `SavedView`, `company360`/`contact360` DataLoaders, unified communication timeline, `POST/GET /api/v1/attachments`, and `Ctrl+K` global search) can build directly on the existing `pg_trgm` indexes, `Company`/`Contact`/`Deal`/`Activity` services, and `RecycleBinRegistry`.
-- Remember to update `apps/api/src/graphql/schema.graphql` and `apps/web/src/graphql/generated.ts` via `pnpm --filter @bizpilot/web codegen` after every schema change.
+- **Database & Shared (`packages/database`, `packages/shared`):** Added `SavedViewEntityType`, `Attachment`, `SavedView`, forward migration `20261220160723_phase_3_attachments_saved_views_search` with partial `gin_trgm_ops` indexes on `Lead(fullName)`, `Contact(fullName)`, and `Company(domain)`, `DEFAULT_SAVED_VIEWS` in `default-workspace-config.ts`, and `SAVED_VIEW_ENTITY_TYPES` in `enums.ts`.
+- **Backend (`apps/api`):** Extended `dataloaders.ts` (`stageLoader`, `winLossReasonLoader`, `dealsByContactLoader`, `attachmentsByEntityLoader`, `openTasksCountLoader`, `firstTimelinePageByEntityLoader`), memoized `requireGqlAuth` per request, extended `ActivityService` (Deal propagation, `isAtRisk = false`, `lastActivityAt`, cursor pagination, `updateNote`) & `CompanyService` (open-deals `CONFLICT` guard), added `/api/v1/attachments` REST upload/download with `file-type` magic-byte checks + `softDeleteAttachment`, added `GlobalSearchService` (`$queryRaw` `pg_trgm`) and `SavedViewService` (with `WorkspaceBootstrapService.ensureDefaultSavedViews` backfill), and added `ALLOWED_ATTACHMENT_MIME_TYPES`, `GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE`, and `GLOBAL_SEARCH_MIN_SIMILARITY` to `env.ts` & `.env.example`.
+- **Frontend (`apps/web`):** Added `Ctrl+K` `GlobalSearchTrigger`, `SavedViewsBar`, `ActivityTimelinePane`, `AttachmentsPane`, upgraded `/contacts` & `/companies`, and built `/contacts/[id]` & `/companies/[id]` 3-pane 360° profiles.
+- **ADR:** `docs/adr/0003-phase3-profiles-attachments-search.md`.
