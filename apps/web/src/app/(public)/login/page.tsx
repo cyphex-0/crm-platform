@@ -8,6 +8,7 @@ import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -15,7 +16,9 @@ import {
   CardHeader,
   CardTitle,
   Input,
+  type BadgeVariant,
 } from "../../../components/ui";
+import { publicEnv } from "../../../lib/env";
 import { apiFetch, RestClientError } from "../../../lib/rest-client";
 import { useAuth } from "../../../providers/auth-provider";
 import { useToast } from "../../../providers/toast-provider";
@@ -38,6 +41,38 @@ interface AuthResponse {
   };
 }
 
+interface DemoRoleAccount {
+  role: UserRole;
+  label: string;
+  loadingLabel: string;
+  email: string;
+  badgeVariant: BadgeVariant;
+}
+
+const DEMO_ROLE_ACCOUNTS: readonly DemoRoleAccount[] = [
+  {
+    role: "ADMIN",
+    label: "Login as Admin",
+    loadingLabel: "Signing in as Admin…",
+    email: "admin@bizpilot.demo",
+    badgeVariant: "primary",
+  },
+  {
+    role: "MANAGER",
+    label: "Login as Sales Manager",
+    loadingLabel: "Signing in as Sales Manager…",
+    email: "manager@bizpilot.demo",
+    badgeVariant: "warning",
+  },
+  {
+    role: "REP",
+    label: "Login as Sales Rep",
+    loadingLabel: "Signing in as Sales Rep…",
+    email: "rep@bizpilot.demo",
+    badgeVariant: "neutral",
+  },
+];
+
 function resolveSafeRedirect(raw: string | null): string {
   if (!raw || !raw.startsWith("/") || raw.startsWith("//")) {
     return "/dashboard";
@@ -51,17 +86,21 @@ function LoginForm() {
   const { setAuthenticatedSession } = useAuth();
   const { showToast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
+  const [activeDemoRole, setActiveDemoRole] = useState<UserRole | null>(null);
 
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginFormSchema),
     defaultValues: { email: "", password: "" },
   });
 
-  const onSubmit = async (values: LoginFormValues) => {
+  const isBusy = isSubmitting || activeDemoRole !== null;
+
+  const performLogin = async (values: LoginFormValues) => {
     setServerError(null);
     try {
       const response = await apiFetch<AuthResponse>("/api/v1/auth/login", {
@@ -75,6 +114,25 @@ function LoginForm() {
       const message =
         err instanceof RestClientError ? err.message : "Unable to sign in. Please try again.";
       setServerError(message);
+    }
+  };
+
+  const onSubmit = async (values: LoginFormValues) => {
+    await performLogin(values);
+  };
+
+  const handleDemoLogin = async (account: DemoRoleAccount) => {
+    if (isBusy) {
+      return;
+    }
+    const demoPassword = publicEnv.NEXT_PUBLIC_DEMO_PASSWORD;
+    setValue("email", account.email, { shouldValidate: true });
+    setValue("password", demoPassword, { shouldValidate: true });
+    setActiveDemoRole(account.role);
+    try {
+      await performLogin({ email: account.email, password: demoPassword });
+    } finally {
+      setActiveDemoRole(null);
     }
   };
 
@@ -105,6 +163,7 @@ function LoginForm() {
               autoComplete="email"
               spellCheck={false}
               placeholder="name@company.com…"
+              disabled={isBusy}
               hasError={Boolean(errors.email)}
               {...register("email")}
             />
@@ -130,6 +189,7 @@ function LoginForm() {
               type="password"
               autoComplete="current-password"
               placeholder="Enter password…"
+              disabled={isBusy}
               hasError={Boolean(errors.password)}
               {...register("password")}
             />
@@ -138,10 +198,56 @@ function LoginForm() {
             ) : null}
           </div>
 
-          <Button type="submit" disabled={isSubmitting} className="w-full">
-            {isSubmitting ? "Signing in…" : "Sign in"}
+          <Button type="submit" disabled={isBusy} className="w-full">
+            {isSubmitting && activeDemoRole === null ? "Signing in…" : "Sign in"}
           </Button>
         </form>
+
+        {publicEnv.NEXT_PUBLIC_ENABLE_DEMO_LOGIN ? (
+          <section
+            aria-labelledby="quick-test-login-heading"
+            className="mt-6 border-t border-border pt-5"
+          >
+            <div className="mb-3 space-y-0.5">
+              <h2
+                id="quick-test-login-heading"
+                className="text-xs font-semibold uppercase tracking-wide text-foreground"
+              >
+                Quick Test Login
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Explore the seeded demo workspace using real role-scoped authentication.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              {DEMO_ROLE_ACCOUNTS.map((account) => {
+                const isAccountLoading = activeDemoRole === account.role;
+                return (
+                  <Button
+                    key={account.role}
+                    type="button"
+                    variant="secondary"
+                    disabled={isBusy}
+                    aria-busy={isAccountLoading}
+                    onClick={() => void handleDemoLogin(account)}
+                    className="h-auto w-full flex-col items-start gap-0.5 px-3 py-2 text-left sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <span className="flex flex-col">
+                      <span className="text-sm font-medium text-foreground">
+                        {isAccountLoading ? account.loadingLabel : account.label}
+                      </span>
+                      <span className="text-xs font-normal text-muted-foreground">
+                        {account.email}
+                      </span>
+                    </span>
+                    <Badge variant={account.badgeVariant}>{account.role}</Badge>
+                  </Button>
+                );
+              })}
+            </div>
+          </section>
+        ) : null}
 
         <p className="mt-5 text-center text-sm text-muted-foreground">
           New to BizPilot?{" "}
