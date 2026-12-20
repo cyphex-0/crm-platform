@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Pool } from "pg";
+import {
+  DEFAULT_LEAD_SCORING_RULES,
+  DEFAULT_PIPELINE_STAGES,
+  DEFAULT_WIN_LOSS_REASONS,
+} from "../bootstrap/default-workspace-config.js";
+import { DEMO_ACCOUNTS, DEMO_WORKSPACE_SLUG, seedDemoWorkspace } from "../bootstrap/demo-seed.js";
+import { getPrismaClient } from "../client.js";
 import { withAdvisoryLock } from "../locks.js";
 import { closeTestDb, createTestPgPool, getInstalledExtensions } from "../test-utils.js";
 
@@ -89,5 +96,54 @@ describe("packages/database — live PostgreSQL extensions & advisory locks", ()
 
     const afterError = await withAdvisoryLock(pool, errorKey, async () => "recovered");
     expect(afterError).toEqual({ acquired: true, result: "recovered" });
+  });
+
+  it("idempotently seeds the 3-role demo workspace and resets lockout state on re-seed", async () => {
+    const prisma = getPrismaClient();
+    const first = await seedDemoWorkspace(prisma);
+    expect(first.organizationSlug).toBe(DEMO_WORKSPACE_SLUG);
+    expect(first.users).toHaveLength(DEMO_ACCOUNTS.length);
+
+    // Simulate a locked-out demo account before re-running seed.
+    const futureLock = new Date(Date.now() + 15 * 60 * 1000);
+    await prisma.user.update({
+      where: { normalizedEmail: "rep@bizpilot.demo" },
+      data: {
+        failedLoginAttempts: 5,
+        lockedUntil: futureLock,
+      },
+    });
+
+    const second = await seedDemoWorkspace(prisma);
+    expect(second.organizationId).toBe(first.organizationId);
+    expect(second.insertedScoringRules).toBe(0);
+
+    const [settings, stages, reasons, rules, users] = await Promise.all([
+      prisma.organizationSettings.findUnique({ where: { organizationId: first.organizationId } }),
+      prisma.pipelineStage.findMany({ where: { organizationId: first.organizationId } }),
+      prisma.winLossReason.findMany({ where: { organizationId: first.organizationId } }),
+      prisma.leadScoringRule.findMany({ where: { organizationId: first.organizationId } }),
+      prisma.user.findMany({
+        where: { normalizedEmail: { in: DEMO_ACCOUNTS.map((a) => a.email) } },
+        orderBy: { email: "asc" },
+      }),
+    ]);
+
+    expect(settings).not.toBeNull();
+    expect(stages).toHaveLength(DEFAULT_PIPELINE_STAGES.length);
+    expect(reasons).toHaveLength(DEFAULT_WIN_LOSS_REASONS.length);
+    expect(rules).toHaveLength(DEFAULT_LEAD_SCORING_RULES.length);
+    expect(users).toHaveLength(3);
+
+    for (const user of users) {
+      expect(user.organizationId).toBe(first.organizationId);
+      expect(user.status).toBe("ACTIVE");
+      expect(user.failedLoginAttempts).toBe(0);
+      expect(user.lockedUntil).toBeNull();
+    }
+
+    const repUser = users.find((u) => u.role === "REP");
+    expect(repUser?.isRoutingEligible).toBe(true);
+    expect(repUser?.isAvailableForRouting).toBe(true);
   });
 });
