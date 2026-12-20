@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -22,13 +23,15 @@ import {
   SkeletonTable,
 } from "../../../components/ui";
 import {
+  SavedViewEntityType,
   useCompaniesQuery,
   useContactByIdQuery,
   useContactsQuery,
   useCreateContactMutation,
-  useDeleteContactMutation,
+  useSoftDeleteContactMutation,
   useUpdateContactMutation,
 } from "../../../graphql/generated";
+import { SavedViewsBar, type SavedViewItem } from "../../../components/crm/saved-views-bar";
 import type { ContactsQuery } from "../../../graphql/generated";
 import { Permission, hasPermission } from "../../../lib/permissions";
 import { useAuth } from "../../../providers/auth-provider";
@@ -73,6 +76,7 @@ export default function ContactsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ContactRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ContactRow | null>(null);
+  const [deleteErrorMsg, setDeleteErrorMsg] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
   const { data, loading, error, refetch } = useContactsQuery({
@@ -92,7 +96,7 @@ export default function ContactsPage() {
   });
   const [createContact, { loading: creating }] = useCreateContactMutation();
   const [updateContact, { loading: updating }] = useUpdateContactMutation();
-  const [deleteContact, { loading: deleting }] = useDeleteContactMutation();
+  const [deleteContact, { loading: deleting }] = useSoftDeleteContactMutation();
   const form = useForm<ContactFormValues>({
     resolver: zodResolver(contactSchema),
     defaultValues: emptyValues,
@@ -160,6 +164,7 @@ export default function ContactsPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    setDeleteErrorMsg(null);
     try {
       await deleteContact({
         variables: { id: deleteTarget.id, version: deleteTarget.version },
@@ -168,12 +173,22 @@ export default function ContactsPage() {
       setDeleteTarget(null);
       showToast({ title: "Contact moved to recycle bin", variant: "success" });
     } catch (deleteError) {
+      const msg = deleteError instanceof Error ? deleteError.message : "Unable to delete contact";
+      setDeleteErrorMsg(msg);
+      setDeleteTarget(null);
       showToast({
         title: "Unable to delete contact",
-        description: deleteError instanceof Error ? deleteError.message : undefined,
+        description: msg,
         variant: "error",
       });
     }
+  };
+
+  const handleApplyView = (view: SavedViewItem | null) => {
+    const nextSearch =
+      view && typeof view.filtersJson?.search === "string" ? view.filtersJson.search : "";
+    setSearch(nextSearch);
+    setPage(1);
   };
 
   if (!canRead) {
@@ -212,20 +227,35 @@ export default function ContactsPage() {
           <CardDescription>{pageInfo?.totalCount ?? 0} contacts</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="relative max-w-xl">
-            <Search
-              className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              aria-label="Search contacts"
-              placeholder="Search name, email, phone…"
-              className="pl-9"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
+          {deleteErrorMsg ? (
+            <div
+              role="alert"
+              className="rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+            >
+              {deleteErrorMsg}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative min-w-[240px] flex-1 max-w-xl">
+              <Search
+                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                aria-label="Search contacts"
+                placeholder="Search name, email, phone…"
+                className="pl-9"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <SavedViewsBar
+              entityType={SavedViewEntityType.Contact}
+              currentSearch={search}
+              onApplyView={handleApplyView}
             />
           </div>
           {contacts.length === 0 ? (
@@ -251,13 +281,12 @@ export default function ContactsPage() {
                     return (
                       <tr key={contact.id}>
                         <td className="px-4 py-3">
-                          <button
-                            type="button"
-                            className="font-medium text-primary hover:underline"
-                            onClick={() => setDetailId(contact.id)}
+                          <Link
+                            href={`/contacts/${contact.id}`}
+                            className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             {name}
-                          </button>
+                          </Link>
                           <div className="text-xs text-muted-foreground">
                             {contact.email ?? contact.phone ?? "No contact details"}
                           </div>

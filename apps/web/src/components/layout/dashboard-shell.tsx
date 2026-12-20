@@ -23,6 +23,7 @@ import { Permission, hasPermission, type PermissionType } from "../../lib/permis
 import { useAuth } from "../../providers/auth-provider";
 import { useSocket } from "../../providers/socket-provider";
 import { Badge, Button, SkeletonTable } from "../ui";
+import { GlobalSearchTrigger } from "../crm/global-search-modal";
 import { OrgLogoImage } from "./org-logo-image";
 
 interface NavItem {
@@ -278,6 +279,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex min-w-0 items-center gap-3">
+              <GlobalSearchTrigger />
               <div className="hidden min-w-0 text-right sm:block">
                 <p className="truncate text-sm font-medium text-foreground">
                   {activeUser.fullName}
