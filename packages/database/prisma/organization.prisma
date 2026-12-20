@@ -52,6 +52,8 @@ model Organization {
   dealStageHistories DealStageHistory[]
   leadOwnershipHistories LeadOwnershipHistory[]
   csvImportJobs    CsvImportJob[]
+  attachments      Attachment[]
+  savedViews       SavedView[]
 }
 
 model OrganizationSequence {
