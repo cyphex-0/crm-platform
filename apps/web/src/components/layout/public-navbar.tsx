@@ -1,0 +1,84 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { BizPilotLogo } from "./bizpilot-logo";
+import {
+  PublicNavbarAuthActions,
+  PublicNavbarMobileMenu,
+  type PublicNavItem,
+} from "./public-navbar-client";
+
+const HOME_NAV_ITEMS: readonly PublicNavItem[] = [
+  { href: "#features", label: "Features" },
+  { href: "#roles", label: "Roles" },
+];
+
+const AUTH_NAV_ITEMS: readonly PublicNavItem[] = [{ href: "/", label: "Home" }];
+
+const DESKTOP_NAV_LINK_CLASS =
+  "inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1";
+
+function PublicNavbarShell({
+  desktopNav,
+  mobileItems,
+}: {
+  desktopNav: ReactNode;
+  mobileItems: readonly PublicNavItem[];
+}) {
+  return (
+    <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+      >
+        Skip to main content
+      </a>
+
+      <header className="sticky top-0 z-40 border-b border-border bg-card">
+        <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link
+            href="/"
+            aria-label="BizPilot home"
+            className="shrink-0 rounded-md py-1 transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+          >
+            <BizPilotLogo />
+          </Link>
+
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+            {desktopNav}
+          </nav>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <PublicNavbarAuthActions />
+            <PublicNavbarMobileMenu items={mobileItems} />
+          </div>
+        </div>
+      </header>
+    </>
+  );
+}
+
+export function HomeNavbar() {
+  return (
+    <PublicNavbarShell
+      mobileItems={HOME_NAV_ITEMS}
+      desktopNav={HOME_NAV_ITEMS.map((item) => (
+        <a key={item.href} href={item.href} className={DESKTOP_NAV_LINK_CLASS}>
+          {item.label}
+        </a>
+      ))}
+    />
+  );
+}
+
+export function AuthNavbar() {
+  return (
+    <PublicNavbarShell
+      mobileItems={AUTH_NAV_ITEMS}
+      desktopNav={
+        <Link href="/" className={DESKTOP_NAV_LINK_CLASS}>
+          Home
+        </Link>
+      }
+    />
+  );
+}
