@@ -6,6 +6,58 @@ export const phase3TypeDefs = /* GraphQL */ `
     DEAL
   }
 
+  enum SearchEntityType {
+    LEAD
+    CONTACT
+    COMPANY
+    DEAL
+  }
+
+  enum SavedViewEntityType {
+    LEAD
+    CONTACT
+    COMPANY
+    DEAL
+    TASK
+  }
+
+  type GlobalSearchItem {
+    id: UUID!
+    entityType: SearchEntityType!
+    title: String!
+    subtitle: String
+    href: String!
+    score: Float!
+  }
+
+  type GlobalSearchResult {
+    query: String!
+    leads: [GlobalSearchItem!]!
+    contacts: [GlobalSearchItem!]!
+    companies: [GlobalSearchItem!]!
+    deals: [GlobalSearchItem!]!
+  }
+
+  type SavedView {
+    id: UUID!
+    organizationId: UUID!
+    createdById: UUID!
+    entityType: SavedViewEntityType!
+    name: String!
+    filtersJson: JSONObject!
+    sortJson: JSONObject!
+    columnsJson: [String!]
+    isShared: Boolean!
+    isSystemPreset: Boolean!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+  }
+
+  type DeleteSavedViewResult {
+    id: UUID!
+    deleted: Boolean!
+  }
+
   type CursorPageInfo {
     hasNextPage: Boolean!
     endCursor: String
@@ -93,9 +145,28 @@ export const phase3TypeDefs = /* GraphQL */ `
     body: String
   }
 
+  input CreateSavedViewInput {
+    entityType: SavedViewEntityType!
+    name: String!
+    filtersJson: JSONObject!
+    sortJson: JSONObject!
+    columnsJson: [String!]
+    isShared: Boolean
+  }
+
+  input UpdateSavedViewInput {
+    name: String
+    filtersJson: JSONObject
+    sortJson: JSONObject
+    columnsJson: [String!]
+    isShared: Boolean
+  }
+
   extend type Query {
     company360(id: UUID!): Company360
     contact360(id: UUID!): Contact360
+    globalSearch(query: String!, limitPerType: Int): GlobalSearchResult!
+    savedViews(entityType: SavedViewEntityType!): [SavedView!]!
   }
 
   extend type Mutation {
@@ -105,5 +176,8 @@ export const phase3TypeDefs = /* GraphQL */ `
     updateActivityNote(id: UUID!, input: UpdateActivityNoteInput!): Activity!
     softDeleteActivity(id: UUID!): SoftDeleteResult!
     softDeleteAttachment(id: UUID!): SoftDeleteResult!
+    createSavedView(input: CreateSavedViewInput!): SavedView!
+    updateSavedView(id: UUID!, input: UpdateSavedViewInput!): SavedView!
+    deleteSavedView(id: UUID!): DeleteSavedViewResult!
   }
 `;

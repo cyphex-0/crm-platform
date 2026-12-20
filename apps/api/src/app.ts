@@ -52,6 +52,8 @@ import { PortfolioReassignmentRegistry } from "./modules/organizations/portfolio
 import { StageDealMigrationRegistry } from "./modules/organizations/stage-deal-migration.registry.js";
 import { UserManagementService } from "./modules/organizations/user-management.service.js";
 import { WorkspaceBootstrapService } from "./modules/organizations/workspace-bootstrap.service.js";
+import { SavedViewService } from "./modules/saved-views/saved-view.service.js";
+import { GlobalSearchService } from "./modules/search/global-search.service.js";
 import { createAuthRouter } from "./rest/auth.routes.js";
 import { createHealthRouter } from "./rest/health.routes.js";
 import { createOrganizationsRouter } from "./rest/organizations.routes.js";
@@ -146,6 +148,12 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       logger.warn({ err, entityType, id }, "Post-commit Recycle Bin purge cleanup failed");
     },
   );
+  const globalSearchService = new GlobalSearchService(prisma, env);
+  const savedViewService = new SavedViewService(
+    prisma,
+    workspaceBootstrapService,
+    auditLogService,
+  );
 
   const services: GraphQLServices = {
     authService,
@@ -160,6 +168,8 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     pipelineStageService,
     auditLogService,
     recycleBinService,
+    globalSearchService,
+    savedViewService,
   };
 
   const app = express();

@@ -376,6 +376,15 @@ export type CreatePipelineStageInput = {
   winProbability: Scalars['Decimal']['input'];
 };
 
+export type CreateSavedViewInput = {
+  columnsJson?: InputMaybe<Array<Scalars['String']['input']>>;
+  entityType: SavedViewEntityType;
+  filtersJson: Scalars['JSONObject']['input'];
+  isShared?: InputMaybe<Scalars['Boolean']['input']>;
+  name: Scalars['String']['input'];
+  sortJson: Scalars['JSONObject']['input'];
+};
+
 export type CrossEntityLeadDuplicateMatch = {
   __typename?: 'CrossEntityLeadDuplicateMatch';
   createdAt: Scalars['DateTime']['output'];
@@ -522,6 +531,31 @@ export enum DealStatus {
   Open = 'OPEN',
   Won = 'WON'
 }
+
+export type DeleteSavedViewResult = {
+  __typename?: 'DeleteSavedViewResult';
+  deleted: Scalars['Boolean']['output'];
+  id: Scalars['UUID']['output'];
+};
+
+export type GlobalSearchItem = {
+  __typename?: 'GlobalSearchItem';
+  entityType: SearchEntityType;
+  href: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  score: Scalars['Float']['output'];
+  subtitle?: Maybe<Scalars['String']['output']>;
+  title: Scalars['String']['output'];
+};
+
+export type GlobalSearchResult = {
+  __typename?: 'GlobalSearchResult';
+  companies: Array<GlobalSearchItem>;
+  contacts: Array<GlobalSearchItem>;
+  deals: Array<GlobalSearchItem>;
+  leads: Array<GlobalSearchItem>;
+  query: Scalars['String']['output'];
+};
 
 export type Invitation = {
   __typename?: 'Invitation';
@@ -719,6 +753,7 @@ export type Mutation = {
   createDeal: Deal;
   createLead: LeadCreateResult;
   createPipelineStage: PipelineStage;
+  createSavedView: SavedView;
   deactivatePipelineStage: DeactivateStageResult;
   deactivateUser: DeactivateUserResult;
   deleteActivity: SoftDeleteResult;
@@ -726,6 +761,7 @@ export type Mutation = {
   deleteContact: SoftDeleteResult;
   deleteDeal: SoftDeleteResult;
   deleteLead: SoftDeleteResult;
+  deleteSavedView: DeleteSavedViewResult;
   inviteUser: Invitation;
   linkContactCompany: Contact;
   linkContactToCompany: Scalars['Boolean']['output'];
@@ -750,6 +786,7 @@ export type Mutation = {
   updateOrganizationProfile: Organization;
   updateOrganizationSettings: OrganizationSettings;
   updatePipelineStage: PipelineStage;
+  updateSavedView: SavedView;
   updateUserRole: User;
   upsertCurrencyRate: OrganizationCurrencyRate;
   upsertWinLossReason: WinLossReason;
@@ -813,6 +850,11 @@ export type MutationCreatePipelineStageArgs = {
 };
 
 
+export type MutationCreateSavedViewArgs = {
+  input: CreateSavedViewInput;
+};
+
+
 export type MutationDeactivatePipelineStageArgs = {
   migrateDealsToStageId?: InputMaybe<Scalars['UUID']['input']>;
   stageId: Scalars['UUID']['input'];
@@ -851,6 +893,11 @@ export type MutationDeleteDealArgs = {
 export type MutationDeleteLeadArgs = {
   id: Scalars['UUID']['input'];
   version: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteSavedViewArgs = {
+  id: Scalars['UUID']['input'];
 };
 
 
@@ -990,6 +1037,12 @@ export type MutationUpdatePipelineStageArgs = {
 };
 
 
+export type MutationUpdateSavedViewArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateSavedViewInput;
+};
+
+
 export type MutationUpdateUserRoleArgs = {
   role: UserRole;
   userId: Scalars['UUID']['input'];
@@ -1114,6 +1167,7 @@ export type Query = {
   deal?: Maybe<Deal>;
   deals: DealPage;
   findLeadDuplicates: Array<CrossEntityLeadDuplicateMatch>;
+  globalSearch: GlobalSearchResult;
   health: Scalars['String']['output'];
   lead?: Maybe<Lead>;
   leads: LeadPage;
@@ -1124,6 +1178,7 @@ export type Query = {
   pendingInvitations: Array<Invitation>;
   pipelineStages: Array<PipelineStage>;
   recycleBinItems: RecycleBinPage;
+  savedViews: Array<SavedView>;
   serverTime: Scalars['DateTime']['output'];
   winLossReasons: Array<WinLossReason>;
 };
@@ -1208,6 +1263,12 @@ export type QueryFindLeadDuplicatesArgs = {
 };
 
 
+export type QueryGlobalSearchArgs = {
+  limitPerType?: InputMaybe<Scalars['Int']['input']>;
+  query: Scalars['String']['input'];
+};
+
+
 export type QueryLeadArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -1233,6 +1294,11 @@ export type QueryPipelineStagesArgs = {
 export type QueryRecycleBinItemsArgs = {
   entityType: RecycleBinEntityType;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QuerySavedViewsArgs = {
+  entityType: SavedViewEntityType;
 };
 
 
@@ -1298,6 +1364,37 @@ export type RolePoliciesInput = {
   repCanReopenClosedDeals: Scalars['Boolean']['input'];
   repMaxDiscountPercent: Scalars['Decimal']['input'];
 };
+
+export type SavedView = {
+  __typename?: 'SavedView';
+  columnsJson?: Maybe<Array<Scalars['String']['output']>>;
+  createdAt: Scalars['DateTime']['output'];
+  createdById: Scalars['UUID']['output'];
+  entityType: SavedViewEntityType;
+  filtersJson: Scalars['JSONObject']['output'];
+  id: Scalars['UUID']['output'];
+  isShared: Scalars['Boolean']['output'];
+  isSystemPreset: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  organizationId: Scalars['UUID']['output'];
+  sortJson: Scalars['JSONObject']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export enum SavedViewEntityType {
+  Company = 'COMPANY',
+  Contact = 'CONTACT',
+  Deal = 'DEAL',
+  Lead = 'LEAD',
+  Task = 'TASK'
+}
+
+export enum SearchEntityType {
+  Company = 'COMPANY',
+  Contact = 'CONTACT',
+  Deal = 'DEAL',
+  Lead = 'LEAD'
+}
 
 export type SoftDeleteResult = {
   __typename?: 'SoftDeleteResult';
@@ -1416,6 +1513,14 @@ export type UpdatePipelineStageInput = {
   slug?: InputMaybe<Scalars['String']['input']>;
   staleDaysOverride?: InputMaybe<Scalars['Int']['input']>;
   winProbability?: InputMaybe<Scalars['Decimal']['input']>;
+};
+
+export type UpdateSavedViewInput = {
+  columnsJson?: InputMaybe<Array<Scalars['String']['input']>>;
+  filtersJson?: InputMaybe<Scalars['JSONObject']['input']>;
+  isShared?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  sortJson?: InputMaybe<Scalars['JSONObject']['input']>;
 };
 
 export type UpsertCurrencyRateInput = {

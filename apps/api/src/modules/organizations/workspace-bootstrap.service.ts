@@ -3,7 +3,9 @@ import {
   DEFAULT_LEAD_SCORING_RULES,
   DEFAULT_ORGANIZATION_SETTINGS,
   DEFAULT_PIPELINE_STAGES,
+  DEFAULT_SAVED_VIEWS,
   DEFAULT_WIN_LOSS_REASONS,
+  type BizPilotPrismaClient,
   Prisma,
 } from "@bizpilot/database";
 
@@ -77,5 +79,42 @@ export class WorkspaceBootstrapService {
         isActive: true,
       })),
     });
+  }
+
+  /**
+   * Idempotently seeds default system-preset SavedViews for an organization.
+   * Safe to call both during workspace registration and as a backfill for existing orgs.
+   */
+  async ensureDefaultSavedViews(
+    db: BizPilotPrismaClient | Prisma.TransactionClient,
+    organizationId: string,
+    createdById: string,
+  ): Promise<number> {
+    const existing = await db.savedView.findMany({
+      where: { organizationId, isSystemPreset: true },
+      select: { entityType: true, name: true },
+    });
+    const existingKeys = new Set(existing.map((v) => `${v.entityType}:${v.name}`));
+    const missing = DEFAULT_SAVED_VIEWS.filter(
+      (preset) => !existingKeys.has(`${preset.entityType}:${preset.name}`),
+    );
+    if (missing.length === 0) return 0;
+
+    await db.savedView.createMany({
+      data: missing.map((preset) => ({
+        organizationId,
+        createdById,
+        entityType: preset.entityType,
+        name: preset.name,
+        filtersJson: { ...preset.filtersJson } as Prisma.InputJsonValue,
+        sortJson: { ...preset.sortJson } as Prisma.InputJsonValue,
+        columnsJson: preset.columnsJson
+          ? ([...preset.columnsJson] as Prisma.InputJsonValue)
+          : undefined,
+        isShared: true,
+        isSystemPreset: true,
+      })),
+    });
+    return missing.length;
   }
 }

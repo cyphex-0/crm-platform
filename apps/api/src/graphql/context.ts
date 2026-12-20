@@ -14,6 +14,8 @@ import type { LeadService } from "../modules/leads/lead.service.js";
 import type { OrganizationService } from "../modules/organizations/organization.service.js";
 import type { PipelineStageService } from "../modules/organizations/pipeline-stage.service.js";
 import type { UserManagementService } from "../modules/organizations/user-management.service.js";
+import type { SavedViewService } from "../modules/saved-views/saved-view.service.js";
+import type { GlobalSearchService } from "../modules/search/global-search.service.js";
 import type { AuthContext } from "../types/express.d.js";
 import type { AppDataLoaders } from "./dataloaders.js";
 
@@ -30,6 +32,8 @@ export interface GraphQLServices {
   pipelineStageService: PipelineStageService;
   auditLogService: AuditLogService;
   recycleBinService: RecycleBinService;
+  globalSearchService: GlobalSearchService;
+  savedViewService: SavedViewService;
 }
 
 export interface GraphQLContext {

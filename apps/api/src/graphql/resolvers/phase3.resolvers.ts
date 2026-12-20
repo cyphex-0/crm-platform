@@ -8,6 +8,13 @@ import { attachmentIdSchema } from "../../modules/attachments/attachment.schema.
 import { getRepVisibilityWhere } from "../../modules/common/rep-visibility.js";
 import { companyIdSchema, companyLinkSchema } from "../../modules/companies/company.schema.js";
 import { contactDeleteSchema, contactIdSchema } from "../../modules/contacts/contact.schema.js";
+import {
+  createSavedViewSchema,
+  savedViewEntityTypeSchema,
+  savedViewIdSchema,
+  updateSavedViewSchema,
+} from "../../modules/saved-views/saved-view.schema.js";
+import { globalSearchArgsSchema } from "../../modules/search/search.schema.js";
 import { requireGqlAuth, requireGqlPermission } from "../auth-guards.js";
 import type { GraphQLContext } from "../context.js";
 
@@ -40,6 +47,27 @@ export const phase3Resolvers = {
         return null;
       }
       return { contact };
+    },
+    globalSearch: async (
+      _parent: unknown,
+      args: { query: string; limitPerType?: number | null },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlAuth(ctx);
+      const parsed = globalSearchArgsSchema.parse({
+        query: args.query,
+        limitPerType: args.limitPerType ?? undefined,
+      });
+      return ctx.services.globalSearchService.search(auth, parsed.query, parsed.limitPerType);
+    },
+    savedViews: async (
+      _parent: unknown,
+      args: { entityType: string },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlAuth(ctx);
+      const { entityType } = savedViewEntityTypeSchema.parse(args);
+      return ctx.services.savedViewService.list(auth, entityType);
     },
   },
 
@@ -95,6 +123,26 @@ export const phase3Resolvers = {
       const auth = await requireGqlAuth(ctx);
       const { id } = attachmentIdSchema.parse(args);
       return ctx.services.attachmentService.softDelete(auth, id, ctx.requestMeta);
+    },
+    createSavedView: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
+      const auth = await requireGqlAuth(ctx);
+      const input = createSavedViewSchema.parse(args.input);
+      return ctx.services.savedViewService.create(auth, input, ctx.requestMeta);
+    },
+    updateSavedView: async (
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlAuth(ctx);
+      const { id } = savedViewIdSchema.parse({ id: args.id });
+      const input = updateSavedViewSchema.parse(args.input);
+      return ctx.services.savedViewService.update(auth, id, input, ctx.requestMeta);
+    },
+    deleteSavedView: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      const auth = await requireGqlAuth(ctx);
+      const { id } = savedViewIdSchema.parse(args);
+      return ctx.services.savedViewService.delete(auth, id, ctx.requestMeta);
     },
   },
 
