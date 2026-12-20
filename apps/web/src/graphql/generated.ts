@@ -737,6 +737,7 @@ export type Mutation = {
   restoreSoftDeletedRecord: RecycleBinActionResult;
   revokeInvitation: Invitation;
   softDeleteActivity: SoftDeleteResult;
+  softDeleteAttachment: SoftDeleteResult;
   softDeleteCompany: SoftDeleteResult;
   softDeleteContact: SoftDeleteResult;
   updateActivity: Activity;
@@ -911,6 +912,11 @@ export type MutationRevokeInvitationArgs = {
 
 
 export type MutationSoftDeleteActivityArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationSoftDeleteAttachmentArgs = {
   id: Scalars['UUID']['input'];
 };
 

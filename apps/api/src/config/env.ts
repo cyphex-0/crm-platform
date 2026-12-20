@@ -62,6 +62,18 @@ const envSchema = z
     S3_SECRET_ACCESS_KEY: z.string().min(1),
     S3_FORCE_PATH_STYLE: booleanStringSchema.default(true),
     MAX_ATTACHMENT_BYTES: z.coerce.number().int().positive().default(10485760),
+    ALLOWED_ATTACHMENT_MIME_TYPES: z
+      .string()
+      .min(1)
+      .default(
+        "application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      )
+      .transform((val) =>
+        val
+          .split(",")
+          .map((mime) => mime.trim().toLowerCase())
+          .filter((mime) => mime.length > 0),
+      ),
     MAX_LOGO_BYTES: z.coerce.number().int().positive().default(2097152),
     MAX_CSV_IMPORT_BYTES: z.coerce.number().int().positive().default(5242880),
     MAX_CSV_IMPORT_ROWS: z.coerce.number().int().positive().default(10000),

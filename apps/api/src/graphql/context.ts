@@ -5,6 +5,7 @@ import type { AuditLogService } from "../modules/audit-recycle/audit-log.service
 import type { RecycleBinService } from "../modules/audit-recycle/recycle-bin.service.js";
 import type { AuthService } from "../modules/auth/auth.service.js";
 import type { ActivityService } from "../modules/activities/activity.service.js";
+import type { AttachmentService } from "../modules/attachments/attachment.service.js";
 import type { CompanyService } from "../modules/companies/company.service.js";
 import type { RequestMeta } from "../modules/common/request-meta.js";
 import type { ContactService } from "../modules/contacts/contact.service.js";
@@ -19,6 +20,7 @@ import type { AppDataLoaders } from "./dataloaders.js";
 export interface GraphQLServices {
   authService: AuthService;
   activityService: ActivityService;
+  attachmentService: AttachmentService;
   companyService: CompanyService;
   contactService: ContactService;
   dealService: DealService;

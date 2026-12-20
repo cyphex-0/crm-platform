@@ -4,10 +4,11 @@ import {
   createActivitySchema,
   updateActivityNoteSchema,
 } from "../../modules/activities/activity.schema.js";
+import { attachmentIdSchema } from "../../modules/attachments/attachment.schema.js";
 import { getRepVisibilityWhere } from "../../modules/common/rep-visibility.js";
 import { companyIdSchema, companyLinkSchema } from "../../modules/companies/company.schema.js";
 import { contactDeleteSchema, contactIdSchema } from "../../modules/contacts/contact.schema.js";
-import { requireGqlPermission } from "../auth-guards.js";
+import { requireGqlAuth, requireGqlPermission } from "../auth-guards.js";
 import type { GraphQLContext } from "../context.js";
 
 export const phase3Resolvers = {
@@ -89,6 +90,11 @@ export const phase3Resolvers = {
       const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_DELETE);
       const { id } = activityIdSchema.parse(args);
       return ctx.services.activityService.softDelete(auth, id, ctx.requestMeta);
+    },
+    softDeleteAttachment: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      const auth = await requireGqlAuth(ctx);
+      const { id } = attachmentIdSchema.parse(args);
+      return ctx.services.attachmentService.softDelete(auth, id, ctx.requestMeta);
     },
   },
 

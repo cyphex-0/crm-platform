@@ -104,5 +104,6 @@ export const phase3TypeDefs = /* GraphQL */ `
     logActivity(input: LogActivityInput!): Activity!
     updateActivityNote(id: UUID!, input: UpdateActivityNoteInput!): Activity!
     softDeleteActivity(id: UUID!): SoftDeleteResult!
+    softDeleteAttachment(id: UUID!): SoftDeleteResult!
   }
 `;
