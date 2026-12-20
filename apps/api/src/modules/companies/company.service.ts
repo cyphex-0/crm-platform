@@ -1,5 +1,6 @@
 import {
   BadRequestError,
+  ConflictError,
   NotFoundError,
   Permission,
   VersionConflictError,
@@ -8,6 +9,7 @@ import {
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
+import { getRepVisibilityWhere } from "../common/rep-visibility.js";
 import { mapUniqueViolation, type RequestMeta } from "../common/request-meta.js";
 import {
   getDefaultPhoneCountry,
@@ -134,8 +136,9 @@ export class CompanyService {
 
   async getById(actor: AuthContext, id: string): Promise<CompanyDto> {
     assertPermission(actor.role, Permission.COMPANIES_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const company = await this.prisma.company.findFirst({
-      where: { id, organizationId: actor.organizationId, deletedAt: null },
+      where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
     });
     if (!company) throw new NotFoundError("Company not found", { companyId: id });
     return toDto(company);
@@ -147,11 +150,13 @@ export class CompanyService {
     pagination: CompanyPagination = { page: 1, pageSize: 25 },
   ): Promise<CompanyListResult> {
     assertPermission(actor.role, Permission.COMPANIES_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const page = Math.max(1, Math.trunc(pagination.page));
     const pageSize = clampPageSize(pagination.pageSize, this.maxPageSize);
     const where: Prisma.CompanyWhereInput = {
       organizationId: actor.organizationId,
       deletedAt: null,
+      ...visibilityWhere,
       ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
       ...(filters.search
         ? {
@@ -256,6 +261,21 @@ export class CompanyService {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.requireCompany(tx, actor.organizationId, id);
       if (current.version !== version) throw new VersionConflictError(version, current.version);
+      const openDealsCount = await tx.deal.count({
+        where: {
+          organizationId: actor.organizationId,
+          companyId: id,
+          deletedAt: null,
+          status: "OPEN",
+          stage: { isClosed: false },
+        },
+      });
+      if (openDealsCount > 0) {
+        throw new ConflictError("Cannot delete a company with open active deals", {
+          companyId: id,
+          openDealsCount,
+        });
+      }
       const deletedAt = new Date();
       const result = await tx.company.updateMany({
         where: { id, organizationId: actor.organizationId, deletedAt: null, version },

@@ -31,6 +31,8 @@ export type Activity = {
   __typename?: 'Activity';
   actor?: Maybe<User>;
   actorId: Scalars['UUID']['output'];
+  author?: Maybe<User>;
+  authorId?: Maybe<Scalars['UUID']['output']>;
   body?: Maybe<Scalars['String']['output']>;
   company?: Maybe<Company>;
   companyId?: Maybe<Scalars['UUID']['output']>;
@@ -42,15 +44,24 @@ export type Activity = {
   dealId?: Maybe<Scalars['UUID']['output']>;
   deletedAt?: Maybe<Scalars['DateTime']['output']>;
   dueAt?: Maybe<Scalars['DateTime']['output']>;
+  editedAt?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['UUID']['output'];
   lead?: Maybe<Lead>;
   leadId?: Maybe<Scalars['UUID']['output']>;
   occurredAt: Scalars['DateTime']['output'];
   organizationId: Scalars['UUID']['output'];
+  outcome?: Maybe<Scalars['String']['output']>;
   subject: Scalars['String']['output'];
   type: ActivityType;
   updatedAt: Scalars['DateTime']['output'];
 };
+
+export enum ActivityEntityType {
+  Company = 'COMPANY',
+  Contact = 'CONTACT',
+  Deal = 'DEAL',
+  Lead = 'LEAD'
+}
 
 export type ActivityFilterInput = {
   actorId?: InputMaybe<Scalars['UUID']['input']>;
@@ -65,9 +76,17 @@ export type ActivityPage = {
   __typename?: 'ActivityPage';
   items: Array<Activity>;
   page: Scalars['Int']['output'];
+  pageInfo?: Maybe<CursorPageInfo>;
   pageSize: Scalars['Int']['output'];
   totalCount: Scalars['Int']['output'];
   totalPages: Scalars['Int']['output'];
+};
+
+export type ActivityTimelinePage = {
+  __typename?: 'ActivityTimelinePage';
+  items: Array<Activity>;
+  pageInfo: CursorPageInfo;
+  totalCount: Scalars['Int']['output'];
 };
 
 export enum ActivityType {
@@ -81,6 +100,25 @@ export enum ActivityType {
   System = 'SYSTEM',
   TaskCompleted = 'TASK_COMPLETED'
 }
+
+export type Attachment = {
+  __typename?: 'Attachment';
+  activityId?: Maybe<Scalars['UUID']['output']>;
+  companyId?: Maybe<Scalars['UUID']['output']>;
+  contactId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  dealId?: Maybe<Scalars['UUID']['output']>;
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['UUID']['output'];
+  leadId?: Maybe<Scalars['UUID']['output']>;
+  mimeType: Scalars['String']['output'];
+  organizationId: Scalars['UUID']['output'];
+  originalFilename: Scalars['String']['output'];
+  sizeBytes: Scalars['Int']['output'];
+  storageKey: Scalars['String']['output'];
+  uploadedBy?: Maybe<User>;
+  uploadedById: Scalars['UUID']['output'];
+};
 
 export type AuditLog = {
   __typename?: 'AuditLog';
@@ -175,6 +213,16 @@ export type Company = {
   website?: Maybe<Scalars['String']['output']>;
 };
 
+export type Company360 = {
+  __typename?: 'Company360';
+  attachments: Array<Attachment>;
+  company: Company;
+  contacts: Array<Contact>;
+  deals: Array<Deal>;
+  openTasksCount: Scalars['Int']['output'];
+  timeline: ActivityTimelinePage;
+};
+
 export type CompanyFilterInput = {
   ownerId?: InputMaybe<Scalars['UUID']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
@@ -194,6 +242,7 @@ export type Contact = {
   company?: Maybe<Company>;
   companyId?: Maybe<Scalars['UUID']['output']>;
   createdAt: Scalars['DateTime']['output'];
+  deals: Array<Deal>;
   deletedAt?: Maybe<Scalars['DateTime']['output']>;
   email?: Maybe<Scalars['String']['output']>;
   firstName: Scalars['String']['output'];
@@ -208,6 +257,16 @@ export type Contact = {
   phone?: Maybe<Scalars['String']['output']>;
   updatedAt: Scalars['DateTime']['output'];
   version: Scalars['Int']['output'];
+};
+
+export type Contact360 = {
+  __typename?: 'Contact360';
+  attachments: Array<Attachment>;
+  company?: Maybe<Company>;
+  contact: Contact;
+  deals: Array<Deal>;
+  openTasksCount: Scalars['Int']['output'];
+  timeline: ActivityTimelinePage;
 };
 
 export type ContactCompanyLinkInput = {
@@ -393,6 +452,12 @@ export enum CsvImportRowStatus {
   Skipped = 'SKIPPED'
 }
 
+export type CursorPageInfo = {
+  __typename?: 'CursorPageInfo';
+  endCursor?: Maybe<Scalars['String']['output']>;
+  hasNextPage: Scalars['Boolean']['output'];
+};
+
 export type DeactivateStageResult = {
   __typename?: 'DeactivateStageResult';
   migratedDealCount: Scalars['Int']['output'];
@@ -423,6 +488,7 @@ export type Deal = {
   owner?: Maybe<User>;
   ownerId?: Maybe<Scalars['UUID']['output']>;
   position?: Maybe<Scalars['Decimal']['output']>;
+  stage?: Maybe<PipelineStage>;
   stageEnteredAt?: Maybe<Scalars['DateTime']['output']>;
   stageId: Scalars['UUID']['output'];
   status: DealStatus;
@@ -430,6 +496,7 @@ export type Deal = {
   updatedAt: Scalars['DateTime']['output'];
   value: Scalars['Decimal']['output'];
   version: Scalars['Int']['output'];
+  winLossReason?: Maybe<WinLossReason>;
 };
 
 export type DealFilterInput = {
@@ -625,6 +692,20 @@ export enum LeadStatus {
   Unqualified = 'UNQUALIFIED'
 }
 
+export type LogActivityInput = {
+  body?: InputMaybe<Scalars['String']['input']>;
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  completedAt?: InputMaybe<Scalars['DateTime']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  dealId?: InputMaybe<Scalars['UUID']['input']>;
+  dueAt?: InputMaybe<Scalars['DateTime']['input']>;
+  leadId?: InputMaybe<Scalars['UUID']['input']>;
+  occurredAt?: InputMaybe<Scalars['DateTime']['input']>;
+  outcome?: InputMaybe<Scalars['String']['input']>;
+  subject: Scalars['String']['input'];
+  type: ActivityType;
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   bulkAssignLeads: BulkLeadOperationResult;
@@ -649,12 +730,17 @@ export type Mutation = {
   linkContactCompany: Contact;
   linkContactToCompany: Scalars['Boolean']['output'];
   linkDealToCompany: Scalars['Boolean']['output'];
+  logActivity: Activity;
   markActivityComplete: Activity;
   purgeSoftDeletedRecord: RecycleBinActionResult;
   reorderPipelineStages: Array<PipelineStage>;
   restoreSoftDeletedRecord: RecycleBinActionResult;
   revokeInvitation: Invitation;
+  softDeleteActivity: SoftDeleteResult;
+  softDeleteCompany: SoftDeleteResult;
+  softDeleteContact: SoftDeleteResult;
   updateActivity: Activity;
+  updateActivityNote: Activity;
   updateCompany: Company;
   updateContact: Contact;
   updateDeal: Deal;
@@ -792,6 +878,11 @@ export type MutationLinkDealToCompanyArgs = {
 };
 
 
+export type MutationLogActivityArgs = {
+  input: LogActivityInput;
+};
+
+
 export type MutationMarkActivityCompleteArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -819,9 +910,32 @@ export type MutationRevokeInvitationArgs = {
 };
 
 
+export type MutationSoftDeleteActivityArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationSoftDeleteCompanyArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationSoftDeleteContactArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
 export type MutationUpdateActivityArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateActivityInput;
+};
+
+
+export type MutationUpdateActivityNoteArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateActivityNoteInput;
 };
 
 
@@ -986,7 +1100,9 @@ export type Query = {
   auditLogs: AuditLogPage;
   companies: CompanyPage;
   company?: Maybe<Company>;
+  company360?: Maybe<Company360>;
   contact?: Maybe<Contact>;
+  contact360?: Maybe<Contact360>;
   contacts: ContactPage;
   csvImportJob: CsvImportJob;
   deal?: Maybe<Deal>;
@@ -1008,8 +1124,13 @@ export type Query = {
 
 
 export type QueryActivitiesArgs = {
+  cursor?: InputMaybe<Scalars['String']['input']>;
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  entityType?: InputMaybe<ActivityEntityType>;
   filter?: InputMaybe<ActivityFilterInput>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+  types?: InputMaybe<Array<ActivityType>>;
 };
 
 
@@ -1035,7 +1156,17 @@ export type QueryCompanyArgs = {
 };
 
 
+export type QueryCompany360Args = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type QueryContactArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryContact360Args = {
   id: Scalars['UUID']['input'];
 };
 
@@ -1180,6 +1311,12 @@ export type UpdateActivityInput = {
   occurredAt?: InputMaybe<Scalars['DateTime']['input']>;
   subject?: InputMaybe<Scalars['String']['input']>;
   type?: InputMaybe<ActivityType>;
+};
+
+export type UpdateActivityNoteInput = {
+  body?: InputMaybe<Scalars['String']['input']>;
+  outcome?: InputMaybe<Scalars['String']['input']>;
+  subject?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateCompanyInput = {

@@ -1,0 +1,559 @@
+import { randomUUID } from "node:crypto";
+import argon2 from "argon2";
+import { disconnectPrisma } from "@bizpilot/database";
+import { ErrorCode } from "@bizpilot/shared";
+import request from "supertest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createLiveTestHarness, type LiveTestHarness } from "./phase1-helpers.js";
+
+async function registerOrganization(harness: LiveTestHarness, label: string) {
+  const suffix = randomUUID().slice(0, 8);
+  const response = await request(harness.runtime.app)
+    .post("/api/v1/auth/register-workspace")
+    .send({
+      organizationName: `${label} ${suffix}`,
+      fullName: `${label} Admin`,
+      email: `${label.toLowerCase().replaceAll(" ", "-")}-${suffix}@example.com`,
+      password: "Password123!",
+    });
+
+  expect(response.status, JSON.stringify(response.body)).toBe(201);
+  return {
+    id: response.body.organization.id as string,
+    token: response.body.accessToken as string,
+    userId: response.body.user.id as string,
+  };
+}
+
+async function graphqlRequest<TData = Record<string, unknown>>(
+  harness: LiveTestHarness,
+  token: string,
+  query: string,
+  variables: Record<string, unknown> = {},
+) {
+  const response = await request(harness.runtime.app)
+    .post("/graphql")
+    .set("Authorization", `Bearer ${token}`)
+    .send({ query, variables });
+
+  expect(response.status).toBe(200);
+  return response.body as {
+    data?: TData;
+    errors?: Array<{ message: string; extensions?: { code?: string; httpStatus?: number } }>;
+  };
+}
+
+describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & Soft-Delete Guard", () => {
+  let harness: LiveTestHarness;
+
+  beforeAll(async () => {
+    harness = await createLiveTestHarness();
+  }, 60_000);
+
+  afterAll(async () => {
+    if (harness) {
+      await harness.close();
+    }
+    await disconnectPrisma();
+  });
+
+  it("resolves company360 with 25 contacts, 20 deals, 50 activities, and 10 attachments in <= 12 SQL queries", async () => {
+    const org = await registerOrganization(harness, "NPlusOneOrg");
+    const openStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isClosed: false },
+      orderBy: { order: "asc" },
+    });
+
+    const company = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Acme 360 Corp",
+        normalizedName: "acme 360 corp",
+        domain: "acme360.example.com",
+        ownerId: org.userId,
+      },
+    });
+
+    const contacts = await Promise.all(
+      Array.from({ length: 25 }, (_, i) =>
+        harness.prisma.contact.create({
+          data: {
+            organizationId: org.id,
+            companyId: company.id,
+            firstName: `First${i}`,
+            lastName: `Last${i}`,
+            fullName: `First${i} Last${i}`,
+            email: `contact-${i}-${randomUUID().slice(0, 6)}@acme360.example.com`,
+            ownerId: org.userId,
+          },
+        }),
+      ),
+    );
+
+    const deals = await Promise.all(
+      Array.from({ length: 20 }, (_, i) =>
+        harness.prisma.deal.create({
+          data: {
+            organizationId: org.id,
+            companyId: company.id,
+            contactId: contacts[i % contacts.length]!.id,
+            stageId: openStage.id,
+            title: `Enterprise Deal ${i}`,
+            value: "1500.00",
+            amount: "1500.00",
+            baseAmount: "1500.00",
+            exchangeRateToBase: "1.000000",
+            currency: "USD",
+            status: "OPEN",
+            ownerId: org.userId,
+          },
+        }),
+      ),
+    );
+
+    await Promise.all(
+      Array.from({ length: 50 }, (_, i) =>
+        harness.prisma.activity.create({
+          data: {
+            organizationId: org.id,
+            type: i % 2 === 0 ? "CALL" : "NOTE",
+            subject: `Timeline Activity ${i}`,
+            body: `Activity body ${i}`,
+            actorId: org.userId,
+            authorId: org.userId,
+            companyId: company.id,
+            contactId: contacts[i % contacts.length]!.id,
+            dealId: deals[i % deals.length]!.id,
+            occurredAt: new Date(Date.now() - i * 60_000),
+            dueAt: i < 3 ? new Date(Date.now() + 86_400_000) : null,
+            completedAt: null,
+          },
+        }),
+      ),
+    );
+
+    await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        harness.prisma.attachment.create({
+          data: {
+            organizationId: org.id,
+            uploadedById: org.userId,
+            companyId: company.id,
+            storageKey: `org/${org.id}/attachments/${randomUUID()}-${i}.pdf`,
+            originalFilename: `proposal-${i}.pdf`,
+            mimeType: "application/pdf",
+            sizeBytes: 1024 + i,
+          },
+        }),
+      ),
+    );
+
+    let queryCount = 0;
+    let counting = false;
+    harness.prisma.$on("query", () => {
+      if (counting) {
+        queryCount += 1;
+      }
+    });
+
+    const query = `
+      query Company360($id: UUID!) {
+        company360(id: $id) {
+          company {
+            id
+            name
+            owner { id fullName }
+          }
+          contacts {
+            id
+            firstName
+            lastName
+            owner { id fullName }
+          }
+          deals {
+            id
+            title
+            stage { id name }
+            owner { id fullName }
+          }
+          attachments {
+            id
+            originalFilename
+            uploadedBy { id fullName }
+          }
+          openTasksCount
+          timeline {
+            totalCount
+            pageInfo { hasNextPage endCursor }
+            items {
+              id
+              subject
+              actor { id fullName }
+            }
+          }
+        }
+      }
+    `;
+
+    counting = true;
+    const result = await graphqlRequest<{
+      company360: {
+        company: { id: string; name: string };
+        contacts: Array<{ id: string }>;
+        deals: Array<{ id: string }>;
+        attachments: Array<{ id: string }>;
+        openTasksCount: number;
+        timeline: {
+          totalCount: number;
+          pageInfo: { hasNextPage: boolean; endCursor: string | null };
+          items: Array<{ id: string }>;
+        };
+      };
+    }>(harness, org.token, query, { id: company.id });
+    counting = false;
+
+    expect(result.errors).toBeUndefined();
+    const profile = result.data?.company360;
+    expect(profile).toBeDefined();
+    expect(profile?.company.id).toBe(company.id);
+    expect(profile?.contacts).toHaveLength(25);
+    expect(profile?.deals).toHaveLength(20);
+    expect(profile?.attachments).toHaveLength(10);
+    expect(profile?.openTasksCount).toBe(3);
+    expect(profile?.timeline.totalCount).toBe(50);
+    expect(profile?.timeline.items).toHaveLength(25);
+    expect(profile?.timeline.pageInfo.hasNextPage).toBe(true);
+    expect(profile?.timeline.pageInfo.endCursor).toBeTruthy();
+
+    expect(queryCount).toBeLessThanOrEqual(12);
+  }, 30_000);
+
+  it("propagates Deal activities to Company/Contact timelines, clears isAtRisk, supports cursor pagination & note edits", async () => {
+    const org = await registerOrganization(harness, "TimelineOrg");
+    const openStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isClosed: false },
+      orderBy: { order: "asc" },
+    });
+
+    const company = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Timeline Co",
+        normalizedName: "timeline co",
+        ownerId: org.userId,
+      },
+    });
+    const contact = await harness.prisma.contact.create({
+      data: {
+        organizationId: org.id,
+        companyId: company.id,
+        firstName: "Tariq",
+        lastName: "Hasan",
+        fullName: "Tariq Hasan",
+        ownerId: org.userId,
+      },
+    });
+    const deal = await harness.prisma.deal.create({
+      data: {
+        organizationId: org.id,
+        companyId: company.id,
+        contactId: contact.id,
+        stageId: openStage.id,
+        title: "Timeline Deal",
+        value: "5000.00",
+        currency: "USD",
+        status: "OPEN",
+        isAtRisk: true,
+        atRiskReason: "No activity for 7 days",
+        atRiskSince: new Date(),
+        ownerId: org.userId,
+      },
+    });
+
+    const logMutation = `
+      mutation LogActivity($input: LogActivityInput!) {
+        logActivity(input: $input) {
+          id
+          subject
+          outcome
+          companyId
+          contactId
+          dealId
+        }
+      }
+    `;
+
+    for (let i = 0; i < 3; i++) {
+      const res = await graphqlRequest<{
+        logActivity: {
+          id: string;
+          companyId: string | null;
+          contactId: string | null;
+          dealId: string | null;
+        };
+      }>(harness, org.token, logMutation, {
+        input: {
+          type: "CALL",
+          subject: `Follow-up call ${i}`,
+          outcome: "Answered",
+          body: `Discussed pricing ${i}`,
+          dealId: deal.id,
+        },
+      });
+      expect(res.errors).toBeUndefined();
+      expect(res.data?.logActivity.companyId).toBe(company.id);
+      expect(res.data?.logActivity.contactId).toBe(contact.id);
+      expect(res.data?.logActivity.dealId).toBe(deal.id);
+    }
+
+    // Verify lastActivityAt propagated and Deal.isAtRisk cleared
+    const [updatedDeal, updatedCompany, updatedContact] = await Promise.all([
+      harness.prisma.deal.findUniqueOrThrow({ where: { id: deal.id } }),
+      harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } }),
+      harness.prisma.contact.findUniqueOrThrow({ where: { id: contact.id } }),
+    ]);
+    expect(updatedDeal.isAtRisk).toBe(false);
+    expect(updatedDeal.lastActivityAt).not.toBeNull();
+    expect(updatedCompany.lastActivityAt).not.toBeNull();
+    expect(updatedContact.lastActivityAt).not.toBeNull();
+
+    // Verify contact360 resolves linked entities and timeline
+    const contact360Res = await graphqlRequest<{
+      contact360: {
+        contact: { id: string };
+        company: { id: string } | null;
+        deals: Array<{ id: string }>;
+        timeline: { totalCount: number; items: Array<{ id: string }> };
+      };
+    }>(
+      harness,
+      org.token,
+      `
+      query Contact360($id: UUID!) {
+        contact360(id: $id) {
+          contact { id }
+          company { id }
+          deals { id }
+          timeline {
+            totalCount
+            items { id }
+          }
+        }
+      }
+      `,
+      { id: contact.id },
+    );
+    expect(contact360Res.errors).toBeUndefined();
+    expect(contact360Res.data?.contact360.company?.id).toBe(company.id);
+    expect(contact360Res.data?.contact360.deals).toHaveLength(1);
+    expect(contact360Res.data?.contact360.timeline.totalCount).toBe(3);
+
+    // Verify cursor pagination on activities
+    const timelineQuery = `
+      query Timeline($entityType: ActivityEntityType!, $entityId: UUID!, $cursor: String, $limit: Int) {
+        activities(entityType: $entityType, entityId: $entityId, cursor: $cursor, limit: $limit) {
+          totalCount
+          pageInfo { hasNextPage endCursor }
+          items { id subject }
+        }
+      }
+    `;
+    const page1 = await graphqlRequest<{
+      activities: {
+        totalCount: number;
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        items: Array<{ id: string; subject: string }>;
+      };
+    }>(harness, org.token, timelineQuery, {
+      entityType: "COMPANY",
+      entityId: company.id,
+      limit: 2,
+    });
+    expect(page1.errors).toBeUndefined();
+    expect(page1.data?.activities.totalCount).toBe(3);
+    expect(page1.data?.activities.items).toHaveLength(2);
+    expect(page1.data?.activities.pageInfo.hasNextPage).toBe(true);
+
+    const page2 = await graphqlRequest<{
+      activities: {
+        totalCount: number;
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        items: Array<{ id: string; subject: string }>;
+      };
+    }>(harness, org.token, timelineQuery, {
+      entityType: "COMPANY",
+      entityId: company.id,
+      cursor: page1.data?.activities.pageInfo.endCursor,
+      limit: 2,
+    });
+    expect(page2.errors).toBeUndefined();
+    expect(page2.data?.activities.items).toHaveLength(1);
+    expect(page2.data?.activities.pageInfo.hasNextPage).toBe(false);
+    const page1Ids = new Set(page1.data?.activities.items.map((i) => i.id));
+    expect(page1Ids.has(page2.data!.activities.items[0]!.id)).toBe(false);
+
+    // Update note and soft-delete activity
+    const activityId = page2.data!.activities.items[0]!.id;
+    const editRes = await graphqlRequest<{
+      updateActivityNote: { id: string; body: string; editedAt: string | null };
+    }>(
+      harness,
+      org.token,
+      `
+      mutation UpdateNote($id: UUID!, $input: UpdateActivityNoteInput!) {
+        updateActivityNote(id: $id, input: $input) {
+          id
+          body
+          editedAt
+        }
+      }
+      `,
+      { id: activityId, input: { body: "Updated body text" } },
+    );
+    expect(editRes.errors).toBeUndefined();
+    expect(editRes.data?.updateActivityNote.body).toBe("Updated body text");
+    expect(editRes.data?.updateActivityNote.editedAt).not.toBeNull();
+
+    const delRes = await graphqlRequest<{ softDeleteActivity: { id: string } }>(
+      harness,
+      org.token,
+      `
+      mutation SoftDeleteActivity($id: UUID!) {
+        softDeleteActivity(id: $id) { id deletedAt }
+      }
+      `,
+      { id: activityId },
+    );
+    expect(delRes.errors).toBeUndefined();
+    expect(delRes.data?.softDeleteActivity.id).toBe(activityId);
+  });
+
+  it("blocks softDeleteCompany with CONFLICT when open deals exist, and enforces repVisibilityScope", async () => {
+    const org = await registerOrganization(harness, "GuardOrg");
+    const openStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isClosed: false },
+      orderBy: { order: "asc" },
+    });
+    const wonStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isClosed: true, isWon: true },
+    });
+
+    const company = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Guarded Co",
+        normalizedName: "guarded co",
+        ownerId: org.userId,
+      },
+    });
+    const deal = await harness.prisma.deal.create({
+      data: {
+        organizationId: org.id,
+        companyId: company.id,
+        stageId: openStage.id,
+        title: "Open Blocking Deal",
+        value: "1000.00",
+        currency: "USD",
+        status: "OPEN",
+        ownerId: org.userId,
+      },
+    });
+
+    const deleteCompanyMutation = `
+      mutation SoftDeleteCompany($id: UUID!, $version: Int!) {
+        softDeleteCompany(id: $id, version: $version) {
+          id
+          deletedAt
+        }
+      }
+    `;
+
+    const blocked = await graphqlRequest(harness, org.token, deleteCompanyMutation, {
+      id: company.id,
+      version: company.version,
+    });
+    expect(blocked.errors).toBeDefined();
+    expect(blocked.errors?.[0]?.extensions?.code).toBe(ErrorCode.CONFLICT);
+
+    // Close the deal, then softDeleteCompany should succeed
+    await harness.prisma.deal.update({
+      where: { id: deal.id },
+      data: { status: "WON", stageId: wonStage.id, closedAt: new Date() },
+    });
+
+    const allowed = await graphqlRequest<{ softDeleteCompany: { id: string; deletedAt: string } }>(
+      harness,
+      org.token,
+      deleteCompanyMutation,
+      { id: company.id, version: company.version },
+    );
+    expect(allowed.errors).toBeUndefined();
+    expect(allowed.data?.softDeleteCompany.id).toBe(company.id);
+
+    // Verify repVisibilityScope = OWN_ASSIGNED blocks REP from seeing Admin-owned company360
+    await harness.prisma.organizationSettings.update({
+      where: { organizationId: org.id },
+      data: { repVisibilityScope: "OWN_ASSIGNED" },
+    });
+    const repEmail = `rep-${randomUUID().slice(0, 8)}@example.com`;
+    const repUser = await harness.prisma.user.create({
+      data: {
+        organizationId: org.id,
+        email: repEmail,
+        normalizedEmail: repEmail,
+        passwordHash: await argon2.hash("Password123!"),
+        fullName: "Sales Rep",
+        role: "REP",
+        status: "ACTIVE",
+      },
+    });
+    const repLoginRes = await request(harness.runtime.app)
+      .post("/api/v1/auth/login")
+      .send({ email: repEmail, password: "Password123!" });
+    expect(repLoginRes.status).toBe(200);
+    const repToken = repLoginRes.body.accessToken as string;
+
+    const adminCompany = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Admin Only Co",
+        normalizedName: "admin only co",
+        ownerId: org.userId,
+      },
+    });
+    const repCompany = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Rep Own Co",
+        normalizedName: "rep own co",
+        ownerId: repUser.id,
+      },
+    });
+
+    const company360Query = `
+      query Company360($id: UUID!) {
+        company360(id: $id) {
+          company { id name }
+        }
+      }
+    `;
+
+    const hiddenRes = await graphqlRequest<{ company360: unknown }>(
+      harness,
+      repToken,
+      company360Query,
+      { id: adminCompany.id },
+    );
+    expect(hiddenRes.errors).toBeUndefined();
+    expect(hiddenRes.data?.company360).toBeNull();
+
+    const visibleRes = await graphqlRequest<{ company360: { company: { id: string } } | null }>(
+      harness,
+      repToken,
+      company360Query,
+      { id: repCompany.id },
+    );
+    expect(visibleRes.errors).toBeUndefined();
+    expect(visibleRes.data?.company360?.company.id).toBe(repCompany.id);
+  });
+});

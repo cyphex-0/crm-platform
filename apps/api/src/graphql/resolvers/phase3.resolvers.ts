@@ -1,0 +1,245 @@
+import { Permission } from "@bizpilot/shared";
+import {
+  activityIdSchema,
+  createActivitySchema,
+  updateActivityNoteSchema,
+} from "../../modules/activities/activity.schema.js";
+import { getRepVisibilityWhere } from "../../modules/common/rep-visibility.js";
+import { companyIdSchema, companyLinkSchema } from "../../modules/companies/company.schema.js";
+import { contactDeleteSchema, contactIdSchema } from "../../modules/contacts/contact.schema.js";
+import { requireGqlPermission } from "../auth-guards.js";
+import type { GraphQLContext } from "../context.js";
+
+export const phase3Resolvers = {
+  Query: {
+    company360: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const { id } = companyIdSchema.parse(args);
+      const visibilityWhere = await getRepVisibilityWhere(ctx.prisma, auth);
+      const company = await ctx.loaders.companyLoader.load({
+        orgId: auth.organizationId,
+        id,
+      });
+      if (!company) return null;
+      if (visibilityWhere.ownerId && company.ownerId !== visibilityWhere.ownerId) {
+        return null;
+      }
+      return { company };
+    },
+    contact360: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      const { id } = contactIdSchema.parse(args);
+      const visibilityWhere = await getRepVisibilityWhere(ctx.prisma, auth);
+      const contact = await ctx.loaders.contactLoader.load({
+        orgId: auth.organizationId,
+        id,
+      });
+      if (!contact) return null;
+      if (visibilityWhere.ownerId && contact.ownerId !== visibilityWhere.ownerId) {
+        return null;
+      }
+      return { contact };
+    },
+  },
+
+  Mutation: {
+    softDeleteCompany: async (
+      _parent: unknown,
+      args: { id: string; version: number },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_DELETE);
+      const { id } = companyIdSchema.parse({ id: args.id });
+      const { version } = companyLinkSchema.parse({ version: args.version });
+      return ctx.services.companyService.softDelete(auth, id, version, ctx.requestMeta);
+    },
+    softDeleteContact: async (
+      _parent: unknown,
+      args: { id: string; version: number },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.CONTACTS_DELETE);
+      const { id } = contactIdSchema.parse({ id: args.id });
+      const { version } = contactDeleteSchema.parse({ version: args.version });
+      return ctx.services.contactService.softDelete(auth, id, version, ctx.requestMeta);
+    },
+    logActivity: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
+      return ctx.services.activityService.create(
+        auth,
+        createActivitySchema.parse(args.input),
+        ctx.requestMeta,
+      );
+    },
+    updateActivityNote: async (
+      _parent: unknown,
+      args: { id: string; input: unknown },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
+      const { id } = activityIdSchema.parse({ id: args.id });
+      return ctx.services.activityService.updateNote(
+        auth,
+        id,
+        updateActivityNoteSchema.parse(args.input),
+        ctx.requestMeta,
+      );
+    },
+    softDeleteActivity: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_DELETE);
+      const { id } = activityIdSchema.parse(args);
+      return ctx.services.activityService.softDelete(auth, id, ctx.requestMeta);
+    },
+  },
+
+  Company360: {
+    contacts: async (
+      parent: { company: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      return ctx.loaders.contactsByCompanyLoader.load({
+        orgId: parent.company.organizationId,
+        id: parent.company.id,
+      });
+    },
+    deals: async (
+      parent: { company: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      await requireGqlPermission(ctx, Permission.DEALS_READ);
+      return ctx.loaders.dealsByCompanyLoader.load({
+        orgId: parent.company.organizationId,
+        id: parent.company.id,
+      });
+    },
+    attachments: async (
+      parent: { company: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      return ctx.loaders.attachmentsByEntityLoader.load({
+        orgId: parent.company.organizationId,
+        id: parent.company.id,
+      });
+    },
+    openTasksCount: async (
+      parent: { company: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      return ctx.loaders.openTasksCountLoader.load({
+        orgId: parent.company.organizationId,
+        id: parent.company.id,
+      });
+    },
+    timeline: async (
+      parent: { company: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
+      const page = await ctx.loaders.firstTimelinePageByEntityLoader.load({
+        orgId: parent.company.organizationId,
+        id: parent.company.id,
+      });
+      return {
+        items: page.items,
+        totalCount: page.totalCount,
+        pageInfo: {
+          hasNextPage: page.hasNextPage,
+          endCursor: page.endCursor,
+        },
+      };
+    },
+  },
+
+  Contact360: {
+    company: async (
+      parent: { contact: { organizationId: string; companyId: string | null } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      if (!parent.contact.companyId) return null;
+      return ctx.loaders.companyLoader.load({
+        orgId: parent.contact.organizationId,
+        id: parent.contact.companyId,
+      });
+    },
+    deals: async (
+      parent: { contact: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      await requireGqlPermission(ctx, Permission.DEALS_READ);
+      return ctx.loaders.dealsByContactLoader.load({
+        orgId: parent.contact.organizationId,
+        id: parent.contact.id,
+      });
+    },
+    attachments: async (
+      parent: { contact: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      return ctx.loaders.attachmentsByEntityLoader.load({
+        orgId: parent.contact.organizationId,
+        id: parent.contact.id,
+      });
+    },
+    openTasksCount: async (
+      parent: { contact: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      return ctx.loaders.openTasksCountLoader.load({
+        orgId: parent.contact.organizationId,
+        id: parent.contact.id,
+      });
+    },
+    timeline: async (
+      parent: { contact: { organizationId: string; id: string } },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
+      const page = await ctx.loaders.firstTimelinePageByEntityLoader.load({
+        orgId: parent.contact.organizationId,
+        id: parent.contact.id,
+      });
+      return {
+        items: page.items,
+        totalCount: page.totalCount,
+        pageInfo: {
+          hasNextPage: page.hasNextPage,
+          endCursor: page.endCursor,
+        },
+      };
+    },
+  },
+
+  Attachment: {
+    uploadedBy: async (
+      parent: { organizationId: string; uploadedById: string },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      return ctx.loaders.userLoader.load({
+        orgId: parent.organizationId,
+        id: parent.uploadedById,
+      });
+    },
+  },
+};
