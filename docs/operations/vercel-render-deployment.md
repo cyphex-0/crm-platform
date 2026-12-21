@@ -91,25 +91,26 @@ This guide deploys the `main` branch on a **$0 free-tier stack** with zero paid 
 
 ### B. Optional / Pre-Configured in `render.yaml`
 
-| Variable                        | Render Free Value             | Purpose                                                               |
-| :------------------------------ | :---------------------------- | :-------------------------------------------------------------------- |
-| `NODE_ENV`                      | `production`                  | Production error masking & cookie behavior                            |
-| `NODE_OPTIONS`                  | `--max-old-space-size=384`    | Safe heap cap within 512 MB RAM (headroom for Argon2id)               |
-| `RUN_MODE`                      | `all`                         | Single-process API + Socket.IO (+ worker when enabled)                |
-| `TRUST_PROXY_HOPS`              | `1`                           | Render reverse proxy (`2` only if needed for Vercel→Render client IP) |
-| `DATABASE_POOL_MAX`             | `5`                           | Caps `pg.Pool` (advisory locks) for Neon Free                         |
-| `REDIS_REQUIRED`                | `false`                       | Native single-node in-memory mode (`REDIS_URL` omitted)               |
-| `REDIS_URL`                     | _(omitted)_                   | Optional Upstash `rediss://...` TLS URL                               |
-| `COOKIE_DOMAIN`                 | _(omitted — do NOT set `""`)_ | Host-only first-party cookie on `*.vercel.app`                        |
-| `COOKIE_SECURE`                 | `true`                        | HTTPS only                                                            |
-| `COOKIE_SAME_SITE`              | `lax`                         | First-party via Vercel rewrite proxy                                  |
-| `S3_FORCE_PATH_STYLE`           | `false`                       | Virtual-hosted style for B2/R2 (`true` only for local MinIO)          |
-| `AI_PROVIDER`                   | `disabled`                    | No LLM key needed on `main`                                           |
-| `PDF_MAX_CONCURRENT_RENDERS`    | `2`                           | Memory-safe concurrency for 512 MB RAM (Phase 6)                      |
-| `GRAPHQL_INTROSPECTION_ENABLED` | `false`                       | Disabled in production                                                |
-| `CRON_ENABLED`                  | `false`                       | Zero scheduled jobs registered on `main`                              |
-| `DISABLE_DEMO_SEED`             | `false`                       | Set `true` to skip seeding `bizpilot-demo`                            |
-| `SEED_DEMO_PASSWORD`            | `BizPilot@2026`               | Sync with Vercel `NEXT_PUBLIC_DEMO_PASSWORD`                          |
+| Variable                        | Render Free Value             | Purpose                                                                     |
+| :------------------------------ | :---------------------------- | :-------------------------------------------------------------------------- |
+| `NODE_VERSION`                  | `20`                          | Pins Node 20 LTS (matches CI and Dockerfiles; avoids bleeding-edge Node 26) |
+| `NODE_ENV`                      | `production`                  | Production error masking & cookie behavior                                  |
+| `NODE_OPTIONS`                  | `--max-old-space-size=384`    | Safe heap cap within 512 MB RAM (headroom for Argon2id)                     |
+| `RUN_MODE`                      | `all`                         | Single-process API + Socket.IO (+ worker when enabled)                      |
+| `TRUST_PROXY_HOPS`              | `1`                           | Render reverse proxy (`2` only if needed for Vercel→Render client IP)       |
+| `DATABASE_POOL_MAX`             | `5`                           | Caps `pg.Pool` (advisory locks) for Neon Free                               |
+| `REDIS_REQUIRED`                | `false`                       | Native single-node in-memory mode (`REDIS_URL` omitted)                     |
+| `REDIS_URL`                     | _(omitted)_                   | Optional Upstash `rediss://...` TLS URL                                     |
+| `COOKIE_DOMAIN`                 | _(omitted — do NOT set `""`)_ | Host-only first-party cookie on `*.vercel.app`                              |
+| `COOKIE_SECURE`                 | `true`                        | HTTPS only                                                                  |
+| `COOKIE_SAME_SITE`              | `lax`                         | First-party via Vercel rewrite proxy                                        |
+| `S3_FORCE_PATH_STYLE`           | `false`                       | Virtual-hosted style for B2/R2 (`true` only for local MinIO)                |
+| `AI_PROVIDER`                   | `disabled`                    | No LLM key needed on `main`                                                 |
+| `PDF_MAX_CONCURRENT_RENDERS`    | `2`                           | Memory-safe concurrency for 512 MB RAM (Phase 6)                            |
+| `GRAPHQL_INTROSPECTION_ENABLED` | `false`                       | Disabled in production                                                      |
+| `CRON_ENABLED`                  | `false`                       | Zero scheduled jobs registered on `main`                                    |
+| `DISABLE_DEMO_SEED`             | `false`                       | Set `true` to skip seeding `bizpilot-demo`                                  |
+| `SEED_DEMO_PASSWORD`            | `BizPilot@2026`               | Sync with Vercel `NEXT_PUBLIC_DEMO_PASSWORD`                                |
 
 _Other schema defaults in `apps/api/src/config/env.ts`:_ `SLOW_QUERY_THRESHOLD_MS=250`, `REDIS_KEY_PREFIX=bizpilot:`, `JWT_ACCESS_TTL_SECONDS=900`, `REFRESH_TOKEN_TTL_DAYS=30`, `INVITE_TOKEN_TTL_HOURS=72`, `PASSWORD_RESET_TTL_MINUTES=30`, `LOGIN_MAX_ATTEMPTS=5`, `LOGIN_LOCKOUT_MINUTES=15`, `MAX_ATTACHMENT_BYTES=10485760`, `MAX_LOGO_BYTES=2097152`, `MAX_CSV_IMPORT_BYTES=5242880`, `MAX_CSV_IMPORT_ROWS=10000`, `OUTBOX_BATCH_SIZE=25`, `OUTBOX_MAX_ATTEMPTS=5`, `GRAPHQL_MAX_DEPTH=10`, `GRAPHQL_MAX_COMPLEXITY=1000`, `GRAPHQL_MAX_PAGE_SIZE=100`, `RATE_LIMIT_AUTH_WINDOW_MS=900000`, `RATE_LIMIT_AUTH_MAX=20`, `RATE_LIMIT_GRAPHQL_WINDOW_MS=60000`, `RATE_LIMIT_GRAPHQL_MAX=300`.
 
@@ -138,6 +139,7 @@ _Other schema defaults in `apps/api/src/config/env.ts`:_ `SLOW_QUERY_THRESHOLD_M
    - New → Blueprint → connect repo on `main`.
    - Generate `WEBHOOK_ENCRYPTION_KEY`: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - Fill `DATABASE_URL`, `API_PUBLIC_URL` (update right after Render assigns your URL if unknown), `WEB_PUBLIC_URL` + `CORS_ALLOWED_ORIGINS` (temporary `https://placeholder.vercel.app` until Step 5), `S3_*`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM_ADDRESS`.
+   - _(Manual Render setup note: set `NODE_VERSION=20` and prepend `mkdir -p "$HOME/bin" && ` before `corepack enable --install-directory "$HOME/bin"` in your Build Command.)_
    - Wait for build + `startCommand` (`prisma migrate deploy` + idempotent `seed.ts` + server boot on `0.0.0.0`) + `/health/live` green. Copy `https://<your-api>.onrender.com`.
 5. **Vercel Hobby (`apps/web`):**
    - Import repo → set **Root Directory** to `apps/web`.

@@ -14,10 +14,12 @@ services:
     branch: main
     autoDeploy: true
     healthCheckPath: /health/live
-    buildCommand: corepack enable --install-directory ~/bin && export PATH="$HOME/bin:$PATH" && pnpm install --frozen-lockfile --prod=false && pnpm --filter @bizpilot/database db:generate && pnpm --filter @bizpilot/api... build
+    buildCommand: mkdir -p "$HOME/bin" && corepack enable --install-directory "$HOME/bin" && export PATH="$HOME/bin:$PATH" && pnpm install --frozen-lockfile --prod=false && pnpm --filter @bizpilot/database db:generate && pnpm --filter @bizpilot/api... build
     startCommand: ./packages/database/node_modules/.bin/prisma migrate deploy --schema=packages/database/prisma && ./packages/database/node_modules/.bin/tsx packages/database/prisma/seed.ts && exec node apps/api/dist/index.js
     envVars:
       # --- Runtime & Memory Tuning (Render Free: 512 MB RAM, 1 instance) ---
+      - key: NODE_VERSION
+        value: "20"
       - key: NODE_ENV
         value: production
       - key: NODE_OPTIONS
