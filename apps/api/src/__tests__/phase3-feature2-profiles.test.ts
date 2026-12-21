@@ -960,4 +960,211 @@ describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & S
     expect(afterContact.lastActivityAt?.toISOString()).toBe(newerDate.toISOString());
     expect(afterDeal.isAtRisk).toBe(false);
   });
+
+  it("excludes cross-rep Deal activities on Contact360/Company360 timelines with accurate totalCount and blocks reassigned Deal activities", async () => {
+    const org = await registerOrganization(harness, "TimelineVisOrg");
+    await harness.prisma.organizationSettings.update({
+      where: { organizationId: org.id },
+      data: { repVisibilityScope: "OWN_ASSIGNED" },
+    });
+    const openStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isClosed: false },
+      orderBy: { order: "asc" },
+    });
+
+    const repEmail = `rep-tlvis-${randomUUID().slice(0, 8)}@example.com`;
+    const repUser = await harness.prisma.user.create({
+      data: {
+        organizationId: org.id,
+        email: repEmail,
+        normalizedEmail: repEmail,
+        passwordHash: await argon2.hash("Password123!"),
+        fullName: "Rep TimelineVis",
+        role: "REP",
+        status: "ACTIVE",
+      },
+    });
+    const repLoginRes = await request(harness.runtime.app)
+      .post("/api/v1/auth/login")
+      .send({ email: repEmail, password: "Password123!" });
+    expect(repLoginRes.status).toBe(200);
+    const repToken = repLoginRes.body.accessToken as string;
+
+    const repCompany = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Rep Owned Co",
+        normalizedName: "rep owned co",
+        ownerId: repUser.id,
+      },
+    });
+    const repContact = await harness.prisma.contact.create({
+      data: {
+        organizationId: org.id,
+        companyId: repCompany.id,
+        firstName: "Rep",
+        lastName: "Contact",
+        fullName: "Rep Contact",
+        ownerId: repUser.id,
+      },
+    });
+    const adminDeal = await harness.prisma.deal.create({
+      data: {
+        organizationId: org.id,
+        companyId: repCompany.id,
+        contactId: repContact.id,
+        stageId: openStage.id,
+        title: "Admin Deal On Rep Contact",
+        value: "7500.00",
+        currency: "USD",
+        status: "OPEN",
+        ownerId: org.userId,
+      },
+    });
+
+    // ADMIN logs an activity on ADMIN's Deal linked to REP's Contact and Company
+    const adminLogRes = await graphqlRequest<{ logActivity: { id: string } }>(
+      harness,
+      org.token,
+      `
+      mutation LogAdminDealAct($input: LogActivityInput!) {
+        logActivity(input: $input) { id }
+      }
+      `,
+      {
+        input: {
+          type: "CALL",
+          subject: "Confidential Admin Deal Call",
+          dealId: adminDeal.id,
+        },
+      },
+    );
+    expect(adminLogRes.errors).toBeUndefined();
+    const adminDealActivityId = adminLogRes.data!.logActivity.id;
+
+    // Seed 26 visible REP activities on repCompany (26 > 25 page size to test accurate totalCount)
+    const nowMs = Date.now();
+    await harness.prisma.activity.createMany({
+      data: Array.from({ length: 26 }, (_, i) => ({
+        organizationId: org.id,
+        type: "NOTE" as const,
+        subject: `Rep Company Note ${i}`,
+        actorId: repUser.id,
+        authorId: repUser.id,
+        companyId: repCompany.id,
+        occurredAt: new Date(nowMs - (i + 1) * 60_000),
+      })),
+    });
+
+    // REP contact360 timeline must exclude ADMIN's Deal activity
+    const contact360Res = await graphqlRequest<{
+      contact360: {
+        timeline: { totalCount: number; items: Array<{ id: string }> };
+      } | null;
+    }>(
+      harness,
+      repToken,
+      `
+      query Contact360Vis($id: UUID!) {
+        contact360(id: $id) {
+          timeline { totalCount items { id } }
+        }
+      }
+      `,
+      { id: repContact.id },
+    );
+    expect(contact360Res.errors).toBeUndefined();
+    expect(contact360Res.data?.contact360?.timeline.totalCount).toBe(0);
+    expect(
+      contact360Res.data?.contact360?.timeline.items.some((a) => a.id === adminDealActivityId),
+    ).toBe(false);
+
+    // REP company360 timeline must exclude ADMIN's Deal activity and report exact visible totalCount=26
+    const company360Res = await graphqlRequest<{
+      company360: {
+        timeline: {
+          totalCount: number;
+          pageInfo: { hasNextPage: boolean; endCursor: string | null };
+          items: Array<{ id: string }>;
+        };
+      } | null;
+    }>(
+      harness,
+      repToken,
+      `
+      query Company360Vis($id: UUID!) {
+        company360(id: $id) {
+          timeline {
+            totalCount
+            pageInfo { hasNextPage endCursor }
+            items { id }
+          }
+        }
+      }
+      `,
+      { id: repCompany.id },
+    );
+    expect(company360Res.errors).toBeUndefined();
+    expect(company360Res.data?.company360?.timeline.items).toHaveLength(25);
+    expect(company360Res.data?.company360?.timeline.totalCount).toBe(26);
+    expect(company360Res.data?.company360?.timeline.pageInfo.hasNextPage).toBe(true);
+    expect(
+      company360Res.data?.company360?.timeline.items.some((a) => a.id === adminDealActivityId),
+    ).toBe(false);
+
+    // Reassigned Deal: REP logs activity on own Deal, then Deal is reassigned to ADMIN -> REP gets NOT_FOUND
+    const repDeal = await harness.prisma.deal.create({
+      data: {
+        organizationId: org.id,
+        companyId: repCompany.id,
+        contactId: repContact.id,
+        stageId: openStage.id,
+        title: "Deal To Reassign",
+        value: "3000.00",
+        currency: "USD",
+        status: "OPEN",
+        ownerId: repUser.id,
+      },
+    });
+    const repActRes = await graphqlRequest<{ logActivity: { id: string } }>(
+      harness,
+      repToken,
+      `
+      mutation LogRepDealAct($input: LogActivityInput!) {
+        logActivity(input: $input) { id }
+      }
+      `,
+      {
+        input: {
+          type: "NOTE",
+          subject: "Before reassignment note",
+          body: "Initial text",
+          dealId: repDeal.id,
+        },
+      },
+    );
+    expect(repActRes.errors).toBeUndefined();
+    const repDealActivityId = repActRes.data!.logActivity.id;
+
+    await harness.prisma.deal.update({
+      where: { id: repDeal.id },
+      data: { ownerId: org.userId },
+    });
+
+    const readAfterReassign = await graphqlRequest(
+      harness,
+      repToken,
+      `query ReadAct($id: UUID!) { activity(id: $id) { id } }`,
+      { id: repDealActivityId },
+    );
+    expect(readAfterReassign.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    const editAfterReassign = await graphqlRequest(
+      harness,
+      repToken,
+      `mutation EditAct($id: UUID!, $input: UpdateActivityNoteInput!) { updateActivityNote(id: $id, input: $input) { id } }`,
+      { id: repDealActivityId, input: { body: "Should be blocked" } },
+    );
+    expect(editAfterReassign.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+  });
 });

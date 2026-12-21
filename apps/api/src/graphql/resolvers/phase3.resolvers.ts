@@ -205,11 +205,11 @@ export const phase3Resolvers = {
       const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
       const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
-      const page = await ctx.loaders.firstTimelinePageByEntityLoader.load({
-        orgId: parent.company.organizationId,
-        id: parent.company.id,
-      });
       if (!visibility.ownerId) {
+        const page = await ctx.loaders.firstTimelinePageByEntityLoader.load({
+          orgId: parent.company.organizationId,
+          id: parent.company.id,
+        });
         return {
           items: page.items,
           totalCount: page.totalCount,
@@ -219,35 +219,15 @@ export const phase3Resolvers = {
           },
         };
       }
-      const [contacts, deals] = await Promise.all([
-        ctx.loaders.contactsByCompanyLoader.load({
-          orgId: parent.company.organizationId,
-          id: parent.company.id,
-        }),
-        ctx.loaders.dealsByCompanyLoader.load({
-          orgId: parent.company.organizationId,
-          id: parent.company.id,
-        }),
-      ]);
-      const visibleContactIds = new Set(
-        contacts.filter((c) => c.ownerId === visibility.ownerId).map((c) => c.id),
-      );
-      const visibleDealIds = new Set(
-        deals.filter((d) => d.ownerId === visibility.ownerId).map((d) => d.id),
-      );
-      const filteredItems = page.items.filter((item) => {
-        if (item.actorId === visibility.ownerId) return true;
-        if (item.dealId !== null) return visibleDealIds.has(item.dealId);
-        if (item.contactId !== null) return visibleContactIds.has(item.contactId);
-        return true;
+      const page = await ctx.services.activityService.listTimelineCursor(auth, {
+        entityType: "COMPANY",
+        entityId: parent.company.id,
+        limit: 25,
       });
       return {
-        items: filteredItems,
-        totalCount: filteredItems.length,
-        pageInfo: {
-          hasNextPage: page.hasNextPage,
-          endCursor: page.endCursor,
-        },
+        items: page.items,
+        totalCount: page.totalCount,
+        pageInfo: page.pageInfo ?? { hasNextPage: false, endCursor: null },
       };
     },
   },
@@ -314,19 +294,32 @@ export const phase3Resolvers = {
       _args: unknown,
       ctx: GraphQLContext,
     ) => {
-      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      const auth = await requireGqlPermission(ctx, Permission.CONTACTS_READ);
       await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
-      const page = await ctx.loaders.firstTimelinePageByEntityLoader.load({
-        orgId: parent.contact.organizationId,
-        id: parent.contact.id,
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      if (!visibility.ownerId) {
+        const page = await ctx.loaders.firstTimelinePageByEntityLoader.load({
+          orgId: parent.contact.organizationId,
+          id: parent.contact.id,
+        });
+        return {
+          items: page.items,
+          totalCount: page.totalCount,
+          pageInfo: {
+            hasNextPage: page.hasNextPage,
+            endCursor: page.endCursor,
+          },
+        };
+      }
+      const page = await ctx.services.activityService.listTimelineCursor(auth, {
+        entityType: "CONTACT",
+        entityId: parent.contact.id,
+        limit: 25,
       });
       return {
         items: page.items,
         totalCount: page.totalCount,
-        pageInfo: {
-          hasNextPage: page.hasNextPage,
-          endCursor: page.endCursor,
-        },
+        pageInfo: page.pageInfo ?? { hasNextPage: false, endCursor: null },
       };
     },
   },

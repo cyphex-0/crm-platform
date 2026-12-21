@@ -102,7 +102,6 @@ export class ActivityService {
     const ownerId = visibilityWhere.ownerId;
     return {
       OR: [
-        { actorId: ownerId },
         { deal: { ownerId, deletedAt: null } },
         {
           dealId: null,
@@ -111,6 +110,13 @@ export class ActivityService {
             { contact: { ownerId, deletedAt: null } },
             { company: { ownerId, deletedAt: null } },
           ],
+        },
+        {
+          dealId: null,
+          leadId: null,
+          contactId: null,
+          companyId: null,
+          actorId: ownerId,
         },
       ],
     };
@@ -352,10 +358,12 @@ export class ActivityService {
             ? { dealId: query.entityId }
             : { leadId: query.entityId };
 
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const baseWhere: Prisma.ActivityWhereInput = {
       organizationId: actor.organizationId,
       deletedAt: null,
       ...entityFilter,
+      ...this.buildActivityVisibilityWhere(visibilityWhere),
       ...(query.types && query.types.length > 0 ? { type: { in: query.types } } : {}),
     };
 
