@@ -41,6 +41,7 @@ export function GlobalSearchTrigger() {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -62,9 +63,11 @@ export function GlobalSearchTrigger() {
 
   useEffect(() => {
     if (open) {
+      wasOpenRef.current = true;
       setActiveIndex(0);
       window.setTimeout(() => inputRef.current?.focus(), 0);
-    } else {
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
       setRawQuery("");
       setDebouncedQuery("");
       triggerRef.current?.focus();

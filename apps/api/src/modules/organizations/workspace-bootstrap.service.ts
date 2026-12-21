@@ -82,39 +82,63 @@ export class WorkspaceBootstrapService {
   }
 
   /**
-   * Idempotently seeds default system-preset SavedViews for an organization.
-   * Safe to call both during workspace registration and as a backfill for existing orgs.
+   * Idempotently and race-safely seeds default system-preset SavedViews for an organization.
+   * Also removes any stale system presets that are no longer in `DEFAULT_SAVED_VIEWS`.
    */
   async ensureDefaultSavedViews(
     db: BizPilotPrismaClient | Prisma.TransactionClient,
     organizationId: string,
     createdById: string,
   ): Promise<number> {
-    const existing = await db.savedView.findMany({
-      where: { organizationId, isSystemPreset: true },
-      select: { entityType: true, name: true },
-    });
-    const existingKeys = new Set(existing.map((v) => `${v.entityType}:${v.name}`));
-    const missing = DEFAULT_SAVED_VIEWS.filter(
-      (preset) => !existingKeys.has(`${preset.entityType}:${preset.name}`),
-    );
-    if (missing.length === 0) return 0;
-
-    await db.savedView.createMany({
-      data: missing.map((preset) => ({
+    const validNames = DEFAULT_SAVED_VIEWS.map((p) => p.name);
+    await db.savedView.deleteMany({
+      where: {
         organizationId,
-        createdById,
-        entityType: preset.entityType,
-        name: preset.name,
-        filtersJson: { ...preset.filtersJson } as Prisma.InputJsonValue,
-        sortJson: { ...preset.sortJson } as Prisma.InputJsonValue,
-        columnsJson: preset.columnsJson
-          ? ([...preset.columnsJson] as Prisma.InputJsonValue)
-          : undefined,
-        isShared: true,
         isSystemPreset: true,
-      })),
+        name: { notIn: validNames },
+      },
     });
-    return missing.length;
+
+    let inserted = 0;
+    for (const preset of DEFAULT_SAVED_VIEWS) {
+      const filtersStr = JSON.stringify(preset.filtersJson);
+      const sortStr = JSON.stringify(preset.sortJson);
+      const columnsStr = preset.columnsJson ? JSON.stringify(preset.columnsJson) : null;
+      const count = await db.$executeRaw`
+        INSERT INTO "SavedView" (
+          "id",
+          "organizationId",
+          "createdById",
+          "entityType",
+          "name",
+          "filtersJson",
+          "sortJson",
+          "columnsJson",
+          "isShared",
+          "isSystemPreset",
+          "createdAt",
+          "updatedAt"
+        )
+        VALUES (
+          gen_random_uuid(),
+          ${organizationId}::uuid,
+          ${createdById}::uuid,
+          ${preset.entityType}::"SavedViewEntityType",
+          ${preset.name},
+          ${filtersStr}::jsonb,
+          ${sortStr}::jsonb,
+          ${columnsStr}::jsonb,
+          true,
+          true,
+          NOW(),
+          NOW()
+        )
+        ON CONFLICT ("organizationId", "entityType", "name")
+        WHERE "isSystemPreset" = true
+        DO NOTHING
+      `;
+      inserted += Number(count);
+    }
+    return inserted;
   }
 }

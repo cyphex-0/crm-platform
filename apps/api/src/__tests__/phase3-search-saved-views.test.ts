@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import argon2 from "argon2";
-import { disconnectPrisma } from "@bizpilot/database";
+import { DEFAULT_SAVED_VIEWS, disconnectPrisma } from "@bizpilot/database";
 import { ErrorCode } from "@bizpilot/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -352,6 +352,7 @@ describe("Phase 3 Global Search & Saved Views", () => {
           name
           isShared
           isSystemPreset
+          columnsJson
         }
       }
     `;
@@ -462,5 +463,154 @@ describe("Phase 3 Global Search & Saved Views", () => {
       { id: repCreatePersonal.data!.createSavedView.id, input: { isShared: true } },
     );
     expect(repPromoteShared.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+
+    // Negative: unsupported filter keys rejected by per-entityType Zod schema
+    const invalidFilterCreate = await graphqlRequest(harness, org.token, createMutation, {
+      input: {
+        entityType: "COMPANY",
+        name: "Invalid Filter View",
+        filtersJson: { lifecycleStatus: "ACTIVE_CUSTOMER" },
+        sortJson: { field: "name", direction: "asc" },
+      },
+    });
+    expect(invalidFilterCreate.errors).toBeDefined();
+
+    // columnsJson can be cleared with null (Prisma.DbNull)
+    const withCols = await graphqlRequest<{
+      createSavedView: { id: string; columnsJson: string[] | null };
+    }>(harness, org.token, createMutation, {
+      input: {
+        entityType: "COMPANY",
+        name: "Clearable Columns View",
+        filtersJson: { search: "Acme" },
+        sortJson: { field: "name", direction: "asc" },
+        columnsJson: ["name", "industry"],
+      },
+    });
+    expect(withCols.errors).toBeUndefined();
+    expect(withCols.data?.createSavedView.columnsJson).toEqual(["name", "industry"]);
+
+    const clearedCols = await graphqlRequest<{
+      updateSavedView: { id: string; columnsJson: string[] | null };
+    }>(
+      harness,
+      org.token,
+      `mutation($id: UUID!, $input: UpdateSavedViewInput!) { updateSavedView(id: $id, input: $input) { id columnsJson } }`,
+      { id: withCols.data!.createSavedView.id, input: { columnsJson: null } },
+    );
+    expect(clearedCols.errors).toBeUndefined();
+    expect(clearedCols.data?.updateSavedView.columnsJson).toBeNull();
+
+    // Cross-tenant SavedView list/edit/delete rejected
+    const orgB = await registerOrganization(harness, "SavedViewsOrgB");
+    const orgBViews = await graphqlRequest<{
+      savedViews: Array<{ id: string }>;
+    }>(harness, orgB.token, savedViewsQuery, { entityType: "COMPANY" });
+    expect(
+      orgBViews.data?.savedViews.some((v) => v.id === withCols.data!.createSavedView.id),
+    ).toBe(false);
+
+    const orgBEditOrgA = await graphqlRequest(
+      harness,
+      orgB.token,
+      `mutation($id: UUID!, $input: UpdateSavedViewInput!) { updateSavedView(id: $id, input: $input) { id } }`,
+      { id: withCols.data!.createSavedView.id, input: { name: "CrossTenantHack" } },
+    );
+    expect(orgBEditOrgA.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    const orgBDeleteOrgA = await graphqlRequest(
+      harness,
+      orgB.token,
+      `mutation($id: UUID!) { deleteSavedView(id: $id) { id deleted } }`,
+      { id: withCols.data!.createSavedView.id },
+    );
+    expect(orgBDeleteOrgA.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    // Concurrent ensureDefaultSavedViews creates no duplicates
+    await harness.prisma.savedView.deleteMany({
+      where: { organizationId: org.id, isSystemPreset: true },
+    });
+    await Promise.all([
+      harness.runtime.services.savedViewService.list(
+        { userId: org.userId, organizationId: org.id, role: "ADMIN", email: "a@test.com" },
+        "DEAL",
+      ),
+      harness.runtime.services.savedViewService.list(
+        { userId: org.userId, organizationId: org.id, role: "ADMIN", email: "a@test.com" },
+        "DEAL",
+      ),
+      harness.runtime.services.savedViewService.list(
+        { userId: org.userId, organizationId: org.id, role: "ADMIN", email: "a@test.com" },
+        "LEAD",
+      ),
+    ]);
+    const presetCount = await harness.prisma.savedView.count({
+      where: { organizationId: org.id, isSystemPreset: true },
+    });
+    expect(presetCount).toBe(DEFAULT_SAVED_VIEWS.length);
+  });
+
+  it("uses *_trgm_idx partial GIN indexes (EXPLAIN) and escapes LIKE wildcards", async () => {
+    const org = await registerOrganization(harness, "TrgmExplainOrg");
+    const uniqueSuffix = randomUUID().slice(0, 8);
+    await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: `Acme Normal ${uniqueSuffix}`,
+        normalizedName: `acme normal ${uniqueSuffix}`,
+        ownerId: org.userId,
+      },
+    });
+    const wildcardCompany = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: `100% Real_${uniqueSuffix}`,
+        normalizedName: `100% real_${uniqueSuffix}`,
+        ownerId: org.userId,
+      },
+    });
+
+    // Wildcard escaping: "100%" and "___" must not match "Acme Normal"
+    const pctResult = await harness.runtime.services.globalSearchService.search(
+      { userId: org.userId, organizationId: org.id, role: "ADMIN", email: "a@test.com" },
+      "100%",
+    );
+    expect(pctResult.companies.map((c) => c.id)).toEqual([wildcardCompany.id]);
+
+    const underscoreResult = await harness.runtime.services.globalSearchService.search(
+      { userId: org.userId, organizationId: org.id, role: "ADMIN", email: "a@test.com" },
+      "____",
+    );
+    expect(underscoreResult.companies).toEqual([]);
+
+    // Seed enough rows + ANALYZE so planner prefers *_trgm_idx over org-level B-tree scan
+    await harness.prisma.company.createMany({
+      data: Array.from({ length: 3000 }, (_, i) => ({
+        organizationId: org.id,
+        name: `OtherCo ${i} ${uniqueSuffix}`,
+        normalizedName: `otherco ${i} ${uniqueSuffix}`,
+        domain: `otherco-${i}-${uniqueSuffix}.example.com`,
+        ownerId: org.userId,
+      })),
+    });
+    await harness.prisma.$executeRaw`VACUUM ANALYZE "Company"`;
+
+    // EXPLAIN verification that raw-column % + deletedAt IS NULL hits *_trgm_idx
+    const explainLines = await harness.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SET LOCAL enable_seqscan = off`;
+      await tx.$executeRaw`SET LOCAL enable_indexscan = off`;
+      await tx.$executeRaw`SELECT set_config('pg_trgm.similarity_threshold', '0.3', true)`;
+      const rows = await tx.$queryRaw<Array<{ "QUERY PLAN": string }>>`
+        EXPLAIN (FORMAT TEXT)
+        SELECT "id"
+        FROM "Company"
+        WHERE "organizationId" = ${org.id}::uuid
+          AND "deletedAt" IS NULL
+          AND ("name" % 'Z9q' OR "domain" % 'Z9q')
+      `;
+      return rows.map((r) => r["QUERY PLAN"]).join("\n");
+    });
+
+    expect(explainLines).toMatch(/Company_name_trgm_idx|Company_domain_trgm_idx/);
   });
 });

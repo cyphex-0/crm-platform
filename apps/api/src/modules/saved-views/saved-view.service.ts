@@ -1,16 +1,22 @@
 import {
+  BadRequestError,
   ForbiddenError,
   NotFoundError,
   Permission,
   assertPermission,
   type SavedViewEntityType,
 } from "@bizpilot/shared";
-import type { BizPilotPrismaClient, Prisma, SavedView } from "@bizpilot/database";
+import { Prisma, type BizPilotPrismaClient, type SavedView } from "@bizpilot/database";
+import { ZodError } from "zod";
 import type { AuthContext } from "../../types/express.d.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type { RequestMeta } from "../common/request-meta.js";
 import type { WorkspaceBootstrapService } from "../organizations/workspace-bootstrap.service.js";
-import type { CreateSavedViewInput, UpdateSavedViewInput } from "./saved-view.schema.js";
+import {
+  validateFiltersForEntity,
+  type CreateSavedViewInput,
+  type UpdateSavedViewInput,
+} from "./saved-view.schema.js";
 
 export class SavedViewService {
   constructor(
@@ -113,7 +119,19 @@ export class SavedViewService {
       const data: Prisma.SavedViewUpdateInput = {};
       if (input.name !== undefined) data.name = input.name;
       if (input.filtersJson !== undefined) {
-        data.filtersJson = input.filtersJson as Prisma.InputJsonValue;
+        try {
+          data.filtersJson = validateFiltersForEntity(
+            current.entityType,
+            input.filtersJson,
+          ) as Prisma.InputJsonValue;
+        } catch (err) {
+          if (err instanceof ZodError) {
+            throw new BadRequestError("Invalid saved view filters", {
+              issues: err.issues,
+            });
+          }
+          throw err;
+        }
       }
       if (input.sortJson !== undefined) {
         data.sortJson = input.sortJson as Prisma.InputJsonValue;
@@ -121,7 +139,7 @@ export class SavedViewService {
       if (input.columnsJson !== undefined) {
         data.columnsJson =
           input.columnsJson === null
-            ? undefined
+            ? Prisma.DbNull
             : (input.columnsJson as Prisma.InputJsonValue);
       }
       if (input.isShared !== undefined) data.isShared = input.isShared;

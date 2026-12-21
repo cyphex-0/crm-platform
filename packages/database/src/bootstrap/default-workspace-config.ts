@@ -247,22 +247,8 @@ export const DEFAULT_SAVED_VIEWS: readonly DefaultSavedViewConfig[] = [
   {
     entityType: "LEAD",
     name: "Hot Leads",
-    filtersJson: { scoreTier: "HOT", statusNot: "CONVERTED" },
+    filtersJson: { minScore: 75 },
     sortJson: { field: "score", direction: "desc" },
     columnsJson: ["fullName", "companyName", "source", "score", "status", "owner"],
-  },
-  {
-    entityType: "COMPANY",
-    name: "Active Customers",
-    filtersJson: { lifecycleStatus: "ACTIVE_CUSTOMER" },
-    sortJson: { field: "name", direction: "asc" },
-    columnsJson: ["name", "domain", "industry", "owner", "contractEndDate"],
-  },
-  {
-    entityType: "CONTACT",
-    name: "Recently Active Contacts",
-    filtersJson: { hasRecentActivity: true },
-    sortJson: { field: "lastActivityAt", direction: "desc" },
-    columnsJson: ["fullName", "company", "email", "phone", "jobTitle", "lastActivityAt"],
   },
 ];
