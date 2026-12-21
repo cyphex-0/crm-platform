@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { open } from "node:fs/promises";
 import path from "node:path";
 import type { Readable } from "node:stream";
 import {
@@ -218,14 +217,87 @@ export class AttachmentService {
           id: links.activityId,
           organizationId: actor.organizationId,
           deletedAt: null,
-          ...(visibilityWhere.ownerId ? { actorId: visibilityWhere.ownerId } : {}),
         },
-        select: { id: true },
+        select: {
+          id: true,
+          actorId: true,
+          dealId: true,
+          leadId: true,
+          contactId: true,
+          companyId: true,
+        },
       });
       if (!activity) {
         throw new NotFoundError("Activity not found in organization", {
           activityId: links.activityId,
         });
+      }
+      if (visibilityWhere.ownerId) {
+        if (activity.dealId) {
+          const deal = await db.deal.findFirst({
+            where: {
+              id: activity.dealId,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+              ...visibilityWhere,
+            },
+            select: { id: true },
+          });
+          if (!deal) {
+            throw new NotFoundError("Activity not found in organization", {
+              activityId: links.activityId,
+            });
+          }
+        } else if (activity.leadId) {
+          const lead = await db.lead.findFirst({
+            where: {
+              id: activity.leadId,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+              ...visibilityWhere,
+            },
+            select: { id: true },
+          });
+          if (!lead) {
+            throw new NotFoundError("Activity not found in organization", {
+              activityId: links.activityId,
+            });
+          }
+        } else if (activity.contactId) {
+          const contact = await db.contact.findFirst({
+            where: {
+              id: activity.contactId,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+              ...visibilityWhere,
+            },
+            select: { id: true },
+          });
+          if (!contact) {
+            throw new NotFoundError("Activity not found in organization", {
+              activityId: links.activityId,
+            });
+          }
+        } else if (activity.companyId) {
+          const company = await db.company.findFirst({
+            where: {
+              id: activity.companyId,
+              organizationId: actor.organizationId,
+              deletedAt: null,
+              ...visibilityWhere,
+            },
+            select: { id: true },
+          });
+          if (!company) {
+            throw new NotFoundError("Activity not found in organization", {
+              activityId: links.activityId,
+            });
+          }
+        } else if (activity.actorId !== visibilityWhere.ownerId) {
+          throw new NotFoundError("Activity not found in organization", {
+            activityId: links.activityId,
+          });
+        }
       }
     }
   }
@@ -260,20 +332,26 @@ export class AttachmentService {
       );
     }
 
-    const handle = await open(tempFilePath, "r");
-    try {
-      const buffer = Buffer.alloc(4096);
-      const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
-      const head = buffer.subarray(0, bytesRead);
-      if (head.includes(0)) {
+    // Stream-scan the entire plain-text/CSV file (up to MAX_ATTACHMENT_BYTES) for null bytes and HTML/script markers.
+    let tail = "";
+    let totalScanned = 0;
+    const stream = createReadStream(tempFilePath, { highWaterMark: 16 * 1024 });
+    for await (const rawChunk of stream) {
+      const chunk = Buffer.isBuffer(rawChunk) ? rawChunk : Buffer.from(rawChunk);
+      totalScanned += chunk.length;
+      if (totalScanned > this.env.MAX_ATTACHMENT_BYTES) {
+        throw new BadRequestError(
+          `Attachment exceeds max allowed size (${this.env.MAX_ATTACHMENT_BYTES} bytes)`,
+        );
+      }
+      if (chunk.includes(0)) {
         throw new BadRequestError("Binary content is not allowed in plain text attachments");
       }
-      const textSample = head.toString("utf8");
-      if (HTML_OR_SCRIPT_PATTERN.test(textSample)) {
+      const combined = tail + chunk.toString("utf8");
+      if (HTML_OR_SCRIPT_PATTERN.test(combined)) {
         throw new BadRequestError("HTML, SVG, or script content is not permitted in attachments");
       }
-    } finally {
-      await handle.close();
+      tail = combined.slice(-32);
     }
 
     return { mimeType: expectedPlainMime, ext };
@@ -284,6 +362,7 @@ export class AttachmentService {
     input: UploadAttachmentInput,
     meta: RequestMeta = {},
   ): Promise<Attachment> {
+    assertPermission(actor.role, Permission.ATTACHMENTS_WRITE);
     const perms = getTargetPermissions(input, "write");
     for (const perm of perms) {
       assertPermission(actor.role, perm);
@@ -395,6 +474,7 @@ export class AttachmentService {
     id: string,
     meta: RequestMeta = {},
   ): Promise<AttachmentDeleteResult> {
+    assertPermission(actor.role, Permission.ATTACHMENTS_DELETE);
     return this.prisma.$transaction(async (tx) => {
       const current = await tx.attachment.findFirst({
         where: {
@@ -411,6 +491,8 @@ export class AttachmentService {
       for (const perm of perms) {
         assertPermission(actor.role, perm);
       }
+
+      await this.assertTargetEntitiesAccessible(tx, actor, current);
 
       const deletedAt = new Date();
       const result = await tx.attachment.updateMany({

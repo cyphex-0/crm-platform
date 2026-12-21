@@ -113,7 +113,6 @@ export function createAttachmentController(
         id: attachment.id,
         organizationId: attachment.organizationId,
         uploadedById: attachment.uploadedById,
-        storageKey: attachment.storageKey,
         originalFilename: attachment.originalFilename,
         mimeType: attachment.mimeType,
         sizeBytes: attachment.sizeBytes,

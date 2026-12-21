@@ -115,7 +115,6 @@ export type Attachment = {
   organizationId: Scalars['UUID']['output'];
   originalFilename: Scalars['String']['output'];
   sizeBytes: Scalars['Int']['output'];
-  storageKey: Scalars['String']['output'];
   uploadedBy?: Maybe<User>;
   uploadedById: Scalars['UUID']['output'];
 };

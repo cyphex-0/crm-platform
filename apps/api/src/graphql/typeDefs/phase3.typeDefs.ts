@@ -68,7 +68,6 @@ export const phase3TypeDefs = /* GraphQL */ `
     organizationId: UUID!
     uploadedById: UUID!
     uploadedBy: User
-    storageKey: String!
     originalFilename: String!
     mimeType: String!
     sizeBytes: Int!

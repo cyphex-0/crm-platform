@@ -131,7 +131,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, ReadonlySet<PermissionType>> = {
 };
 
 export function hasPermission(role: UserRole, permission: PermissionType): boolean {
-  return ROLE_PERMISSIONS[role].has(permission);
+  return ROLE_PERMISSIONS[role]?.has(permission) ?? false;
 }
 
 export function assertPermission(role: UserRole, permission: PermissionType): void {
