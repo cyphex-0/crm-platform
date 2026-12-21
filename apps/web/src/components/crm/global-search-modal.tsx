@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  BriefcaseBusiness,
-  Building2,
-  ContactRound,
-  Search,
-  UserRoundPlus,
-  X,
-} from "lucide-react";
+import { BriefcaseBusiness, Building2, ContactRound, Search, UserRoundPlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGlobalSearchQuery } from "../../graphql/generated";
@@ -21,10 +14,7 @@ interface SearchResultItem {
   href: string;
 }
 
-const GROUP_META: Record<
-  SearchResultItem["entityType"],
-  { label: string; icon: typeof Search }
-> = {
+const GROUP_META: Record<SearchResultItem["entityType"], { label: string; icon: typeof Search }> = {
   LEAD: { label: "Leads", icon: UserRoundPlus },
   CONTACT: { label: "Contacts", icon: ContactRound },
   COMPANY: { label: "Companies", icon: Building2 },

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import argon2 from "argon2";
 import { disconnectPrisma } from "@bizpilot/database";
-import { ErrorCode } from "@bizpilot/shared";
+import { ErrorCode, NotFoundError } from "@bizpilot/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createLiveTestHarness, type LiveTestHarness } from "./phase1-helpers.js";
@@ -808,6 +808,70 @@ describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & S
       { companyId: repACompany.id, contactId: repBContact.id, version: repBContact.version },
     );
     expect(linkRepBContact.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    // 6. Negative: softDeleteActivity, markComplete, softDeleteCompany, linkDealToCompany, and Company.{contacts,deals}
+    const delRepBAct = await graphqlRequest(
+      harness,
+      repA.token,
+      `mutation($id: UUID!) { softDeleteActivity(id: $id) { id } }`,
+      { id: repBActivity.id },
+    );
+    expect(delRepBAct.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+
+    const repAActor = {
+      userId: repA.user.id,
+      organizationId: org.id,
+      role: "REP" as const,
+      email: repA.user.email,
+    };
+    await expect(
+      harness.runtime.services.activityService.markComplete(repAActor, repBActivity.id),
+    ).rejects.toBeInstanceOf(NotFoundError);
+
+    const delAdminCo = await graphqlRequest(
+      harness,
+      repA.token,
+      `mutation($id: UUID!, $version: Int!) { softDeleteCompany(id: $id, version: $version) { id } }`,
+      { id: adminCompany.id, version: adminCompany.version },
+    );
+    expect(delAdminCo.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+
+    await expect(
+      harness.runtime.services.companyService.listContacts(repAActor, adminCompany.id),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      harness.runtime.services.companyService.listDeals(repAActor, adminCompany.id),
+    ).rejects.toBeInstanceOf(NotFoundError);
+
+    const linkRepBDeal = await graphqlRequest(
+      harness,
+      repA.token,
+      `mutation($companyId: UUID!, $dealId: UUID!, $version: Int!) { linkDealToCompany(companyId: $companyId, dealId: $dealId, version: $version) }`,
+      { companyId: repACompany.id, dealId: repBDeal.id, version: repBDeal.version },
+    );
+    expect(linkRepBDeal.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    const companyNestedRes = await graphqlRequest<{
+      company: {
+        contacts: Array<{ id: string }>;
+        deals: Array<{ id: string }>;
+      } | null;
+    }>(
+      harness,
+      repA.token,
+      `
+      query CompanyNested($id: UUID!) {
+        company(id: $id) {
+          contacts { id }
+          deals { id }
+        }
+      }
+      `,
+      { id: repACompany.id },
+    );
+    expect(companyNestedRes.errors).toBeUndefined();
+    expect(companyNestedRes.data?.company?.contacts.map((c) => c.id)).toEqual([repAContact.id]);
+    expect(companyNestedRes.data?.company?.deals.map((d) => d.id)).toEqual([repADeal.id]);
   });
 
   it("does not move lastActivityAt backwards when logging a backdated activity, while clearing Deal.isAtRisk", async () => {

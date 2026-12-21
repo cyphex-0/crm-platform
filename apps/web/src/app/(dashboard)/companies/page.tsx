@@ -164,8 +164,7 @@ export default function CompaniesPage() {
       setDeleteTarget(null);
       showToast({ title: "Company moved to recycle bin", variant: "success" });
     } catch (deleteError) {
-      const msg =
-        deleteError instanceof Error ? deleteError.message : "Unable to delete company";
+      const msg = deleteError instanceof Error ? deleteError.message : "Unable to delete company";
       setDeleteErrorMsg(msg);
       setDeleteTarget(null);
       showToast({

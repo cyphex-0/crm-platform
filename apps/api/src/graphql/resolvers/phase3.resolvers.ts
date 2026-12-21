@@ -60,11 +60,7 @@ export const phase3Resolvers = {
       });
       return ctx.services.globalSearchService.search(auth, parsed.query, parsed.limitPerType);
     },
-    savedViews: async (
-      _parent: unknown,
-      args: { entityType: string },
-      ctx: GraphQLContext,
-    ) => {
+    savedViews: async (_parent: unknown, args: { entityType: string }, ctx: GraphQLContext) => {
       const auth = await requireGqlAuth(ctx);
       const { entityType } = savedViewEntityTypeSchema.parse(args);
       return ctx.services.savedViewService.list(auth, entityType);

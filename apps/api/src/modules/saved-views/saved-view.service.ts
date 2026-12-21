@@ -37,11 +37,7 @@ export class SavedViewService {
       where: {
         organizationId: actor.organizationId,
         entityType,
-        OR: [
-          { createdById: actor.userId },
-          { isShared: true },
-          { isSystemPreset: true },
-        ],
+        OR: [{ createdById: actor.userId }, { isShared: true }, { isSystemPreset: true }],
       },
       orderBy: [{ isSystemPreset: "desc" }, { isShared: "desc" }, { name: "asc" }],
     });
@@ -138,9 +134,7 @@ export class SavedViewService {
       }
       if (input.columnsJson !== undefined) {
         data.columnsJson =
-          input.columnsJson === null
-            ? Prisma.DbNull
-            : (input.columnsJson as Prisma.InputJsonValue);
+          input.columnsJson === null ? Prisma.DbNull : (input.columnsJson as Prisma.InputJsonValue);
       }
       if (input.isShared !== undefined) data.isShared = input.isShared;
 

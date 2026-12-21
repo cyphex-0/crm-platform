@@ -234,7 +234,9 @@ describe("Phase 3 Attachments REST & GraphQL", () => {
       .set("Authorization", `Bearer ${orgA.token}`);
 
     expect(downloadRes.status).toBe(200);
-    expect(downloadRes.headers["content-disposition"]).toContain('attachment; filename="proposal.pdf"');
+    expect(downloadRes.headers["content-disposition"]).toContain(
+      'attachment; filename="proposal.pdf"',
+    );
     expect(downloadRes.headers["x-content-type-options"]).toBe("nosniff");
     expect(downloadRes.headers["content-type"]).toContain("application/pdf");
     expect(Buffer.from(downloadRes.body).equals(VALID_PDF_BUFFER)).toBe(true);

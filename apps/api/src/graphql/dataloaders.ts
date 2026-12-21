@@ -58,11 +58,7 @@ export interface AppDataLoaders {
   >;
   readonly attachmentsByEntityLoader: DataLoader<TenantEntityKey, Attachment[], string>;
   readonly openTasksCountLoader: DataLoader<TenantEntityKey, number, string>;
-  readonly firstTimelinePageByEntityLoader: DataLoader<
-    TenantEntityKey,
-    TimelineCursorPage,
-    string
-  >;
+  readonly firstTimelinePageByEntityLoader: DataLoader<TenantEntityKey, TimelineCursorPage, string>;
 }
 
 function createEntityLoader<T extends { id: string }>(

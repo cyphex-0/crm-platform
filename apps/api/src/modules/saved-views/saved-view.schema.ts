@@ -54,7 +54,10 @@ const taskFiltersSchema = z
   })
   .strict();
 
-export const FILTERS_SCHEMA_BY_ENTITY: Record<SavedViewEntityType, z.ZodType<Record<string, unknown>>> = {
+export const FILTERS_SCHEMA_BY_ENTITY: Record<
+  SavedViewEntityType,
+  z.ZodType<Record<string, unknown>>
+> = {
   LEAD: leadFiltersSchema,
   CONTACT: contactFiltersSchema,
   COMPANY: companyFiltersSchema,

@@ -16,10 +16,7 @@ import {
   ErrorFallback,
   SkeletonTable,
 } from "../../../../components/ui";
-import {
-  ActivityEntityType,
-  useCompany360Query,
-} from "../../../../graphql/generated";
+import { ActivityEntityType, useCompany360Query } from "../../../../graphql/generated";
 import { Permission, hasPermission } from "../../../../lib/permissions";
 import { useAuth } from "../../../../providers/auth-provider";
 

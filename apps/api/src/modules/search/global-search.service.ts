@@ -1,5 +1,5 @@
 import { Permission, hasPermission } from "@bizpilot/shared";
-import type { BizPilotPrismaClient } from "@bizpilot/database";
+import { Prisma, type BizPilotPrismaClient } from "@bizpilot/database";
 import type { AppEnv } from "../../config/env.js";
 import type { AuthContext } from "../../types/express.d.js";
 import { getRepVisibilityWhere } from "../common/rep-visibility.js";
@@ -32,6 +32,38 @@ interface RawSearchRow {
 
 export function escapeLikePattern(value: string): string {
   return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+export function buildCompanySearchSql(params: {
+  orgId: string;
+  ownerId: string | null;
+  query: string;
+  likePattern: string;
+  limit: number;
+}): Prisma.Sql {
+  const { orgId, ownerId, query, likePattern, limit } = params;
+  return Prisma.sql`
+    SELECT
+      "id",
+      "name" AS "title",
+      COALESCE(NULLIF("domain", ''), NULLIF("industry", '')) AS "subtitle",
+      GREATEST(
+        similarity("name", ${query}),
+        similarity(COALESCE("domain", ''), ${query})
+      )::float8 AS "score"
+    FROM "Company"
+    WHERE "organizationId" = ${orgId}::uuid
+      AND "deletedAt" IS NULL
+      AND (${ownerId}::uuid IS NULL OR "ownerId" = ${ownerId}::uuid)
+      AND (
+        "name" % ${query}
+        OR "domain" % ${query}
+        OR "name" ILIKE ${likePattern} ESCAPE '\'
+        OR "domain" ILIKE ${likePattern} ESCAPE '\'
+      )
+    ORDER BY "score" DESC, "updatedAt" DESC
+    LIMIT ${limit}
+  `;
 }
 
 export class GlobalSearchService {
@@ -131,28 +163,9 @@ export class GlobalSearchService {
           : Promise.resolve<RawSearchRow[]>([]);
 
         const companiesPromise = canReadCompanies
-          ? tx.$queryRaw<RawSearchRow[]>`
-              SELECT
-                "id",
-                "name" AS "title",
-                COALESCE(NULLIF("domain", ''), NULLIF("industry", '')) AS "subtitle",
-                GREATEST(
-                  similarity("name", ${query}),
-                  similarity(COALESCE("domain", ''), ${query})
-                )::float8 AS "score"
-              FROM "Company"
-              WHERE "organizationId" = ${orgId}::uuid
-                AND "deletedAt" IS NULL
-                AND (${ownerId}::uuid IS NULL OR "ownerId" = ${ownerId}::uuid)
-                AND (
-                  "name" % ${query}
-                  OR "domain" % ${query}
-                  OR "name" ILIKE ${likePattern} ESCAPE '\'
-                  OR "domain" ILIKE ${likePattern} ESCAPE '\'
-                )
-              ORDER BY "score" DESC, "updatedAt" DESC
-              LIMIT ${limit}
-            `
+          ? tx.$queryRaw<RawSearchRow[]>(
+              buildCompanySearchSql({ orgId, ownerId, query, likePattern, limit }),
+            )
           : Promise.resolve<RawSearchRow[]>([]);
 
         const dealsPromise = canReadDeals

@@ -61,7 +61,10 @@ export interface AttachmentDeleteResult {
 }
 
 function sanitizeFilename(raw: string): string {
-  const base = path.basename(raw).replace(/[\r\n"\\]/g, "_").trim();
+  const base = path
+    .basename(raw)
+    .replace(/[\r\n"\\]/g, "_")
+    .trim();
   return base.length > 0 ? base.slice(0, 255) : "attachment";
 }
 
@@ -161,7 +164,8 @@ export class AttachmentService {
         },
         select: { id: true },
       });
-      if (!lead) throw new NotFoundError("Lead not found in organization", { leadId: links.leadId });
+      if (!lead)
+        throw new NotFoundError("Lead not found in organization", { leadId: links.leadId });
     }
 
     if (links.contactId) {
@@ -208,7 +212,8 @@ export class AttachmentService {
         },
         select: { id: true },
       });
-      if (!deal) throw new NotFoundError("Deal not found in organization", { dealId: links.dealId });
+      if (!deal)
+        throw new NotFoundError("Deal not found in organization", { dealId: links.dealId });
     }
 
     if (links.activityId) {

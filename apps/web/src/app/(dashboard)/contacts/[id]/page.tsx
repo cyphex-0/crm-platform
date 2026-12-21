@@ -16,10 +16,7 @@ import {
   ErrorFallback,
   SkeletonTable,
 } from "../../../../components/ui";
-import {
-  ActivityEntityType,
-  useContact360Query,
-} from "../../../../graphql/generated";
+import { ActivityEntityType, useContact360Query } from "../../../../graphql/generated";
 import { Permission, hasPermission } from "../../../../lib/permissions";
 import { useAuth } from "../../../../providers/auth-provider";
 
@@ -111,7 +108,10 @@ export default function Contact360Page() {
               <div>
                 <p className="text-xs text-muted-foreground">Email</p>
                 {contact.email ? (
-                  <a href={`mailto:${contact.email}`} className="break-all text-primary hover:underline">
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="break-all text-primary hover:underline"
+                  >
                     {contact.email}
                   </a>
                 ) : (

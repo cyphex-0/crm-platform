@@ -102,12 +102,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
 
   const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
   const activityService = new ActivityService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
-  const attachmentService = new AttachmentService(
-    prisma,
-    env,
-    storageProvider,
-    auditLogService,
-  );
+  const attachmentService = new AttachmentService(prisma, env, storageProvider, auditLogService);
   const companyService = new CompanyService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const contactService = new ContactService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const dealService = new DealService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
@@ -149,11 +144,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     },
   );
   const globalSearchService = new GlobalSearchService(prisma, env);
-  const savedViewService = new SavedViewService(
-    prisma,
-    workspaceBootstrapService,
-    auditLogService,
-  );
+  const savedViewService = new SavedViewService(prisma, workspaceBootstrapService, auditLogService);
 
   const services: GraphQLServices = {
     authService,

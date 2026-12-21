@@ -22,11 +22,7 @@ interface SavedViewsBarProps {
   onApplyView: (view: SavedViewItem | null) => void;
 }
 
-export function SavedViewsBar({
-  entityType,
-  currentSearch,
-  onApplyView,
-}: SavedViewsBarProps) {
+export function SavedViewsBar({ entityType, currentSearch, onApplyView }: SavedViewsBarProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const canShare = user ? hasPermission(user.role, Permission.SAVED_VIEWS_SHARE) : false;

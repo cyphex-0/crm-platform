@@ -1,10 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import argon2 from "argon2";
-import { DEFAULT_SAVED_VIEWS, disconnectPrisma } from "@bizpilot/database";
+import { DEFAULT_SAVED_VIEWS, Prisma, disconnectPrisma } from "@bizpilot/database";
 import { ErrorCode } from "@bizpilot/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  buildCompanySearchSql,
+  escapeLikePattern,
+} from "../modules/search/global-search.service.js";
 import { createLiveTestHarness, type LiveTestHarness } from "./phase1-helpers.js";
 
 async function registerOrganization(harness: LiveTestHarness, label: string) {
@@ -219,12 +223,12 @@ describe("Phase 3 Global Search & Saved Views", () => {
     expect(orgASearch.data?.globalSearch.deals).toHaveLength(1);
     // Capped at GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE = 5, and excludes deleted + OrgB
     expect(orgASearch.data?.globalSearch.companies).toHaveLength(5);
-    expect(
-      orgASearch.data?.globalSearch.companies.some((c) => c.title.includes("Deleted")),
-    ).toBe(false);
-    expect(
-      orgASearch.data?.globalSearch.companies.some((c) => c.title.includes("OrgB")),
-    ).toBe(false);
+    expect(orgASearch.data?.globalSearch.companies.some((c) => c.title.includes("Deleted"))).toBe(
+      false,
+    );
+    expect(orgASearch.data?.globalSearch.companies.some((c) => c.title.includes("OrgB"))).toBe(
+      false,
+    );
     expect(elapsedMs).toBeLessThan(100);
 
     // Org B only sees OrgB Company
@@ -423,12 +427,9 @@ describe("Phase 3 Global Search & Saved Views", () => {
 
     const adminDelete = await graphqlRequest<{
       deleteSavedView: { id: string; deleted: boolean };
-    }>(
-      harness,
-      org.token,
-      `mutation($id: UUID!) { deleteSavedView(id: $id) { id deleted } }`,
-      { id: privateViewId },
-    );
+    }>(harness, org.token, `mutation($id: UUID!) { deleteSavedView(id: $id) { id deleted } }`, {
+      id: privateViewId,
+    });
     expect(adminDelete.errors).toBeUndefined();
     expect(adminDelete.data?.deleteSavedView.deleted).toBe(true);
 
@@ -506,9 +507,9 @@ describe("Phase 3 Global Search & Saved Views", () => {
     const orgBViews = await graphqlRequest<{
       savedViews: Array<{ id: string }>;
     }>(harness, orgB.token, savedViewsQuery, { entityType: "COMPANY" });
-    expect(
-      orgBViews.data?.savedViews.some((v) => v.id === withCols.data!.createSavedView.id),
-    ).toBe(false);
+    expect(orgBViews.data?.savedViews.some((v) => v.id === withCols.data!.createSavedView.id)).toBe(
+      false,
+    );
 
     const orgBEditOrgA = await graphqlRequest(
       harness,
@@ -595,19 +596,20 @@ describe("Phase 3 Global Search & Saved Views", () => {
     });
     await harness.prisma.$executeRaw`VACUUM ANALYZE "Company"`;
 
-    // EXPLAIN verification that raw-column % + deletedAt IS NULL hits *_trgm_idx
+    // EXPLAIN verification using the exact SQL built by GlobalSearchService
+    const companySql = buildCompanySearchSql({
+      orgId: org.id,
+      ownerId: null,
+      query: "Z9q",
+      likePattern: `%${escapeLikePattern("Z9q")}%`,
+      limit: 10,
+    });
     const explainLines = await harness.prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SET LOCAL enable_seqscan = off`;
       await tx.$executeRaw`SET LOCAL enable_indexscan = off`;
       await tx.$executeRaw`SELECT set_config('pg_trgm.similarity_threshold', '0.3', true)`;
-      const rows = await tx.$queryRaw<Array<{ "QUERY PLAN": string }>>`
-        EXPLAIN (FORMAT TEXT)
-        SELECT "id"
-        FROM "Company"
-        WHERE "organizationId" = ${org.id}::uuid
-          AND "deletedAt" IS NULL
-          AND ("name" % 'Z9q' OR "domain" % 'Z9q')
-      `;
+      const explainQuery = Prisma.sql`EXPLAIN (FORMAT TEXT) ${companySql}`;
+      const rows = await tx.$queryRaw<Array<{ "QUERY PLAN": string }>>(explainQuery);
       return rows.map((r) => r["QUERY PLAN"]).join("\n");
     });
 

@@ -307,12 +307,22 @@ export class CompanyService {
     assertPermission(actor.role, Permission.CONTACTS_READ);
     const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const company = await this.prisma.company.findFirst({
-      where: { id: companyId, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+      where: {
+        id: companyId,
+        organizationId: actor.organizationId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       select: { id: true },
     });
     if (!company) throw new NotFoundError("Company not found", { companyId });
     return this.prisma.contact.findMany({
-      where: { organizationId: actor.organizationId, companyId, deletedAt: null, ...visibilityWhere },
+      where: {
+        organizationId: actor.organizationId,
+        companyId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     });
   }
@@ -322,12 +332,22 @@ export class CompanyService {
     assertPermission(actor.role, Permission.DEALS_READ);
     const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const company = await this.prisma.company.findFirst({
-      where: { id: companyId, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+      where: {
+        id: companyId,
+        organizationId: actor.organizationId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       select: { id: true },
     });
     if (!company) throw new NotFoundError("Company not found", { companyId });
     const deals = await this.prisma.deal.findMany({
-      where: { organizationId: actor.organizationId, companyId, deletedAt: null, ...visibilityWhere },
+      where: {
+        organizationId: actor.organizationId,
+        companyId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     return deals.map((deal) => ({
@@ -354,7 +374,12 @@ export class CompanyService {
       const visibilityWhere = await getRepVisibilityWhere(tx, actor);
       await this.requireCompany(tx, actor, companyId);
       const contact = await tx.contact.findFirst({
-        where: { id: contactId, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+        where: {
+          id: contactId,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          ...visibilityWhere,
+        },
       });
       if (!contact) throw new NotFoundError("Contact not found in organization", { contactId });
       if (contact.version !== input.version)
@@ -396,7 +421,12 @@ export class CompanyService {
       const visibilityWhere = await getRepVisibilityWhere(tx, actor);
       await this.requireCompany(tx, actor, companyId);
       const deal = await tx.deal.findFirst({
-        where: { id: dealId, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+        where: {
+          id: dealId,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          ...visibilityWhere,
+        },
       });
       if (!deal) throw new NotFoundError("Deal not found in organization", { dealId });
       if (deal.version !== input.version)

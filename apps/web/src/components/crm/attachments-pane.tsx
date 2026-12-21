@@ -8,6 +8,8 @@ import {
 } from "../../graphql/generated";
 import { getAccessToken } from "../../lib/auth-session";
 import { publicEnv } from "../../lib/env";
+import { Permission, hasPermission } from "../../lib/permissions";
+import { useAuth } from "../../providers/auth-provider";
 import { useToast } from "../../providers/toast-provider";
 import {
   Button,
@@ -43,7 +45,12 @@ export function AttachmentsPane({
   canDelete,
   onMutated,
 }: AttachmentsPaneProps) {
+  const { user } = useAuth();
   const { showToast } = useToast();
+  const allowUpload =
+    canWrite && (user ? hasPermission(user.role, Permission.ATTACHMENTS_WRITE) : false);
+  const allowDelete =
+    canDelete && (user ? hasPermission(user.role, Permission.ATTACHMENTS_DELETE) : false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -167,7 +174,7 @@ export function AttachmentsPane({
           <CardDescription>{attachments.length} files</CardDescription>
         </div>
 
-        {canWrite ? (
+        {allowUpload ? (
           <>
             <input
               ref={fileInputRef}
@@ -194,10 +201,7 @@ export function AttachmentsPane({
         {uploading ? (
           <div className="space-y-1" aria-live="polite">
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full bg-primary transition-all"
-                style={{ width: `${progress}%` }}
-              />
+              <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
             </div>
             <p className="text-xs text-muted-foreground">Uploading... {progress}%</p>
           </div>
@@ -239,7 +243,7 @@ export function AttachmentsPane({
                   >
                     <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   </Button>
-                  {canDelete ? (
+                  {allowDelete ? (
                     <Button
                       type="button"
                       variant="ghost"
