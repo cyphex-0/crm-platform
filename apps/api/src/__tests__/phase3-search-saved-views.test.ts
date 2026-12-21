@@ -595,6 +595,25 @@ describe("Phase 3 Global Search & Saved Views", () => {
       where: { organizationId: org.id, isSystemPreset: true },
     });
     expect(presetCount).toBe(DEFAULT_SAVED_VIEWS.length);
+
+    // Repeated savedViews read skips INSERT/DELETE write queries when presets already match
+    const recordedQueries: string[] = [];
+    let captureQueries = false;
+    harness.prisma.$on("query", (event) => {
+      if (captureQueries) {
+        recordedQueries.push(event.query);
+      }
+    });
+    captureQueries = true;
+    await harness.runtime.services.savedViewService.list(
+      { userId: org.userId, organizationId: org.id, role: "ADMIN", email: "a@test.com" },
+      "DEAL",
+    );
+    captureQueries = false;
+    const presetWriteQueries = recordedQueries.filter((q) =>
+      /^\s*(INSERT|DELETE|UPDATE)\b/i.test(q),
+    );
+    expect(presetWriteQueries).toEqual([]);
   });
 
   it("uses *_trgm_idx partial GIN indexes (EXPLAIN) and escapes LIKE wildcards", async () => {

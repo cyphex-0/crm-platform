@@ -90,6 +90,18 @@ export class WorkspaceBootstrapService {
     organizationId: string,
     createdById: string,
   ): Promise<number> {
+    const existing = await db.savedView.findMany({
+      where: { organizationId, isSystemPreset: true },
+      select: { entityType: true, name: true },
+    });
+    const expectedKeys = new Set(DEFAULT_SAVED_VIEWS.map((p) => `${p.entityType}:${p.name}`));
+    if (
+      existing.length === expectedKeys.size &&
+      existing.every((v) => expectedKeys.has(`${v.entityType}:${v.name}`))
+    ) {
+      return 0;
+    }
+
     const validNames = DEFAULT_SAVED_VIEWS.map((p) => p.name);
     await db.savedView.deleteMany({
       where: {
