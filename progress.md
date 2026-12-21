@@ -1,19 +1,22 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-3-profiles-search` (synced with `origin/main` `eeb8d12`)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`
-- **Overall Status:** Phase 3 complete, synced with `origin/main` production deployment configs, and verified against live PostgreSQL, Redis, MinIO, and Mailpit services (`18/18` Turborepo tasks passing, `0` cached, `0` format/schema/codegen drift). Pending manual push, GitHub PR into `main`, and post-merge smoke tests.
+- **Active Feature Branch:** `phase-3-profiles-search` (pushed at `50a6561`; synced with `origin/main` `eeb8d12`)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3` (+ free-tier production deployment & demo experience on `main`)
+- **PR Compare URL:** <https://github.com/cyphex-0/crm-platform/compare/main...phase-3-profiles-search>
+- **Overall Status:** Phase 3 is merged via PR #7 (`5e2eec8`), synced with `origin/main` deployment configs (`66ed3b0`), hardened with post-audit fixes (`6d19314`, `03f3ce0`, `2a8d49c`, `50a6561`), verified against live local Docker services (`18/18` Turborepo tasks, `0` cached, `8/8` migrations, empty `migrate diff`, `0` format/schema/codegen drift), and pushed to `origin/phase-3-profiles-search`. Pending GitHub PR merge into `main`, Neon migration apply (`2` Phase 3 migrations via Render `startCommand`), and live post-merge smoke tests.
 
 ---
 
-## Completed Phases
+## Completed Phases & Milestones
 
-| Phase        | Scope                                                                               | Status   | Key Artifact / Migration                                                                                                                                               |
-| :----------- | :---------------------------------------------------------------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase 0A** | Monorepo foundation, shared primitives, fail-fast env, DB client & extensions       | Complete | `packages/database/prisma/migrations/000000000000_init_extensions/migration.sql`, `docs/adr/0001-monorepo-and-hybrid-api.md`                                           |
-| **Phase 0B** | Hybrid Express + Apollo GraphQL + Socket.IO scaffold, Next.js shell, CI & E2E smoke | Complete | `apps/api/src/app.ts`, `.github/workflows/ci.yml`, `tests/e2e/smoke.spec.ts`                                                                                           |
-| **Phase 1**  | Multi-Tenant Auth, RBAC, Workspace Bootstrap, Audit Log & Recycle Bin               | Complete | `packages/database/prisma/migrations/20261216152929_phase_1_auth_tenancy_governance/migration.sql`, `docs/adr/0002-phase1-auth-tenancy-and-extension-hooks.md`         |
-| **Phase 2**  | Lead Management, Deduplication, Streaming S3 CSV Import/Export & Atomic Conversion  | Complete | `packages/database/prisma/migrations/20261219132500_phase_2_hardening_and_indexes/migration.sql`, `apps/api/src/modules/leads/`, `apps/web/src/app/(dashboard)/leads/` |
+| Phase / Milestone     | Scope                                                                               | Status   | Key Artifact / Migration                                                                                                                                                 |
+| :-------------------- | :---------------------------------------------------------------------------------- | :------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 0A**          | Monorepo foundation, shared primitives, fail-fast env, DB client & extensions       | Complete | `packages/database/prisma/migrations/000000000000_init_extensions/migration.sql`, `docs/adr/0001-monorepo-and-hybrid-api.md`                                             |
+| **Phase 0B**          | Hybrid Express + Apollo GraphQL + Socket.IO scaffold, Next.js shell, CI & E2E smoke | Complete | `apps/api/src/app.ts`, `.github/workflows/ci.yml`, `tests/e2e/smoke.spec.ts`                                                                                             |
+| **Phase 1**           | Multi-Tenant Auth, RBAC, Workspace Bootstrap, Audit Log & Recycle Bin               | Complete | `packages/database/prisma/migrations/20261216152929_phase_1_auth_tenancy_governance/migration.sql`, `docs/adr/0002-phase1-auth-tenancy-and-extension-hooks.md`           |
+| **Phase 2**           | Lead Management, Deduplication, Streaming S3 CSV Import/Export & Atomic Conversion  | Complete | `packages/database/prisma/migrations/20261219132500_phase_2_hardening_and_indexes/migration.sql`, `apps/api/src/modules/leads/`, `apps/web/src/app/(dashboard)/leads/`   |
+| **Production & Demo** | Free-tier Vercel + Render + Neon + B2 deployment, 3-role demo seed & public landing | Complete | `render.yaml`, `apps/web/vercel.json`, `docs/operations/vercel-render-deployment.md`, `packages/database/src/bootstrap/demo-seed.ts` (`origin/main` `eeb8d12`)           |
+| **Phase 3**           | 360° Profiles, Unified Timeline, S3 Attachments, `Ctrl+K` Search & Saved Views      | Complete | `20261220160723_phase_3_attachments_saved_views_search`, `20261221153333_phase_3_saved_view_presets_unique_index`, `docs/adr/0003-phase3-profiles-attachments-search.md` |
 
 ---
 
@@ -81,25 +84,93 @@
 
 ---
 
-## Forward-Compatible Extension Hooks Status (Phase 2 Registered)
+## Live Free-Tier Production & Demo Experience (Synced from `origin/main` `eeb8d12`)
 
-| Hook / Registry                                         | Registration Location                                        | Status in Phase 2                                                                                          |
+- **Free-Tier Stack (`docs/operations/vercel-render-deployment.md`):** Vercel Hobby (`apps/web`), Render Free Web Service (`apps/api`, `512 MB` RAM, `NODE_VERSION=20`, `NODE_OPTIONS=--max-old-space-size=384`), Neon Free PostgreSQL (direct unpooled URL, `DATABASE_POOL_MAX=5`), private Backblaze B2 (`S3_FORCE_PATH_STYLE=false`), Brevo Free SMTP (`smtp-relay.brevo.com:587`), single-node fallback (`REDIS_REQUIRED=false`), `AI_PROVIDER=disabled`, `CRON_ENABLED=false`, and `cron-job.org` keep-alive targeting `GET`/`HEAD /health/live` (zero DB/Redis wakeups).
+- **Same-Origin Proxy & Auth Boundary:** `apps/web/next.config.ts` rewrites `/api/v1/:path*`, `/graphql`, and `/health/:path*` to `API_PROXY_TARGET` (inlining `NEXT_PUBLIC_API_URL=""` when unset) so host-only cookies (`bp_refresh_token`, `bp_has_session`) remain first-party on `*.vercel.app`; `apps/web/src/middleware.ts` excludes proxied paths from its matcher; Socket.IO connects directly via `NEXT_PUBLIC_SOCKET_URL`.
+- **Render Build & Boot Hardening (`render.yaml`, `bb85cb0`, `d4ff0c2`):** `mkdir -p "$HOME/bin"` before `corepack enable --install-directory "$HOME/bin"`, pinned `NODE_VERSION=20`, `@bizpilot/shared` built before `db:seed`, and `startCommand` runs `prisma migrate deploy`, idempotent `seed.ts`, and `node apps/api/dist/index.js`.
+- **Storage, Logging & Secret Hygiene (`62a5a34`, `657d26f`, `bbe5fbd`, `6c70941`):** Backblaze B2 checksum compatibility in `apps/api/src/infrastructure/storage/s3-storage.service.ts`, trailing-slash normalization in `apps/api/src/config/env.ts`, `/health/live` log suppression in `apps/api/src/app.ts`, organized root/API/web `.env.example` templates, and `.gitignore` protection for `apps/api/.env.render` and `apps/web/.env.vercel`.
+- **Demo Workspace & Public UI (`cb527a8`, `3f0ec13`, `dcda4dc`, `f08dd80`, `3f6a8c8`, `eeb8d12`):** Idempotent 3-role demo seed (`packages/database/src/bootstrap/demo-seed.ts`, toggled via `DISABLE_DEMO_SEED` / `SEED_DEMO_PASSWORD`), Quick Test Login panel on `/login` (toggled via `NEXT_PUBLIC_ENABLE_DEMO_LOGIN` / `NEXT_PUBLIC_DEMO_PASSWORD`), shared public navbar across `/`, `/login`, and `/register`, BizPilot CRM landing page on `/`, integration tests for demo seed + 3-role auth, and SVG favicon + Apple touch icon.
+
+---
+
+## Phase 3 Deliverables Summary
+
+### Database, Migrations & Shared Contracts (`packages/database`, `packages/shared`)
+
+- Added `SavedViewEntityType` enum (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK`), `Attachment`, and `SavedView` models in `packages/database/prisma/crm.prisma` (with relations in `organization.prisma` and `user.prisma`), re-exported from `packages/database/src/index.ts`.
+- Applied two forward-only migrations:
+  - `20261220160723_phase_3_attachments_saved_views_search`: creates `SavedViewEntityType`, `Attachment`, `SavedView`, foreign keys, composite indexes, and partial `gin_trgm_ops` indexes (`WHERE "deletedAt" IS NULL`) on `Lead("fullName")`, `Contact("fullName")`, and `Company("domain")` (complementing existing Phase 2 trigram indexes).
+  - `20261221153333_phase_3_saved_view_presets_unique_index`: removes stale presets (`Active Customers`, `Recently Active Contacts`), deduplicates existing presets, and creates partial unique index `SavedView_organizationId_entityType_name_preset_key` (`WHERE "isSystemPreset" = true`).
+- Added `DEFAULT_SAVED_VIEWS` (**3** supported presets: `TASK:My Overdue Tasks`, `DEAL:At Risk Deals`, `LEAD:Hot Leads`) in `packages/database/src/bootstrap/default-workspace-config.ts`, `SAVED_VIEW_ENTITY_TYPES` in `packages/shared/src/contracts/enums.ts`, and defensive optional chaining in `hasPermission` (`packages/shared/src/security/rbac.ts`).
+
+### Backend — 360° Profiles, DataLoaders & Timeline (`apps/api`)
+
+- Extended `apps/api/src/graphql/dataloaders.ts` with tenant-scoped `{ orgId, id }` loaders: `stageLoader`, `winLossReasonLoader`, `dealsByContactLoader`, `attachmentsByEntityLoader`, `openTasksCountLoader`, and SQL-bounded `firstTimelinePageByEntityLoader` (`ROW_NUMBER() OVER (PARTITION BY k.entity_id ORDER BY a."occurredAt" DESC, a."id" DESC)` + `COUNT(*) OVER (...)`).
+- Memoized `resolveActiveAuthContext` per `GraphQLContext` via `WeakMap` in `apps/api/src/graphql/auth-guards.ts` so `company360` / `contact360` share a single live-DB auth check (`<= 12` SQL queries).
+- Enforced `getRepVisibilityWhere` (`OWN_ASSIGNED`) across `CompanyService`, `ContactService`, `ActivityService` (including `listTimelineCursor` and strict parent-entity precedence: `deal` owner → `dealId: null` with `lead`/`contact`/`company` owner → unlinked `actorId`), and nested 360° resolvers (`Company360.timeline` & `Contact360.timeline` route through `activityService.listTimelineCursor` when `visibility.ownerId` is set, preserving exact visible `items`, `totalCount`, and `pageInfo`).
+- `ActivityService.create` propagates `Deal.companyId`/`Deal.primaryContactId`, updates `lastActivityAt` conditionally (only when `NULL` or `< occurredAt`), and clears `Deal.isAtRisk = false` atomically; `CompanyService.softDelete` rejects deletion with `CONFLICT` (`409`) when open non-deleted `Deal`s exist.
+
+### Backend — Secure Attachments (`/api/v1/attachments`)
+
+- Mounted `createAttachmentRouter` at `/api/v1/attachments` (`POST /`, `GET /:id/download`) with live auth (`createRequireAuth`), `multer.diskStorage` bounded by `env.MAX_ATTACHMENT_BYTES`, and GraphQL `softDeleteAttachment` per ADR-0001.
+- Enforces `Permission.ATTACHMENTS_WRITE` on upload, `Permission.ATTACHMENTS_DELETE` + `assertTargetEntitiesAccessible` on soft-delete, `file-type` magic-byte inspection against `ALLOWED_ATTACHMENT_MIME_TYPES` (blocking executables/HTML/SVG), full-file streaming text/CSV scan (16 KB chunks, 32-char overlap) for null bytes and HTML/script markers, stream draining on rejection, S3 cleanup on DB failure, and `Content-Disposition: attachment` + `X-Content-Type-Options: nosniff` on download.
+- Resolves `activityId` visibility through the activity's parent entity (`dealId` / `leadId` / `contactId` / `companyId`, falling back to `actorId` only when unlinked) and keeps internal `storageKey` strictly server-side.
+
+### Backend — Global Search (`Ctrl+K`) & Saved Views
+
+- **`GlobalSearchService` (`apps/api/src/modules/search/global-search.service.ts`):** Runs parallel parameterized `$queryRaw` queries inside `SET TRANSACTION READ ONLY` with `set_config('pg_trgm.similarity_threshold', ..., true)`, raw-column `%` and escaped `ILIKE ... ESCAPE '\'` predicates (hitting partial `*_trgm_idx` GIN indexes), `GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE`, `GLOBAL_SEARCH_MIN_SIMILARITY`, RBAC read permissions, and `repVisibilityScope`.
+- **`SavedViewService` (`apps/api/src/modules/saved-views/saved-view.service.ts`):** Enforces `Permission.SAVED_VIEWS_SHARE` on both create and update (including editing an already-shared view without `isShared: false`), validates `filtersJson` with strict per-`entityType` Zod schemas, clears `columnsJson` via `Prisma.DbNull`, and uses race-safe `ensureDefaultSavedViews` in `workspace-bootstrap.service.ts` (read-only pre-check skips `DELETE`/`INSERT` writes whenever existing presets exactly match `DEFAULT_SAVED_VIEWS`).
+- Added `ALLOWED_ATTACHMENT_MIME_TYPES`, `GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE`, and `GLOBAL_SEARCH_MIN_SIMILARITY` across `apps/api/src/config/env.ts`, `.env.example`, `apps/api/.env.example`, and `turbo.json` (`globalPassThroughEnv`).
+
+### GraphQL, Frontend & ADR (`apps/api/src/graphql`, `apps/web`, `docs/adr`)
+
+- Added `phase3.typeDefs.ts`, `phase3.resolvers.ts`, updated `schema.graphql`, `apps/web/src/graphql/phase3-profiles.graphql`, and regenerated `apps/web/src/graphql/generated.ts`.
+- Built `GlobalSearchTrigger` (`apps/web/src/components/crm/global-search-modal.tsx`, mounted in `dashboard-shell.tsx`, non-focus-stealing on mount), `SavedViewsBar` (`saved-views-bar.tsx`, `SAVED_VIEWS_SHARE`-gated share checkbox), `ActivityTimelinePane` (`activity-timeline-pane.tsx`), `AttachmentsPane` (`attachments-pane.tsx`, `ATTACHMENTS_WRITE`/`ATTACHMENTS_DELETE`-gated controls, relative same-origin URLs when `API_PROXY_TARGET` is enabled), upgraded `/contacts` & `/companies`, and built 3-pane 360° profiles at `/contacts/[id]` & `/companies/[id]`.
+- Documented architectural decisions and trade-offs in `docs/adr/0003-phase3-profiles-attachments-search.md`.
+
+### Phase 3 Merge, Sync & Post-Audit Hardening Commits (`phase-3-profiles-search`)
+
+| Commit    | Summary                                                                                                                                              |
+| :-------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `5e2eec8` | Merged PR #7 (`feat/phase-3-profiles-search` incl. `bfacf35`, `ab490a5`, `1e6ea0e`, `63cef64`, `b8fda9f`).                                           |
+| `66ed3b0` | Merged `origin/main` (`eeb8d12`) deployment configs; resolved `.env.example` preserving all keys.                                                    |
+| `6d19314` | Enforced Deal parent-entity precedence in `buildActivityVisibilityWhere` and accurate `OWN_ASSIGNED` timeline counts on `Company360` / `Contact360`. |
+| `03f3ce0` | Blocked editing existing shared `SavedView` records without `Permission.SAVED_VIEWS_SHARE`.                                                          |
+| `2a8d49c` | Skipped default preset `DELETE`/`INSERT` writes in `ensureDefaultSavedViews` when org presets match.                                                 |
+| `50a6561` | Aligned `apps/api/.env.example` Phase 3 defaults and updated `progress.md` (pushed to `origin`).                                                     |
+
+---
+
+## Forward-Compatible Extension Hooks Status
+
+| Hook / Registry                                         | Registration Location                                        | Current Status                                                                                             |
 | :------------------------------------------------------ | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
 | `PortfolioReassignmentRegistry`                         | `apps/api/src/modules/organizations/phase2-hooks.ts`         | Registered (`leads` + `deals` ownership reassignment inside `deactivateUser`'s `$transaction`).            |
 | `StageDealMigrationRegistry` (`StageDealMigrationHook`) | `apps/api/src/modules/organizations/phase2-hooks.ts`         | Registered (active Deal count + stage migration with `DealStageHistory` inside `deactivatePipelineStage`). |
 | `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts` | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL` with `deletedById` & active parent checks).               |
 
+> **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated purging of soft-deleted B2/S3 objects is deferred to Phase 5 `CLEANUP_CRON`.
+
 ---
 
-## Latest Verification Results (Uncached Run Against Live Docker Services)
+## Latest Verification Results (Local Isolated Docker DB, No Browsers)
 
-- **Prisma Validate, Generate, Deploy & Diff:** **8 / 8** migrations applied cleanly on fresh isolated local Docker DB (`20261220160723_phase_3_attachments_saved_views_search` and `20261221153333_phase_3_saved_view_presets_unique_index`); `prisma validate` valid; `prisma migrate diff --from-schema-datasource prisma --to-schema-datamodel prisma --script` returned `-- This is an empty migration.` (exit `0`).
-- **Workspace Pipeline (`pnpm turbo lint typecheck test test:integration build --force --ui=stream` & `pnpm format:check`):**
-  - **18 / 18** Turborepo tasks succeeded (`0 cached`, `1m48.177s`).
-  - `@bizpilot/shared:test`: **14 / 14** tests passed (`src/__tests__/shared.test.ts`).
-  - `@bizpilot/database:test`: **9 / 9** tests passed (`src/__tests__/unit.test.ts`, includes `origin/main` demo-seed unit tests).
-  - `@bizpilot/database:test:integration`: **4 / 4** tests passed (`src/__tests__/database.test.ts`, includes demo-seed idempotency test).
-  - `@bizpilot/api:test`: **11 / 11** test files, **45 / 45** tests passed:
+- **Verified Commits:** DB, Turbo, codegen, and schema checks ran on `2a8d49c` against isolated local DB `bizpilot_phase3_sync_verify` (dropped after verification); `pnpm format:check` ran clean (exit `0`) on `50a6561` (pushed to `origin/phase-3-profiles-search`).
+- **Prisma Validate, Generate, Deploy & Diff:** **8 / 8** migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff --from-schema-datasource prisma --to-schema-datamodel prisma --script` returned `-- This is an empty migration.`):
+  1. `000000000000_init_extensions`
+  2. `20261216152929_phase_1_auth_tenancy_governance`
+  3. `20261218093931_phase2_crm_indexes`
+  4. `20261218164849_phase_2_schema_histories_imports`
+  5. `20261218235900_add_csv_error_report_storage_key`
+  6. `20261219132500_phase_2_hardening_and_indexes`
+  7. `20261220160723_phase_3_attachments_saved_views_search`
+  8. `20261221153333_phase_3_saved_view_presets_unique_index`
+- **Workspace Pipeline (`pnpm turbo lint typecheck test test:integration build --force --ui=stream`):** **18 / 18** tasks passed (`0 cached`, `1m48.177s`), plus `pnpm format:check` exit `0`, `graphql:schema` exit `0`, and `codegen` exit `0` (`0` schema/codegen drift):
+  - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
+  - `@bizpilot/database:test`: **9 / 9** (`1/1` file, includes `origin/main` demo-seed unit tests)
+  - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file, includes demo-seed idempotency test)
+  - `@bizpilot/api:test`: **45 / 45** (`11/11` files):
     - `health.test.ts`: **8 / 8**
     - `demo-seed-auth.test.ts`: **1 / 1**
     - `phase1-auth-security.test.ts`: **5 / 5**
@@ -111,21 +182,25 @@
     - `phase3-feature2-profiles.test.ts`: **6 / 6**
     - `phase3-attachments.test.ts`: **2 / 2**
     - `phase3-search-saved-views.test.ts`: **3 / 3**
-  - `@bizpilot/web:build`: All **19** App Router `page.tsx` routes (including `/companies/[id]` and `/contacts/[id]`) + `/apple-icon` + `/icon.svg` + `/_not-found` + Next.js middleware (`35 kB`) compiled cleanly with `API_PROXY_TARGET` enabled (`0` lint/type/codegen drift).
-  - **Note:** `phase3-search-saved-views.test.ts` received a 1-line Prettier wrap after the Turbo run (verified via `pnpm format:check` exit `0`, zero logic change).
+  - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
+  - `@bizpilot/web:build`: **19** App Router `page.tsx` routes (including `/companies/[id]` and `/contacts/[id]`) + `/apple-icon` + `/icon.svg` + `/_not-found` + Next.js middleware (`35 kB`) compiled cleanly with synthetic `API_PROXY_TARGET` / `NEXT_PUBLIC_SOCKET_URL` and unset `NEXT_PUBLIC_API_URL`.
+- **Pending / Not Yet Executed:**
+  - Opening and merging the GitHub PR (`phase-3-profiles-search` → `main` via merge commit).
+  - Automatic Render deploy applying the `2` new Phase 3 migrations on live Neon PostgreSQL.
+  - Manual post-merge smoke tests on `https://crm-platform-cyphex.vercel.app` and `https://bizpilot-api-sote.onrender.com` (`Ctrl+K` search, `/contacts/[id]`, `/companies/[id]`, B2 attachment upload/download, and Saved Views).
 
 ---
 
-## Phase 3 Deliverables Summary
+## Known Deferred Items
 
-- **Database & Shared (`packages/database`, `packages/shared`):** Added `SavedViewEntityType`, `Attachment`, `SavedView`, forward migrations `20261220160723_phase_3_attachments_saved_views_search` (partial `gin_trgm_ops` indexes on `Lead(fullName)`, `Contact(fullName)`, `Company(domain)`) and `20261221153333_phase_3_saved_view_presets_unique_index` (partial unique index on system presets + stale preset cleanup), `DEFAULT_SAVED_VIEWS` in `default-workspace-config.ts`, `SAVED_VIEW_ENTITY_TYPES` in `enums.ts`, and defensive `hasPermission` optional chaining in `rbac.ts`.
-- **Backend (`apps/api`):** Extended `dataloaders.ts` (SQL-bounded `firstTimelinePageByEntityLoader` via `ROW_NUMBER()` + `stageLoader`, `winLossReasonLoader`, `dealsByContactLoader`, `attachmentsByEntityLoader`, `openTasksCountLoader`), memoized `requireGqlAuth` per request, enforced `OWN_ASSIGNED` across `ActivityService` (including `listTimelineCursor` and strict parent-entity precedence on reassigned Deals), `CompanyService`, `ContactService`, and nested 360° resolvers (`Company360.timeline` & `Contact360.timeline` with accurate visible `totalCount`), added conditional `lastActivityAt` updates, secured `/api/v1/attachments` (`ATTACHMENTS_WRITE`/`ATTACHMENTS_DELETE`, parent-entity `activityId` visibility, streaming full-file text scan, hidden `storageKey`), hardened `GlobalSearchService` (`$queryRaw` raw-column `%` + `SET TRANSACTION READ ONLY` + escaped `ILIKE`) and `SavedViewService` (`SAVED_VIEWS_SHARE` on create and editing existing shared views, strict per-entity `filtersJson` Zod schemas, `Prisma.DbNull`, race-safe write-skipping `ensureDefaultSavedViews`), and added `ALLOWED_ATTACHMENT_MIME_TYPES`, `GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE`, and `GLOBAL_SEARCH_MIN_SIMILARITY` to `env.ts`, `.env.example`, `apps/api/.env.example`, and `turbo.json`.
-- **Frontend (`apps/web`):** Added `Ctrl+K` `GlobalSearchTrigger` (non-focus-stealing on mount), `SavedViewsBar` (`SAVED_VIEWS_SHARE`-gated share checkbox), `ActivityTimelinePane`, `AttachmentsPane` (`ATTACHMENTS_WRITE`/`ATTACHMENTS_DELETE`-gated controls), upgraded `/contacts` & `/companies`, and built `/contacts/[id]` & `/companies/[id]` 3-pane 360° profiles.
-- **ADR:** `docs/adr/0003-phase3-profiles-attachments-search.md`.
+- **Soft-Deleted Attachment S3/B2 Purge Lifecycle:** Deferred to Phase 5 `CLEANUP_CRON` (per ADR-0003).
+- **`migration_lock.toml` cleanup & Phase 4 frontend carry-overs:** Intentionally deferred out of the Phase 3 sync/hardening PR.
 
 ---
 
 ## Phase 4 Readiness Notes
 
-- Phase 4 (Real-Time Kanban Pipeline, `moveDealStage` optimistic concurrency, `DealStageHistory`, mandatory Win/Loss Reasons, Socket.IO room sync, and persistent `Notification` center) can build directly on `DealService`, `PipelineStage`, `WinLossReason`, `stageLoader`, `winLossReasonLoader`, and `ActivityService` Deal-to-timeline propagation.
-- Remember to update `apps/api/src/graphql/schema.graphql` and `apps/web/src/graphql/generated.ts` via `pnpm --filter @bizpilot/web codegen` after every schema change.
+- Phase 4 (`implementation_plan.md` §8 — `Notification` model, `pipelineBoard` / `stageDeals`, optimistic-concurrency `moveDealStage`, `DealStageHistory`, mandatory `WinLossReason`, Socket.IO multi-user room sync, and persistent notification center) can build directly on `DealService`, `PipelineStage`, `WinLossReason`, `stageLoader`, `winLossReasonLoader`, and `ActivityService` Deal-to-timeline propagation.
+- Single-node in-memory Socket.IO works directly on the existing Render Free instance using `CORS_ALLOWED_ORIGINS` and `JWT_ACCESS_SECRET` (no new required Vercel or Render env vars; direct WSS connects via `NEXT_PUBLIC_SOCKET_URL`).
+- Keep `CRON_ENABLED=false` on Neon Free until Phase 5 cron intervals are tuned to stay within Neon's `100` CU-hour/month free quota.
+- Regenerate `apps/api/src/graphql/schema.graphql` (`pnpm --filter @bizpilot/api graphql:schema`) and `apps/web/src/graphql/generated.ts` (`pnpm --filter @bizpilot/web codegen`) after every GraphQL schema change.
