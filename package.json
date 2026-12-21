@@ -19,7 +19,7 @@
     "db:generate": "pnpm --filter @bizpilot/database db:generate",
     "db:migrate": "pnpm --filter @bizpilot/database db:migrate",
     "db:deploy": "pnpm --filter @bizpilot/database db:deploy",
-    "db:seed": "pnpm --filter @bizpilot/database db:seed"
+    "db:seed": "turbo run db:seed --filter=@bizpilot/database"
   },
   "devDependencies": {
     "@eslint/js": "^9.21.0",
