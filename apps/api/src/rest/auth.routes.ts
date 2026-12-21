@@ -24,6 +24,10 @@ export function createAuthRouter(deps: AuthRoutesDeps): Router {
   const router = Router();
   const csrfOrigin = createCsrfOriginMiddleware(deps.env.CORS_ALLOWED_ORIGINS);
 
+  router.use((_req: Request, res: Response, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  });
   router.use(deps.authRateLimiter);
 
   router.post("/register-workspace", async (req: Request, res: Response, next) => {

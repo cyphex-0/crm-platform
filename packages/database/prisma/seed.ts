@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDemoSeedDisabled, seedDemoWorkspace } from "../src/bootstrap/demo-seed.js";
 import { disconnectPrisma, getPrismaClient } from "../src/client.js";
 
 function loadRootEnvIfNeeded(): void {
@@ -35,19 +36,31 @@ function loadRootEnvIfNeeded(): void {
 }
 
 /**
- * Production-safe database seed entrypoint.
- * Tenant workspaces are bootstrapped dynamically on registration via `WorkspaceBootstrapService`
- * using `default-workspace-config.ts`; no fake customer/organization data is inserted here.
+ * Idempotent database seed entrypoint.
+ * Bootstraps the `bizpilot-demo` workspace (settings, 7 stages, win/loss reasons,
+ * starter scoring rules) and 3 active role accounts (`ADMIN`, `MANAGER`, `REP`).
+ * Set `DISABLE_DEMO_SEED=true` to opt out.
  */
 async function main(): Promise<void> {
   loadRootEnvIfNeeded();
   const prisma = getPrismaClient();
   await prisma.$queryRaw`SELECT 1`;
+
+  if (isDemoSeedDisabled()) {
+    process.stdout.write("Demo workspace seeding skipped (DISABLE_DEMO_SEED=true).\n");
+    return;
+  }
+
+  const seeded = await seedDemoWorkspace(prisma);
+  const summary = seeded.users.map((user) => `${user.role}:${user.email}`).join(", ");
+  process.stdout.write(
+    `Seeded workspace "${seeded.organizationSlug}" (${seeded.organizationName}) with ${seeded.users.length} active demo accounts [${summary}] (new scoring rules inserted: ${seeded.insertedScoringRules}).\n`,
+  );
 }
 
 main()
   .catch((error: unknown) => {
-    console.error("Database seed check failed:", error);
+    console.error("Database seed failed:", error);
     process.exitCode = 1;
   })
   .finally(async () => {

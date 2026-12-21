@@ -6,6 +6,12 @@ import {
   DEFAULT_PIPELINE_STAGES,
   DEFAULT_WIN_LOSS_REASONS,
 } from "../bootstrap/default-workspace-config.js";
+import {
+  DEFAULT_DEMO_PASSWORD,
+  DEMO_ACCOUNTS,
+  isDemoSeedDisabled,
+  resolveDemoPassword,
+} from "../bootstrap/demo-seed.js";
 
 const INT32_MIN = -2147483648;
 const INT32_MAX = 2147483647;
@@ -83,5 +89,38 @@ describe("default-workspace-config", () => {
       expect(typeof rule.conditionJson).toBe("object");
       expect(Number.isInteger(rule.points)).toBe(true);
     }
+  });
+});
+
+describe("demo-seed config helpers", () => {
+  it("defines all 3 unique CRM role accounts with routing enabled on REP", () => {
+    expect(DEMO_ACCOUNTS).toHaveLength(3);
+    expect(DEMO_ACCOUNTS.map((a) => a.role)).toEqual(["ADMIN", "MANAGER", "REP"]);
+    expect(DEMO_ACCOUNTS.map((a) => a.email)).toEqual([
+      "admin@bizpilot.demo",
+      "manager@bizpilot.demo",
+      "rep@bizpilot.demo",
+    ]);
+    const rep = DEMO_ACCOUNTS.find((a) => a.role === "REP");
+    expect(rep?.isRoutingEligible).toBe(true);
+    expect(rep?.isAvailableForRouting).toBe(true);
+  });
+
+  it("resolves demo password across dev and production with explicit override support", () => {
+    expect(resolveDemoPassword({})).toBe(DEFAULT_DEMO_PASSWORD);
+    expect(resolveDemoPassword({ NODE_ENV: "production" })).toBe(DEFAULT_DEMO_PASSWORD);
+    expect(resolveDemoPassword({ SEED_DEMO_PASSWORD: "   " })).toBe(DEFAULT_DEMO_PASSWORD);
+    expect(resolveDemoPassword({ SEED_DEMO_PASSWORD: "CustomPassword!99" })).toBe(
+      "CustomPassword!99",
+    );
+  });
+
+  it("only disables demo seeding when DISABLE_DEMO_SEED is explicitly true or 1", () => {
+    expect(isDemoSeedDisabled({})).toBe(false);
+    expect(isDemoSeedDisabled({ NODE_ENV: "production" })).toBe(false);
+    expect(isDemoSeedDisabled({ DISABLE_DEMO_SEED: "false" })).toBe(false);
+    expect(isDemoSeedDisabled({ DISABLE_DEMO_SEED: "0" })).toBe(false);
+    expect(isDemoSeedDisabled({ DISABLE_DEMO_SEED: "true" })).toBe(true);
+    expect(isDemoSeedDisabled({ DISABLE_DEMO_SEED: "1" })).toBe(true);
   });
 });

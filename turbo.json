@@ -79,11 +79,24 @@
     "STALE_DEAL_CRON",
     "RENEWAL_ALERT_CRON",
     "CLEANUP_CRON",
-    "METRICS_BEARER_TOKEN"
+    "METRICS_BEARER_TOKEN",
+    "SEED_DEMO_PASSWORD",
+    "DISABLE_DEMO_SEED",
+    "NEXT_PUBLIC_ENABLE_DEMO_LOGIN",
+    "NEXT_PUBLIC_DEMO_PASSWORD"
   ],
   "tasks": {
     "build": {
       "dependsOn": ["^build", "db:generate"],
+      "env": [
+        "API_PROXY_TARGET",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_SOCKET_URL",
+        "NEXT_PUBLIC_ENABLE_DEMO_LOGIN",
+        "NEXT_PUBLIC_DEMO_PASSWORD",
+        "NEXT_OUTPUT",
+        "VERCEL"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "lint": {
@@ -113,6 +126,7 @@
       "cache": false
     },
     "db:seed": {
+      "dependsOn": ["^build", "db:generate"],
       "cache": false
     }
   }

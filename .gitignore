@@ -5,6 +5,8 @@ dist
 coverage
 .env
 .env.local
+apps/api/.env.render
+apps/web/.env.vercel
 *.log
 playwright-report
 test-results

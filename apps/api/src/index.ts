@@ -94,8 +94,11 @@ async function bootstrap(): Promise<void> {
     });
 
     await new Promise<void>((resolve) => {
-      httpServer.listen(env.PORT, () => {
-        logger.info({ port: env.PORT, runMode: env.RUN_MODE }, "BizPilot API listening");
+      httpServer.listen(env.PORT, "0.0.0.0", () => {
+        logger.info(
+          { port: env.PORT, host: "0.0.0.0", runMode: env.RUN_MODE },
+          "BizPilot API listening",
+        );
         resolve();
       });
     });

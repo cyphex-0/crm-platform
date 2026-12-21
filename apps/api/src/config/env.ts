@@ -20,15 +20,21 @@ const envSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     RUN_MODE: z.enum(["api", "worker", "all"]).default("all"),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
-    API_PUBLIC_URL: z.string().url(),
-    WEB_PUBLIC_URL: z.string().url(),
+    API_PUBLIC_URL: z
+      .string()
+      .url()
+      .transform((val) => val.replace(/\/+$/, "")),
+    WEB_PUBLIC_URL: z
+      .string()
+      .url()
+      .transform((val) => val.replace(/\/+$/, "")),
     CORS_ALLOWED_ORIGINS: z
       .string()
       .min(1)
       .transform((val) =>
         val
           .split(",")
-          .map((origin) => origin.trim())
+          .map((origin) => origin.trim().replace(/\/+$/, ""))
           .filter((origin) => origin.length > 0),
       ),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(1),

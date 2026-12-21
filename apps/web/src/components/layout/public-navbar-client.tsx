@@ -1,0 +1,255 @@
+"use client";
+
+import { ArrowRight, Menu, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
+import { useAuth } from "../../providers/auth-provider";
+
+export interface PublicNavItem {
+  href: string;
+  label: string;
+}
+
+function isHashHref(href: string): boolean {
+  return href.startsWith("#");
+}
+
+export function PublicNavbarAuthActions() {
+  const { user, status } = useAuth();
+  const pathname = usePathname();
+
+  // Render identical unauthenticated actions during SSR and initial loading to avoid hydration mismatches.
+  const isAuthenticated = status === "authenticated" && user !== null;
+  const onLogin = pathname === "/login";
+  const onRegister = pathname === "/register";
+
+  if (isAuthenticated) {
+    return (
+      <div className="hidden items-center gap-2 md:flex">
+        <Link
+          href="/dashboard"
+          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+        >
+          <span>Open Dashboard</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="hidden items-center gap-2 md:flex">
+      <Link
+        href="/login"
+        aria-current={onLogin ? "page" : undefined}
+        className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+          onLogin
+            ? "bg-primary/10 text-primary"
+            : "text-foreground hover:bg-muted hover:text-foreground"
+        }`}
+      >
+        Sign in
+      </Link>
+      <Link
+        href="/register"
+        aria-current={onRegister ? "page" : undefined}
+        className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+          onRegister ? "ring-2 ring-primary/35 ring-offset-1" : ""
+        }`}
+      >
+        Get started
+      </Link>
+    </div>
+  );
+}
+
+export function PublicNavbarMobileMenu({ items }: { items: readonly PublicNavItem[] }) {
+  const { user, status } = useAuth();
+  const pathname = usePathname();
+  const menuId = useId();
+  const [open, setOpen] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
+  const shouldRestoreFocusRef = useRef(false);
+
+  const isAuthenticated = status === "authenticated" && user !== null;
+  const onLogin = pathname === "/login";
+  const onRegister = pathname === "/register";
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!open) {
+      if (shouldRestoreFocusRef.current) {
+        shouldRestoreFocusRef.current = false;
+        triggerRef.current?.focus();
+      }
+      return;
+    }
+
+    const firstLink = menuRef.current?.querySelector<HTMLAnchorElement>("a[href]");
+    firstLink?.focus();
+
+    const handlePointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && !containerRef.current?.contains(target)) {
+        setOpen(false);
+      }
+    };
+
+    const handleDocumentKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        shouldRestoreFocusRef.current = true;
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleDocumentKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleDocumentKeyDown);
+    };
+  }, [open]);
+
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    const links = Array.from(menuRef.current?.querySelectorAll<HTMLAnchorElement>("a[href]") ?? []);
+    if (links.length === 0) {
+      return;
+    }
+    const activeIndex = links.findIndex((link) => link === document.activeElement);
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      const nextIndex = activeIndex < links.length - 1 ? activeIndex + 1 : 0;
+      links[nextIndex]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      const prevIndex = activeIndex > 0 ? activeIndex - 1 : links.length - 1;
+      links[prevIndex]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      links[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      links[links.length - 1]?.focus();
+    }
+  };
+
+  const closeMenu = () => {
+    setOpen(false);
+  };
+
+  return (
+    <div ref={containerRef} className="md:hidden">
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-expanded={open}
+        aria-controls={menuId}
+        aria-label={open ? "Close navigation menu" : "Open navigation menu"}
+        onClick={() => {
+          if (open) {
+            shouldRestoreFocusRef.current = true;
+          }
+          setOpen((prev) => !prev);
+        }}
+        className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+      >
+        {open ? (
+          <X className="h-5 w-5" aria-hidden="true" />
+        ) : (
+          <Menu className="h-5 w-5" aria-hidden="true" />
+        )}
+      </button>
+
+      {open ? (
+        <nav
+          id={menuId}
+          ref={menuRef}
+          aria-label="Mobile navigation"
+          onKeyDown={handleMenuKeyDown}
+          className="absolute inset-x-0 top-16 z-40 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-b border-border bg-card px-4 py-4 shadow-md"
+        >
+          <ul className="space-y-1">
+            {items.map((item) => {
+              const isCurrent = !isHashHref(item.href) && pathname === item.href;
+              const linkClass = `flex min-h-[44px] items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                isCurrent ? "bg-primary/10 text-primary" : "text-foreground hover:bg-muted"
+              }`;
+
+              return (
+                <li key={item.href}>
+                  {isHashHref(item.href) ? (
+                    <a href={item.href} onClick={closeMenu} className={linkClass}>
+                      {item.label}
+                    </a>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      aria-current={isCurrent ? "page" : undefined}
+                      onClick={closeMenu}
+                      className={linkClass}
+                    >
+                      {item.label}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4">
+            {isAuthenticated ? (
+              <Link
+                href="/dashboard"
+                onClick={closeMenu}
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+              >
+                <span>Open Dashboard</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            ) : (
+              <>
+                <Link
+                  href="/login"
+                  aria-current={onLogin ? "page" : undefined}
+                  onClick={closeMenu}
+                  className={`inline-flex min-h-[44px] w-full items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                    onLogin
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border bg-card text-foreground hover:bg-muted"
+                  }`}
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href="/register"
+                  aria-current={onRegister ? "page" : undefined}
+                  onClick={closeMenu}
+                  className={`inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                    onRegister ? "ring-2 ring-primary/35 ring-offset-1" : ""
+                  }`}
+                >
+                  Get started
+                </Link>
+              </>
+            )}
+          </div>
+        </nav>
+      ) : null}
+    </div>
+  );
+}

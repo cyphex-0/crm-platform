@@ -18,6 +18,17 @@
   --warning: 32 95% 40%;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+::selection {
+  background-color: hsl(var(--primary) / 0.16);
+  color: hsl(var(--foreground));
+}
+
 body {
   background-color: hsl(var(--background));
   color: hsl(var(--foreground));

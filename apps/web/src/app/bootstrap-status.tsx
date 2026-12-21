@@ -1,7 +1,10 @@
 "use client";
 
 import { gql, useQuery } from "@apollo/client";
+import { RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { Badge, type BadgeVariant } from "../components/ui/badge";
+import { Button } from "../components/ui/button";
 import { publicEnv } from "../lib/env";
 
 const HEALTH_QUERY = gql`
@@ -20,6 +23,19 @@ interface ReadyProbeState {
   status: "checking" | "ready" | "degraded" | "unreachable";
   postgres?: string;
   redis?: string;
+}
+
+function getStatusBadgeVariant(value: string): BadgeVariant {
+  if (value === "ready" || value === "ok") {
+    return "success";
+  }
+  if (value === "unreachable") {
+    return "destructive";
+  }
+  if (value === "degraded") {
+    return "warning";
+  }
+  return "neutral";
 }
 
 export function BootstrapStatus() {
@@ -52,57 +68,65 @@ export function BootstrapStatus() {
     void checkReadiness();
   }, [checkReadiness]);
 
+  const graphqlStatus = loading ? "checking" : error ? "unreachable" : (data?.health ?? "unknown");
+
   return (
     <section
       aria-label="System Connectivity Status"
-      className="rounded-lg border border-border bg-card p-6 shadow-sm"
+      className="flex flex-col gap-4 rounded-lg border border-border bg-card px-5 py-4 lg:flex-row lg:items-center lg:justify-between"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-        <div>
-          <h2 className="text-lg font-semibold text-card-foreground">Core Spine Connectivity</h2>
-          <p className="text-sm text-muted-foreground">
-            Live verification against {publicEnv.NEXT_PUBLIC_API_URL}
-          </p>
-        </div>
-        <button
-          type="button"
+      <div className="min-w-0 space-y-0.5">
+        <h2 className="text-sm font-semibold text-foreground">
+          BizPilot Multi-Tenant CRM Foundation
+        </h2>
+        <p className="truncate text-xs text-muted-foreground">
+          Live readiness check against{" "}
+          <span translate="no">{publicEnv.NEXT_PUBLIC_API_URL || "same-origin proxy"}</span>
+        </p>
+      </div>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
+        <dl
+          aria-live="polite"
+          className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:flex-nowrap sm:divide-x sm:divide-border"
+        >
+          <div className="flex items-center gap-2">
+            <dt className="whitespace-nowrap text-xs text-muted-foreground">REST API</dt>
+            <dd className="flex items-center gap-2">
+              <Badge variant={getStatusBadgeVariant(readyState.status)}>
+                <span data-testid="rest-status">{readyState.status}</span>
+              </Badge>
+              {readyState.postgres ? (
+                <span className="hidden whitespace-nowrap text-[11px] text-muted-foreground xl:inline">
+                  PG: {readyState.postgres} · Redis: {readyState.redis}
+                </span>
+              ) : null}
+            </dd>
+          </div>
+
+          <div className="flex items-center gap-2 sm:pl-5">
+            <dt className="whitespace-nowrap text-xs text-muted-foreground">GraphQL</dt>
+            <dd>
+              <Badge variant={getStatusBadgeVariant(graphqlStatus)}>
+                <span data-testid="graphql-status">{graphqlStatus}</span>
+              </Badge>
+            </dd>
+          </div>
+        </dl>
+
+        <Button
+          variant="secondary"
+          size="sm"
+          className="self-start sm:self-auto"
           onClick={() => {
             void checkReadiness();
             void refetch();
           }}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary"
         >
-          Refresh Probes
-        </button>
+          <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Refresh</span>
+        </Button>
       </div>
-
-      <dl className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div className="rounded-md border border-border bg-background p-4">
-          <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            REST Readiness (/health/ready)
-          </dt>
-          <dd className="mt-1 text-sm font-semibold text-foreground" data-testid="rest-status">
-            {readyState.status}
-          </dd>
-          {readyState.postgres ? (
-            <p className="mt-1 text-xs text-muted-foreground">
-              PostgreSQL: {readyState.postgres} · Redis: {readyState.redis}
-            </p>
-          ) : null}
-        </div>
-
-        <div className="rounded-md border border-border bg-background p-4">
-          <dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            GraphQL Endpoint (/graphql)
-          </dt>
-          <dd className="mt-1 text-sm font-semibold text-foreground" data-testid="graphql-status">
-            {loading ? "checking" : error ? "unreachable" : (data?.health ?? "unknown")}
-          </dd>
-          {data?.serverTime ? (
-            <p className="mt-1 text-xs text-muted-foreground">Server time: {data.serverTime}</p>
-          ) : null}
-        </div>
-      </dl>
     </section>
   );
 }

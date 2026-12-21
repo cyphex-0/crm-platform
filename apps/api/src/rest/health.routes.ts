@@ -24,16 +24,24 @@ function constantTimeTokenMatch(provided: string, expected: string): boolean {
 export function createHealthRouter(deps: HealthRoutesDeps): Router {
   const router = Router();
 
-  router.get("/health/live", (_req: Request, res: Response) => {
-    res.status(200).json({
-      status: "ok",
-      service: "bizpilot-api",
-      uptimeSeconds: Math.floor(process.uptime()),
-      timestamp: new Date().toISOString(),
+  router
+    .route("/health/live")
+    .get((_req: Request, res: Response) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(200).json({
+        status: "ok",
+        service: "bizpilot-api",
+        uptimeSeconds: Math.floor(process.uptime()),
+        timestamp: new Date().toISOString(),
+      });
+    })
+    .head((_req: Request, res: Response) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.status(200).end();
     });
-  });
 
   router.get("/health/ready", async (_req: Request, res: Response) => {
+    res.setHeader("Cache-Control", "no-store");
     let postgresStatus: "healthy" | "unhealthy" = "healthy";
     try {
       await deps.checkPostgres();

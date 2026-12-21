@@ -3,6 +3,7 @@ export * from "./locks.js";
 export * from "./sequences.js";
 export * from "./test-utils.js";
 export * from "./bootstrap/default-workspace-config.js";
+export * from "./bootstrap/demo-seed.js";
 export {
   Prisma,
   PrismaClient,
