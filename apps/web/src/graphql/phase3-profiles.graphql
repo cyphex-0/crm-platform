@@ -1,0 +1,311 @@
+fragment Phase3ActivityFields on Activity {
+  id
+  type
+  subject
+  outcome
+  body
+  occurredAt
+  editedAt
+  dueAt
+  completedAt
+  actorId
+  actor {
+    id
+    fullName
+  }
+  leadId
+  contactId
+  companyId
+  dealId
+}
+
+fragment Phase3AttachmentFields on Attachment {
+  id
+  originalFilename
+  mimeType
+  sizeBytes
+  uploadedById
+  uploadedBy {
+    id
+    fullName
+  }
+  createdAt
+}
+
+query Company360($id: UUID!) {
+  company360(id: $id) {
+    company {
+      id
+      name
+      website
+      industry
+      phone
+      address
+      notes
+      ownerId
+      owner {
+        id
+        fullName
+      }
+      version
+      createdAt
+      updatedAt
+    }
+    contacts {
+      id
+      firstName
+      lastName
+      email
+      phone
+      jobTitle
+      owner {
+        id
+        fullName
+      }
+    }
+    deals {
+      id
+      title
+      value
+      amount
+      currency
+      status
+      stageId
+      stage {
+        id
+        name
+        color
+      }
+      expectedCloseDate
+      owner {
+        id
+        fullName
+      }
+    }
+    attachments {
+      ...Phase3AttachmentFields
+    }
+    openTasksCount
+    timeline {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      items {
+        ...Phase3ActivityFields
+      }
+    }
+  }
+}
+
+query Contact360($id: UUID!) {
+  contact360(id: $id) {
+    contact {
+      id
+      firstName
+      lastName
+      email
+      phone
+      jobTitle
+      companyId
+      ownerId
+      owner {
+        id
+        fullName
+      }
+      version
+      createdAt
+      updatedAt
+    }
+    company {
+      id
+      name
+      website
+      industry
+      phone
+    }
+    deals {
+      id
+      title
+      value
+      amount
+      currency
+      status
+      stageId
+      stage {
+        id
+        name
+        color
+      }
+      expectedCloseDate
+    }
+    attachments {
+      ...Phase3AttachmentFields
+    }
+    openTasksCount
+    timeline {
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+      items {
+        ...Phase3ActivityFields
+      }
+    }
+  }
+}
+
+query ActivityTimeline(
+  $entityType: ActivityEntityType!
+  $entityId: UUID!
+  $types: [ActivityType!]
+  $cursor: String
+  $limit: Int
+) {
+  activities(
+    entityType: $entityType
+    entityId: $entityId
+    types: $types
+    cursor: $cursor
+    limit: $limit
+  ) {
+    totalCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    items {
+      ...Phase3ActivityFields
+    }
+  }
+}
+
+mutation LogActivity($input: LogActivityInput!) {
+  logActivity(input: $input) {
+    ...Phase3ActivityFields
+  }
+}
+
+mutation UpdateActivityNote($id: UUID!, $input: UpdateActivityNoteInput!) {
+  updateActivityNote(id: $id, input: $input) {
+    ...Phase3ActivityFields
+  }
+}
+
+mutation SoftDeleteActivity($id: UUID!) {
+  softDeleteActivity(id: $id) {
+    id
+    deletedAt
+  }
+}
+
+mutation SoftDeleteAttachment($id: UUID!) {
+  softDeleteAttachment(id: $id) {
+    id
+    deletedAt
+  }
+}
+
+mutation SoftDeleteCompany($id: UUID!, $version: Int!) {
+  softDeleteCompany(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+mutation SoftDeleteContact($id: UUID!, $version: Int!) {
+  softDeleteContact(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+query GlobalSearch($query: String!, $limitPerType: Int) {
+  globalSearch(query: $query, limitPerType: $limitPerType) {
+    query
+    leads {
+      id
+      entityType
+      title
+      subtitle
+      href
+      score
+    }
+    contacts {
+      id
+      entityType
+      title
+      subtitle
+      href
+      score
+    }
+    companies {
+      id
+      entityType
+      title
+      subtitle
+      href
+      score
+    }
+    deals {
+      id
+      entityType
+      title
+      subtitle
+      href
+      score
+    }
+  }
+}
+
+query SavedViews($entityType: SavedViewEntityType!) {
+  savedViews(entityType: $entityType) {
+    id
+    organizationId
+    createdById
+    entityType
+    name
+    filtersJson
+    sortJson
+    columnsJson
+    isShared
+    isSystemPreset
+    createdAt
+    updatedAt
+  }
+}
+
+mutation CreateSavedView($input: CreateSavedViewInput!) {
+  createSavedView(input: $input) {
+    id
+    name
+    entityType
+    filtersJson
+    sortJson
+    columnsJson
+    isShared
+    isSystemPreset
+  }
+}
+
+mutation UpdateSavedView($id: UUID!, $input: UpdateSavedViewInput!) {
+  updateSavedView(id: $id, input: $input) {
+    id
+    name
+    filtersJson
+    sortJson
+    columnsJson
+    isShared
+  }
+}
+
+mutation DeleteSavedView($id: UUID!) {
+  deleteSavedView(id: $id) {
+    id
+    deleted
+  }
+}

@@ -52,6 +52,9 @@ model User {
   previousLeadOwners  LeadOwnershipHistory[] @relation("LeadOwnershipPreviousOwner")
   newLeadOwners       LeadOwnershipHistory[] @relation("LeadOwnershipNewOwner")
   createdCsvImportJobs CsvImportJob[]       @relation("CsvImportJobCreator")
+  uploadedAttachments  Attachment[]         @relation("AttachmentUploadedBy")
+  deletedAttachments   Attachment[]         @relation("AttachmentDeletedBy")
+  savedViews           SavedView[]          @relation("SavedViewCreator")
 
   @@index([organizationId, status, role])
 }

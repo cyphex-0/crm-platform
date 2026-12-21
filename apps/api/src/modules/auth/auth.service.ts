@@ -209,6 +209,8 @@ export class AuthService {
           },
         });
 
+        await this.workspaceBootstrap.ensureDefaultSavedViews(tx, organization.id, user.id);
+
         await tx.refreshSession.create({
           data: {
             userId: user.id,

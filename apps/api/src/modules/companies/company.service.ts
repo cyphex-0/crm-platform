@@ -1,5 +1,6 @@
 import {
   BadRequestError,
+  ConflictError,
   NotFoundError,
   Permission,
   VersionConflictError,
@@ -8,6 +9,7 @@ import {
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
+import { getRepVisibilityWhere } from "../common/rep-visibility.js";
 import { mapUniqueViolation, type RequestMeta } from "../common/request-meta.js";
 import {
   getDefaultPhoneCountry,
@@ -78,10 +80,14 @@ export class CompanyService {
 
   private async requireCompany(
     tx: Prisma.TransactionClient,
-    organizationId: string,
+    actor: AuthContext,
     id: string,
+    enforceVisibility = true,
   ): Promise<CompanyRecord> {
-    const company = await tx.company.findFirst({ where: { id, organizationId, deletedAt: null } });
+    const visibilityWhere = enforceVisibility ? await getRepVisibilityWhere(tx, actor) : {};
+    const company = await tx.company.findFirst({
+      where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+    });
     if (!company) throw new NotFoundError("Company not found", { companyId: id });
     return company;
   }
@@ -134,8 +140,9 @@ export class CompanyService {
 
   async getById(actor: AuthContext, id: string): Promise<CompanyDto> {
     assertPermission(actor.role, Permission.COMPANIES_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const company = await this.prisma.company.findFirst({
-      where: { id, organizationId: actor.organizationId, deletedAt: null },
+      where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
     });
     if (!company) throw new NotFoundError("Company not found", { companyId: id });
     return toDto(company);
@@ -147,11 +154,13 @@ export class CompanyService {
     pagination: CompanyPagination = { page: 1, pageSize: 25 },
   ): Promise<CompanyListResult> {
     assertPermission(actor.role, Permission.COMPANIES_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const page = Math.max(1, Math.trunc(pagination.page));
     const pageSize = clampPageSize(pagination.pageSize, this.maxPageSize);
     const where: Prisma.CompanyWhereInput = {
       organizationId: actor.organizationId,
       deletedAt: null,
+      ...visibilityWhere,
       ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
       ...(filters.search
         ? {
@@ -190,7 +199,7 @@ export class CompanyService {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
     try {
       return await this.prisma.$transaction(async (tx) => {
-        const current = await this.requireCompany(tx, actor.organizationId, id);
+        const current = await this.requireCompany(tx, actor, id);
         if (current.version !== input.version)
           throw new VersionConflictError(input.version, current.version);
         await this.assertOwner(tx, actor.organizationId, input.ownerId);
@@ -226,7 +235,7 @@ export class CompanyService {
         });
         if (updatedCount.count !== 1)
           throw new VersionConflictError(input.version, current.version);
-        const updated = await this.requireCompany(tx, actor.organizationId, id);
+        const updated = await this.requireCompany(tx, actor, id, false);
         const dto = toDto(updated);
         await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
@@ -254,8 +263,23 @@ export class CompanyService {
   ): Promise<CompanyDeleteResult> {
     assertPermission(actor.role, Permission.COMPANIES_DELETE);
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.requireCompany(tx, actor.organizationId, id);
+      const current = await this.requireCompany(tx, actor, id);
       if (current.version !== version) throw new VersionConflictError(version, current.version);
+      const openDealsCount = await tx.deal.count({
+        where: {
+          organizationId: actor.organizationId,
+          companyId: id,
+          deletedAt: null,
+          status: "OPEN",
+          stage: { isClosed: false },
+        },
+      });
+      if (openDealsCount > 0) {
+        throw new ConflictError("Cannot delete a company with open active deals", {
+          companyId: id,
+          openDealsCount,
+        });
+      }
       const deletedAt = new Date();
       const result = await tx.company.updateMany({
         where: { id, organizationId: actor.organizationId, deletedAt: null, version },
@@ -281,13 +305,24 @@ export class CompanyService {
   async listContacts(actor: AuthContext, companyId: string) {
     assertPermission(actor.role, Permission.COMPANIES_READ);
     assertPermission(actor.role, Permission.CONTACTS_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const company = await this.prisma.company.findFirst({
-      where: { id: companyId, organizationId: actor.organizationId, deletedAt: null },
+      where: {
+        id: companyId,
+        organizationId: actor.organizationId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       select: { id: true },
     });
     if (!company) throw new NotFoundError("Company not found", { companyId });
     return this.prisma.contact.findMany({
-      where: { organizationId: actor.organizationId, companyId, deletedAt: null },
+      where: {
+        organizationId: actor.organizationId,
+        companyId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
     });
   }
@@ -295,13 +330,24 @@ export class CompanyService {
   async listDeals(actor: AuthContext, companyId: string): Promise<CompanyRelatedDeal[]> {
     assertPermission(actor.role, Permission.COMPANIES_READ);
     assertPermission(actor.role, Permission.DEALS_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const company = await this.prisma.company.findFirst({
-      where: { id: companyId, organizationId: actor.organizationId, deletedAt: null },
+      where: {
+        id: companyId,
+        organizationId: actor.organizationId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       select: { id: true },
     });
     if (!company) throw new NotFoundError("Company not found", { companyId });
     const deals = await this.prisma.deal.findMany({
-      where: { organizationId: actor.organizationId, companyId, deletedAt: null },
+      where: {
+        organizationId: actor.organizationId,
+        companyId,
+        deletedAt: null,
+        ...visibilityWhere,
+      },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     return deals.map((deal) => ({
@@ -325,9 +371,15 @@ export class CompanyService {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
     assertPermission(actor.role, Permission.CONTACTS_WRITE);
     return this.prisma.$transaction(async (tx) => {
-      await this.requireCompany(tx, actor.organizationId, companyId);
+      const visibilityWhere = await getRepVisibilityWhere(tx, actor);
+      await this.requireCompany(tx, actor, companyId);
       const contact = await tx.contact.findFirst({
-        where: { id: contactId, organizationId: actor.organizationId, deletedAt: null },
+        where: {
+          id: contactId,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          ...visibilityWhere,
+        },
       });
       if (!contact) throw new NotFoundError("Contact not found in organization", { contactId });
       if (contact.version !== input.version)
@@ -366,9 +418,15 @@ export class CompanyService {
     assertPermission(actor.role, Permission.COMPANIES_WRITE);
     assertPermission(actor.role, Permission.DEALS_WRITE);
     return this.prisma.$transaction(async (tx) => {
-      await this.requireCompany(tx, actor.organizationId, companyId);
+      const visibilityWhere = await getRepVisibilityWhere(tx, actor);
+      await this.requireCompany(tx, actor, companyId);
       const deal = await tx.deal.findFirst({
-        where: { id: dealId, organizationId: actor.organizationId, deletedAt: null },
+        where: {
+          id: dealId,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          ...visibilityWhere,
+        },
       });
       if (!deal) throw new NotFoundError("Deal not found in organization", { dealId });
       if (deal.version !== input.version)

@@ -596,7 +596,15 @@ export const phase2TypeDefs = /* GraphQL */ `
     deal(id: UUID!): Deal
     deals(filter: DealFilterInput, pagination: OffsetPaginationInput): DealPage!
     activity(id: UUID!): Activity
-    activities(filter: ActivityFilterInput, pagination: OffsetPaginationInput): ActivityPage!
+    activities(
+      filter: ActivityFilterInput
+      pagination: OffsetPaginationInput
+      entityType: ActivityEntityType
+      entityId: UUID
+      types: [ActivityType!]
+      cursor: String
+      limit: Int
+    ): ActivityPage!
   }
 
   extend type Mutation {

@@ -9,6 +9,7 @@ import {
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
+import { getRepVisibilityWhere } from "../common/rep-visibility.js";
 import { mapUniqueViolation, type RequestMeta } from "../common/request-meta.js";
 import {
   getDefaultPhoneCountry,
@@ -151,8 +152,9 @@ export class ContactService {
 
   async getById(actor: AuthContext, id: string): Promise<ContactDto> {
     assertPermission(actor.role, Permission.CONTACTS_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const contact = await this.prisma.contact.findFirst({
-      where: { id, organizationId: actor.organizationId, deletedAt: null },
+      where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
     });
     if (!contact) throw new NotFoundError("Contact not found", { contactId: id });
     return toDto(contact);
@@ -164,11 +166,13 @@ export class ContactService {
     pagination: ContactPagination = { page: 1, pageSize: 25 },
   ): Promise<ContactListResult> {
     assertPermission(actor.role, Permission.CONTACTS_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const page = Math.max(1, Math.trunc(pagination.page));
     const pageSize = clampPageSize(pagination.pageSize, this.maxPageSize);
     const where: Prisma.ContactWhereInput = {
       organizationId: actor.organizationId,
       deletedAt: null,
+      ...visibilityWhere,
       ...(filters.companyId ? { companyId: filters.companyId } : {}),
       ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
       ...(filters.search

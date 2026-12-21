@@ -1,4 +1,5 @@
 import {
+  BadRequestError,
   ConflictError,
   NotFoundError,
   Permission,
@@ -7,6 +8,7 @@ import {
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
+import { getRepVisibilityWhere } from "../common/rep-visibility.js";
 import type { RequestMeta } from "../common/request-meta.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type {
@@ -15,8 +17,11 @@ import type {
   ActivityListFilters,
   ActivityListResult,
   ActivityPagination,
+  ActivityTimelineQuery,
   CreateActivityInput,
+  TimelineEntityType,
   UpdateActivityInput,
+  UpdateActivityNoteInput,
 } from "./activity.interface.js";
 
 type ActivityRecord = Prisma.ActivityGetPayload<Record<string, never>>;
@@ -27,11 +32,14 @@ function toDto(record: ActivityRecord): ActivityDto {
     organizationId: record.organizationId,
     type: record.type,
     subject: record.subject,
+    outcome: record.outcome,
     body: record.body,
     occurredAt: record.occurredAt,
+    editedAt: record.editedAt,
     dueAt: record.dueAt,
     completedAt: record.completedAt,
     actorId: record.actorId,
+    authorId: record.authorId,
     leadId: record.leadId,
     contactId: record.contactId,
     companyId: record.companyId,
@@ -42,10 +50,36 @@ function toDto(record: ActivityRecord): ActivityDto {
   };
 }
 
+function encodeTimelineCursor(occurredAt: Date, id: string): string {
+  return Buffer.from(JSON.stringify({ occurredAt: occurredAt.toISOString(), id })).toString(
+    "base64url",
+  );
+}
+
+function decodeTimelineCursor(cursor: string): { occurredAt: Date; id: string } {
+  try {
+    const parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8")) as {
+      occurredAt?: unknown;
+      id?: unknown;
+    };
+    if (typeof parsed.occurredAt !== "string" || typeof parsed.id !== "string") {
+      throw new Error("Invalid cursor payload");
+    }
+    const occurredAt = new Date(parsed.occurredAt);
+    if (Number.isNaN(occurredAt.getTime())) {
+      throw new Error("Invalid cursor date");
+    }
+    return { occurredAt, id: parsed.id };
+  } catch {
+    throw new BadRequestError("Invalid timeline cursor");
+  }
+}
+
 function auditJson(record: ActivityDto): Record<string, unknown> {
   return {
     ...record,
     occurredAt: record.occurredAt.toISOString(),
+    editedAt: record.editedAt?.toISOString() ?? null,
     dueAt: record.dueAt?.toISOString() ?? null,
     completedAt: record.completedAt?.toISOString() ?? null,
     deletedAt: record.deletedAt?.toISOString() ?? null,
@@ -61,9 +95,30 @@ export class ActivityService {
     private readonly maxPageSize: number,
   ) {}
 
+  private buildActivityVisibilityWhere(visibilityWhere: {
+    ownerId?: string;
+  }): Prisma.ActivityWhereInput {
+    if (!visibilityWhere.ownerId) return {};
+    const ownerId = visibilityWhere.ownerId;
+    return {
+      OR: [
+        { actorId: ownerId },
+        { deal: { ownerId, deletedAt: null } },
+        {
+          dealId: null,
+          OR: [
+            { lead: { ownerId, deletedAt: null } },
+            { contact: { ownerId, deletedAt: null } },
+            { company: { ownerId, deletedAt: null } },
+          ],
+        },
+      ],
+    };
+  }
+
   private async assertLinks(
     tx: Prisma.TransactionClient,
-    organizationId: string,
+    actor: AuthContext,
     links: {
       leadId?: string | null;
       contactId?: string | null;
@@ -71,9 +126,12 @@ export class ActivityService {
       dealId?: string | null;
     },
   ) {
+    const organizationId = actor.organizationId;
+    const visibilityWhere = await getRepVisibilityWhere(tx, actor);
+
     if (links.leadId) {
       const record = await tx.lead.findFirst({
-        where: { id: links.leadId, organizationId, deletedAt: null },
+        where: { id: links.leadId, organizationId, deletedAt: null, ...visibilityWhere },
         select: { id: true },
       });
       if (!record)
@@ -81,7 +139,7 @@ export class ActivityService {
     }
     if (links.contactId) {
       const record = await tx.contact.findFirst({
-        where: { id: links.contactId, organizationId, deletedAt: null },
+        where: { id: links.contactId, organizationId, deletedAt: null, ...visibilityWhere },
         select: { id: true },
       });
       if (!record)
@@ -91,7 +149,7 @@ export class ActivityService {
     }
     if (links.companyId) {
       const record = await tx.company.findFirst({
-        where: { id: links.companyId, organizationId, deletedAt: null },
+        where: { id: links.companyId, organizationId, deletedAt: null, ...visibilityWhere },
         select: { id: true },
       });
       if (!record)
@@ -101,7 +159,7 @@ export class ActivityService {
     }
     if (links.dealId) {
       const record = await tx.deal.findFirst({
-        where: { id: links.dealId, organizationId, deletedAt: null },
+        where: { id: links.dealId, organizationId, deletedAt: null, ...visibilityWhere },
         select: { id: true },
       });
       if (!record)
@@ -111,11 +169,17 @@ export class ActivityService {
 
   private async requireActivity(
     tx: Prisma.TransactionClient,
-    organizationId: string,
+    actor: AuthContext,
     id: string,
   ): Promise<ActivityRecord> {
+    const visibilityWhere = await getRepVisibilityWhere(tx, actor);
     const activity = await tx.activity.findFirst({
-      where: { id, organizationId, deletedAt: null },
+      where: {
+        id,
+        organizationId: actor.organizationId,
+        deletedAt: null,
+        ...this.buildActivityVisibilityWhere(visibilityWhere),
+      },
     });
     if (!activity) throw new NotFoundError("Activity not found", { activityId: id });
     return activity;
@@ -128,12 +192,40 @@ export class ActivityService {
   ): Promise<ActivityDto> {
     assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
     return this.prisma.$transaction(async (tx) => {
-      await this.assertLinks(tx, actor.organizationId, input);
+      const visibilityWhere = await getRepVisibilityWhere(tx, actor);
+      let resolvedCompanyId = input.companyId ?? null;
+      let resolvedContactId = input.contactId ?? null;
+
+      if (input.dealId) {
+        const deal = await tx.deal.findFirst({
+          where: {
+            id: input.dealId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...visibilityWhere,
+          },
+          select: { id: true, companyId: true, contactId: true },
+        });
+        if (!deal) {
+          throw new NotFoundError("Deal not found in organization", { dealId: input.dealId });
+        }
+        resolvedCompanyId = resolvedCompanyId ?? deal.companyId ?? null;
+        resolvedContactId = resolvedContactId ?? deal.contactId ?? null;
+      }
+
+      await this.assertLinks(tx, actor, {
+        leadId: input.leadId,
+        contactId: input.contactId,
+        companyId: input.companyId,
+        dealId: input.dealId,
+      });
+
       const activity = await tx.activity.create({
         data: {
           organizationId: actor.organizationId,
           type: input.type,
           subject: input.subject,
+          outcome: input.outcome ?? null,
           body: input.body ?? null,
           occurredAt: input.occurredAt,
           dueAt: input.dueAt ?? null,
@@ -141,33 +233,64 @@ export class ActivityService {
           actorId: actor.userId,
           authorId: actor.userId,
           leadId: input.leadId ?? null,
-          contactId: input.contactId ?? null,
-          companyId: input.companyId ?? null,
+          contactId: resolvedContactId,
+          companyId: resolvedCompanyId,
           dealId: input.dealId ?? null,
         },
       });
       const lastActivityAt = activity.occurredAt;
+      const olderOrNullWhere = {
+        OR: [{ lastActivityAt: null }, { lastActivityAt: { lt: lastActivityAt } }],
+      };
       if (activity.leadId) {
         await tx.lead.updateMany({
-          where: { id: activity.leadId, organizationId: actor.organizationId, deletedAt: null },
+          where: {
+            id: activity.leadId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
           data: { lastActivityAt },
         });
       }
       if (activity.contactId) {
         await tx.contact.updateMany({
-          where: { id: activity.contactId, organizationId: actor.organizationId, deletedAt: null },
+          where: {
+            id: activity.contactId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
           data: { lastActivityAt },
         });
       }
       if (activity.companyId) {
         await tx.company.updateMany({
-          where: { id: activity.companyId, organizationId: actor.organizationId, deletedAt: null },
+          where: {
+            id: activity.companyId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
           data: { lastActivityAt },
         });
       }
       if (activity.dealId) {
         await tx.deal.updateMany({
           where: { id: activity.dealId, organizationId: actor.organizationId, deletedAt: null },
+          data: {
+            isAtRisk: false,
+            atRiskReason: null,
+            atRiskSince: null,
+          },
+        });
+        await tx.deal.updateMany({
+          where: {
+            id: activity.dealId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
           data: { lastActivityAt },
         });
       }
@@ -186,10 +309,146 @@ export class ActivityService {
     });
   }
 
+  private async assertTimelineEntityVisible(
+    actor: AuthContext,
+    entityType: TimelineEntityType,
+    entityId: string,
+  ): Promise<void> {
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
+    const where = {
+      id: entityId,
+      organizationId: actor.organizationId,
+      deletedAt: null,
+      ...visibilityWhere,
+    };
+    const found =
+      entityType === "COMPANY"
+        ? await this.prisma.company.findFirst({ where, select: { id: true } })
+        : entityType === "CONTACT"
+          ? await this.prisma.contact.findFirst({ where, select: { id: true } })
+          : entityType === "DEAL"
+            ? await this.prisma.deal.findFirst({ where, select: { id: true } })
+            : await this.prisma.lead.findFirst({ where, select: { id: true } });
+
+    if (!found) {
+      throw new NotFoundError(`${entityType} not found`, { entityType, entityId });
+    }
+  }
+
+  async listTimelineCursor(
+    actor: AuthContext,
+    query: ActivityTimelineQuery,
+  ): Promise<ActivityListResult> {
+    assertPermission(actor.role, Permission.ACTIVITIES_READ);
+    await this.assertTimelineEntityVisible(actor, query.entityType, query.entityId);
+
+    const limit = clampPageSize(query.limit ?? 25, this.maxPageSize);
+    const entityFilter: Prisma.ActivityWhereInput =
+      query.entityType === "COMPANY"
+        ? { companyId: query.entityId }
+        : query.entityType === "CONTACT"
+          ? { contactId: query.entityId }
+          : query.entityType === "DEAL"
+            ? { dealId: query.entityId }
+            : { leadId: query.entityId };
+
+    const baseWhere: Prisma.ActivityWhereInput = {
+      organizationId: actor.organizationId,
+      deletedAt: null,
+      ...entityFilter,
+      ...(query.types && query.types.length > 0 ? { type: { in: query.types } } : {}),
+    };
+
+    const decodedCursor = query.cursor ? decodeTimelineCursor(query.cursor) : null;
+    const pagedWhere: Prisma.ActivityWhereInput = decodedCursor
+      ? {
+          AND: [
+            baseWhere,
+            {
+              OR: [
+                { occurredAt: { lt: decodedCursor.occurredAt } },
+                { occurredAt: decodedCursor.occurredAt, id: { lt: decodedCursor.id } },
+              ],
+            },
+          ],
+        }
+      : baseWhere;
+
+    const [totalCount, rows] = await Promise.all([
+      this.prisma.activity.count({ where: baseWhere }),
+      this.prisma.activity.findMany({
+        where: pagedWhere,
+        orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
+        take: limit + 1,
+      }),
+    ]);
+
+    const hasNextPage = rows.length > limit;
+    const sliced = hasNextPage ? rows.slice(0, limit) : rows;
+    const last = sliced[sliced.length - 1];
+    const endCursor = hasNextPage && last ? encodeTimelineCursor(last.occurredAt, last.id) : null;
+
+    return {
+      items: sliced.map(toDto),
+      totalCount,
+      page: 1,
+      pageSize: limit,
+      totalPages: totalCount === 0 ? 0 : Math.ceil(totalCount / limit),
+      pageInfo: {
+        hasNextPage,
+        endCursor,
+      },
+    };
+  }
+
+  async updateNote(
+    actor: AuthContext,
+    id: string,
+    input: UpdateActivityNoteInput,
+    meta: RequestMeta = {},
+  ): Promise<ActivityDto> {
+    assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
+    return this.prisma.$transaction(async (tx) => {
+      const current = await this.requireActivity(tx, actor, id);
+      const data: Prisma.ActivityUpdateManyMutationInput = {
+        editedAt: new Date(),
+      };
+      if (input.subject !== undefined) data.subject = input.subject;
+      if (input.outcome !== undefined) data.outcome = input.outcome;
+      if (input.body !== undefined) data.body = input.body;
+
+      const result = await tx.activity.updateMany({
+        where: { id, organizationId: actor.organizationId, deletedAt: null },
+        data,
+      });
+      if (result.count !== 1) throw new NotFoundError("Activity not found", { activityId: id });
+      const updated = await this.requireActivity(tx, actor, id);
+      const dto = toDto(updated);
+      await this.auditLog.record(tx, {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        actorRole: actor.role,
+        action: "ACTIVITY_NOTE_UPDATED",
+        entityType: "ACTIVITY",
+        entityId: id,
+        beforeJson: auditJson(toDto(current)),
+        afterJson: auditJson(dto),
+        ...meta,
+      });
+      return dto;
+    });
+  }
+
   async getById(actor: AuthContext, id: string): Promise<ActivityDto> {
     assertPermission(actor.role, Permission.ACTIVITIES_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const activity = await this.prisma.activity.findFirst({
-      where: { id, organizationId: actor.organizationId, deletedAt: null },
+      where: {
+        id,
+        organizationId: actor.organizationId,
+        deletedAt: null,
+        ...this.buildActivityVisibilityWhere(visibilityWhere),
+      },
     });
     if (!activity) throw new NotFoundError("Activity not found", { activityId: id });
     return toDto(activity);
@@ -201,16 +460,35 @@ export class ActivityService {
     pagination: ActivityPagination = { page: 1, pageSize: 25 },
   ): Promise<ActivityListResult> {
     assertPermission(actor.role, Permission.ACTIVITIES_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const page = Math.max(1, Math.trunc(pagination.page));
     const pageSize = clampPageSize(pagination.pageSize, this.maxPageSize);
+    const ownerFilter = visibilityWhere.ownerId;
     const where: Prisma.ActivityWhereInput = {
       organizationId: actor.organizationId,
       deletedAt: null,
+      ...this.buildActivityVisibilityWhere(visibilityWhere),
       ...(filters.type ? { type: filters.type } : {}),
-      ...(filters.leadId ? { leadId: filters.leadId } : {}),
-      ...(filters.contactId ? { contactId: filters.contactId } : {}),
-      ...(filters.companyId ? { companyId: filters.companyId } : {}),
-      ...(filters.dealId ? { dealId: filters.dealId } : {}),
+      ...(filters.leadId
+        ? ownerFilter
+          ? { leadId: filters.leadId, lead: { ownerId: ownerFilter, deletedAt: null } }
+          : { leadId: filters.leadId }
+        : {}),
+      ...(filters.contactId
+        ? ownerFilter
+          ? { contactId: filters.contactId, contact: { ownerId: ownerFilter, deletedAt: null } }
+          : { contactId: filters.contactId }
+        : {}),
+      ...(filters.companyId
+        ? ownerFilter
+          ? { companyId: filters.companyId, company: { ownerId: ownerFilter, deletedAt: null } }
+          : { companyId: filters.companyId }
+        : {}),
+      ...(filters.dealId
+        ? ownerFilter
+          ? { dealId: filters.dealId, deal: { ownerId: ownerFilter, deletedAt: null } }
+          : { dealId: filters.dealId }
+        : {}),
       ...(filters.actorId ? { actorId: filters.actorId } : {}),
     };
     const [totalCount, records] = await Promise.all([
@@ -239,8 +517,8 @@ export class ActivityService {
   ): Promise<ActivityDto> {
     assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.requireActivity(tx, actor.organizationId, id);
-      await this.assertLinks(tx, actor.organizationId, {
+      const current = await this.requireActivity(tx, actor, id);
+      await this.assertLinks(tx, actor, {
         leadId: input.leadId === undefined ? current.leadId : input.leadId,
         contactId: input.contactId === undefined ? current.contactId : input.contactId,
         companyId: input.companyId === undefined ? current.companyId : input.companyId,
@@ -267,7 +545,7 @@ export class ActivityService {
         data,
       });
       if (result.count !== 1) throw new NotFoundError("Activity not found", { activityId: id });
-      const updated = await this.requireActivity(tx, actor.organizationId, id);
+      const updated = await this.requireActivity(tx, actor, id);
       const dto = toDto(updated);
       await this.auditLog.record(tx, {
         organizationId: actor.organizationId,
@@ -287,7 +565,7 @@ export class ActivityService {
   async markComplete(actor: AuthContext, id: string, meta: RequestMeta = {}): Promise<ActivityDto> {
     assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.requireActivity(tx, actor.organizationId, id);
+      const current = await this.requireActivity(tx, actor, id);
       const completedAt = new Date();
       const result = await tx.activity.updateMany({
         where: { id, organizationId: actor.organizationId, deletedAt: null, completedAt: null },
@@ -296,7 +574,7 @@ export class ActivityService {
       if (result.count !== 1) {
         throw new ConflictError("Activity is already complete or has changed", { activityId: id });
       }
-      const updated = await this.requireActivity(tx, actor.organizationId, id);
+      const updated = await this.requireActivity(tx, actor, id);
       const dto = toDto(updated);
       await this.auditLog.record(tx, {
         organizationId: actor.organizationId,
@@ -320,7 +598,7 @@ export class ActivityService {
   ): Promise<ActivityDeleteResult> {
     assertPermission(actor.role, Permission.ACTIVITIES_DELETE);
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.requireActivity(tx, actor.organizationId, id);
+      const current = await this.requireActivity(tx, actor, id);
       const deletedAt = new Date();
       const result = await tx.activity.updateMany({
         where: { id, organizationId: actor.organizationId, deletedAt: null },

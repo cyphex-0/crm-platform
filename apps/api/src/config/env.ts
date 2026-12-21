@@ -62,6 +62,18 @@ const envSchema = z
     S3_SECRET_ACCESS_KEY: z.string().min(1),
     S3_FORCE_PATH_STYLE: booleanStringSchema.default(true),
     MAX_ATTACHMENT_BYTES: z.coerce.number().int().positive().default(10485760),
+    ALLOWED_ATTACHMENT_MIME_TYPES: z
+      .string()
+      .min(1)
+      .default(
+        "application/pdf,image/png,image/jpeg,image/webp,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      )
+      .transform((val) =>
+        val
+          .split(",")
+          .map((mime) => mime.trim().toLowerCase())
+          .filter((mime) => mime.length > 0),
+      ),
     MAX_LOGO_BYTES: z.coerce.number().int().positive().default(2097152),
     MAX_CSV_IMPORT_BYTES: z.coerce.number().int().positive().default(5242880),
     MAX_CSV_IMPORT_ROWS: z.coerce.number().int().positive().default(10000),
@@ -94,6 +106,8 @@ const envSchema = z
     GRAPHQL_MAX_COMPLEXITY: z.coerce.number().int().min(10).default(1000),
     GRAPHQL_MAX_PAGE_SIZE: z.coerce.number().int().min(1).max(500).default(100),
     GRAPHQL_INTROSPECTION_ENABLED: booleanStringSchema.default(false),
+    GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE: z.coerce.number().int().min(1).max(50).default(10),
+    GLOBAL_SEARCH_MIN_SIMILARITY: z.coerce.number().min(0.05).max(0.95).default(0.1),
     RATE_LIMIT_AUTH_WINDOW_MS: z.coerce.number().int().min(1000).default(900000),
     RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).default(20),
     RATE_LIMIT_PUBLIC_LEAD_WINDOW_MS: z.coerce.number().int().min(1000).default(60000),

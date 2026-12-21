@@ -3,7 +3,9 @@ import {
   DEFAULT_LEAD_SCORING_RULES,
   DEFAULT_ORGANIZATION_SETTINGS,
   DEFAULT_PIPELINE_STAGES,
+  DEFAULT_SAVED_VIEWS,
   DEFAULT_WIN_LOSS_REASONS,
+  type BizPilotPrismaClient,
   Prisma,
 } from "@bizpilot/database";
 
@@ -77,5 +79,66 @@ export class WorkspaceBootstrapService {
         isActive: true,
       })),
     });
+  }
+
+  /**
+   * Idempotently and race-safely seeds default system-preset SavedViews for an organization.
+   * Also removes any stale system presets that are no longer in `DEFAULT_SAVED_VIEWS`.
+   */
+  async ensureDefaultSavedViews(
+    db: BizPilotPrismaClient | Prisma.TransactionClient,
+    organizationId: string,
+    createdById: string,
+  ): Promise<number> {
+    const validNames = DEFAULT_SAVED_VIEWS.map((p) => p.name);
+    await db.savedView.deleteMany({
+      where: {
+        organizationId,
+        isSystemPreset: true,
+        name: { notIn: validNames },
+      },
+    });
+
+    let inserted = 0;
+    for (const preset of DEFAULT_SAVED_VIEWS) {
+      const filtersStr = JSON.stringify(preset.filtersJson);
+      const sortStr = JSON.stringify(preset.sortJson);
+      const columnsStr = preset.columnsJson ? JSON.stringify(preset.columnsJson) : null;
+      const count = await db.$executeRaw`
+        INSERT INTO "SavedView" (
+          "id",
+          "organizationId",
+          "createdById",
+          "entityType",
+          "name",
+          "filtersJson",
+          "sortJson",
+          "columnsJson",
+          "isShared",
+          "isSystemPreset",
+          "createdAt",
+          "updatedAt"
+        )
+        VALUES (
+          gen_random_uuid(),
+          ${organizationId}::uuid,
+          ${createdById}::uuid,
+          ${preset.entityType}::"SavedViewEntityType",
+          ${preset.name},
+          ${filtersStr}::jsonb,
+          ${sortStr}::jsonb,
+          ${columnsStr}::jsonb,
+          true,
+          true,
+          NOW(),
+          NOW()
+        )
+        ON CONFLICT ("organizationId", "entityType", "name")
+        WHERE "isSystemPreset" = true
+        DO NOTHING
+      `;
+      inserted += Number(count);
+    }
+    return inserted;
   }
 }

@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -22,12 +23,14 @@ import {
   Textarea,
 } from "../../../components/ui";
 import {
+  SavedViewEntityType,
   useCompaniesQuery,
   useCompanyByIdQuery,
   useCreateCompanyMutation,
-  useDeleteCompanyMutation,
+  useSoftDeleteCompanyMutation,
   useUpdateCompanyMutation,
 } from "../../../graphql/generated";
+import { SavedViewsBar, type SavedViewItem } from "../../../components/crm/saved-views-bar";
 import type { CompaniesQuery } from "../../../graphql/generated";
 import { isSafeHttpUrl } from "@bizpilot/shared";
 import { Permission, hasPermission } from "../../../lib/permissions";
@@ -72,6 +75,7 @@ export default function CompaniesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CompanyRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CompanyRow | null>(null);
+  const [deleteErrorMsg, setDeleteErrorMsg] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
   const { data, loading, error, refetch } = useCompaniesQuery({
@@ -87,7 +91,7 @@ export default function CompaniesPage() {
   });
   const [createCompany, { loading: creating }] = useCreateCompanyMutation();
   const [updateCompany, { loading: updating }] = useUpdateCompanyMutation();
-  const [deleteCompany, { loading: deleting }] = useDeleteCompanyMutation();
+  const [deleteCompany, { loading: deleting }] = useSoftDeleteCompanyMutation();
   const form = useForm<CompanyFormValues>({
     resolver: zodResolver(companySchema),
     defaultValues: emptyValues,
@@ -151,6 +155,7 @@ export default function CompaniesPage() {
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    setDeleteErrorMsg(null);
     try {
       await deleteCompany({
         variables: { id: deleteTarget.id, version: deleteTarget.version },
@@ -159,12 +164,22 @@ export default function CompaniesPage() {
       setDeleteTarget(null);
       showToast({ title: "Company moved to recycle bin", variant: "success" });
     } catch (deleteError) {
+      const msg = deleteError instanceof Error ? deleteError.message : "Unable to delete company";
+      setDeleteErrorMsg(msg);
+      setDeleteTarget(null);
       showToast({
-        title: "Unable to delete company",
-        description: deleteError instanceof Error ? deleteError.message : undefined,
+        title: "Cannot delete company",
+        description: msg,
         variant: "error",
       });
     }
+  };
+
+  const handleApplyView = (view: SavedViewItem | null) => {
+    const nextSearch =
+      view && typeof view.filtersJson?.search === "string" ? view.filtersJson.search : "";
+    setSearch(nextSearch);
+    setPage(1);
   };
 
   if (!canRead) {
@@ -206,20 +221,35 @@ export default function CompaniesPage() {
           <CardDescription>{pageInfo?.totalCount ?? 0} companies</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="relative max-w-xl">
-            <Search
-              className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
-              aria-hidden="true"
-            />
-            <Input
-              aria-label="Search companies"
-              placeholder="Search company name, industry, website…"
-              className="pl-9"
-              value={search}
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
+          {deleteErrorMsg ? (
+            <div
+              role="alert"
+              className="rounded-md border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+            >
+              {deleteErrorMsg}
+            </div>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative min-w-[240px] flex-1 max-w-xl">
+              <Search
+                className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <Input
+                aria-label="Search companies"
+                placeholder="Search company name, industry, website…"
+                className="pl-9"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value);
+                  setPage(1);
+                }}
+              />
+            </div>
+            <SavedViewsBar
+              entityType={SavedViewEntityType.Company}
+              currentSearch={search}
+              onApplyView={handleApplyView}
             />
           </div>
           {companies.length === 0 ? (
@@ -243,13 +273,12 @@ export default function CompaniesPage() {
                   {companies.map((company) => (
                     <tr key={company.id}>
                       <td className="px-4 py-3">
-                        <button
-                          type="button"
-                          className="font-medium text-primary hover:underline"
-                          onClick={() => setDetailId(company.id)}
+                        <Link
+                          href={`/companies/${company.id}`}
+                          className="font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           {company.name}
-                        </button>
+                        </Link>
                         <div className="text-xs text-muted-foreground">
                           {company.phone ?? "No phone"}
                         </div>

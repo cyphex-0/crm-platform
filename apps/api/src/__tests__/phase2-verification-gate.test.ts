@@ -796,6 +796,10 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
 
     // Duplicate Contact email maps P2002 -> 409 CONFLICT
     const dupContactEmail = `dup-contact-${randomUUID()}@example.com`;
+    const recycleCompany = await harness.runtime.services.companyService.create(
+      { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
+      { name: `Recycle Co ${randomUUID()}` },
+    );
     const firstContact = await request(harness.runtime.app)
       .post("/graphql")
       .set("Authorization", `Bearer ${orgA.token}`)
@@ -806,7 +810,7 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
             firstName: "First",
             lastName: "Contact",
             email: dupContactEmail,
-            companyId: existingCompany.id,
+            companyId: recycleCompany.id,
           },
         },
       });
@@ -828,7 +832,7 @@ describe("Verification Gate ver-1 — Phase 2 critical invariants", () => {
     );
     await harness.runtime.services.companyService.softDelete(
       { userId: orgA.userId, organizationId: orgA.id, role: "ADMIN", email: "admin@a.test" },
-      existingCompany.id,
+      recycleCompany.id,
       1,
     );
     const restoreBlockedRes = await request(harness.runtime.app)
