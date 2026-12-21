@@ -11,6 +11,7 @@ import {
   activityIdSchema,
   createActivitySchema,
   listActivitiesSchema,
+  listActivityTimelineSchema,
   updateActivitySchema,
 } from "../../modules/activities/activity.schema.js";
 import {
@@ -49,6 +50,7 @@ import {
   listLeadsSchema,
   updateLeadSchema,
 } from "../../modules/leads/lead.schema.js";
+import { getRepVisibilityWhere } from "../../modules/common/rep-visibility.js";
 import { requireGqlPermission } from "../auth-guards.js";
 import type { GraphQLContext } from "../context.js";
 
@@ -182,19 +184,44 @@ export const phase2Resolvers = {
     },
     activities: async (
       _parent: unknown,
-      args: { filter?: ActivityListFilters | null; pagination?: PaginationArgs | null },
+      args: {
+        filter?: ActivityListFilters | null;
+        pagination?: PaginationArgs | null;
+        entityType?: string | null;
+        entityId?: string | null;
+        types?: string[] | null;
+        cursor?: string | null;
+        limit?: number | null;
+      },
       ctx: GraphQLContext,
     ) => {
       const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
+      if (args.entityType && args.entityId) {
+        const timelineQuery = listActivityTimelineSchema.parse({
+          entityType: args.entityType,
+          entityId: args.entityId,
+          types: args.types ?? undefined,
+          cursor: args.cursor,
+          limit: args.limit,
+        });
+        return ctx.services.activityService.listTimelineCursor(auth, timelineQuery);
+      }
       const query = listActivitiesSchema.parse({
         ...(args.filter ?? {}),
         ...(args.pagination ?? {}),
       });
       const { page, pageSize, ...filters } = query;
-      return ctx.services.activityService.list(auth, filters, {
+      const result = await ctx.services.activityService.list(auth, filters, {
         page: page ?? 1,
         pageSize: pageSize ?? 25,
       });
+      return {
+        ...result,
+        pageInfo: {
+          hasNextPage: result.page < result.totalPages,
+          endCursor: null,
+        },
+      };
     },
   },
 
@@ -547,31 +574,71 @@ export const phase2Resolvers = {
       return key ? ctx.loaders.userLoader.load(key) : null;
     },
     contacts: async (parent: CompanyParent, _args: unknown, ctx: GraphQLContext) => {
-      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       await requireGqlPermission(ctx, Permission.CONTACTS_READ);
-      return ctx.loaders.contactsByCompanyLoader.load(companyKey(parent));
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const contacts = await ctx.loaders.contactsByCompanyLoader.load(companyKey(parent));
+      return visibility.ownerId
+        ? contacts.filter((contact) => contact.ownerId === visibility.ownerId)
+        : contacts;
     },
     deals: async (parent: CompanyParent, _args: unknown, ctx: GraphQLContext) => {
-      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       await requireGqlPermission(ctx, Permission.DEALS_READ);
-      return ctx.loaders.dealsByCompanyLoader.load(companyKey(parent));
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const deals = await ctx.loaders.dealsByCompanyLoader.load(companyKey(parent));
+      return visibility.ownerId
+        ? deals.filter((deal) => deal.ownerId === visibility.ownerId)
+        : deals;
     },
   },
 
   Contact: {
     company: async (parent: ContactParent, _args: unknown, ctx: GraphQLContext) => {
-      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       const key = linkedEntityKey(parent, parent.companyId);
-      return key ? ctx.loaders.companyLoader.load(key) : null;
+      if (!key) return null;
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const company = await ctx.loaders.companyLoader.load(key);
+      if (!company) return null;
+      return visibility.ownerId && company.ownerId !== visibility.ownerId ? null : company;
     },
     owner: async (parent: ContactParent, _args: unknown, ctx: GraphQLContext) => {
       await requireGqlPermission(ctx, Permission.CONTACTS_READ);
       const key = linkedEntityKey(parent, parent.ownerId);
       return key ? ctx.loaders.userLoader.load(key) : null;
     },
+    deals: async (parent: ContactParent, _args: unknown, ctx: GraphQLContext) => {
+      const auth = await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      await requireGqlPermission(ctx, Permission.DEALS_READ);
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const deals = await ctx.loaders.dealsByContactLoader.load({
+        orgId: parent.organizationId,
+        id: parent.id,
+      });
+      return visibility.ownerId
+        ? deals.filter((deal) => deal.ownerId === visibility.ownerId)
+        : deals;
+    },
   },
 
   Deal: {
+    stage: async (parent: DealParent, _args: unknown, ctx: GraphQLContext) => {
+      await requireGqlPermission(ctx, Permission.DEALS_READ);
+      return ctx.loaders.stageLoader.load({
+        orgId: parent.organizationId,
+        id: parent.stageId,
+      });
+    },
+    winLossReason: async (
+      parent: DealParent & { winLossReasonId?: string | null },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => {
+      await requireGqlPermission(ctx, Permission.DEALS_READ);
+      const key = linkedEntityKey(parent, parent.winLossReasonId ?? null);
+      return key ? ctx.loaders.winLossReasonLoader.load(key) : null;
+    },
     company: async (parent: DealParent, _args: unknown, ctx: GraphQLContext) => {
       await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       const key = linkedEntityKey(parent, parent.companyId);
@@ -593,6 +660,11 @@ export const phase2Resolvers = {
     actor: async (parent: ActivityParent, _args: unknown, ctx: GraphQLContext) => {
       await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
       return ctx.loaders.userLoader.load({ orgId: parent.organizationId, id: parent.actorId });
+    },
+    author: async (parent: ActivityParent, _args: unknown, ctx: GraphQLContext) => {
+      await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
+      const key = linkedEntityKey(parent, parent.authorId ?? null);
+      return key ? ctx.loaders.userLoader.load(key) : null;
     },
     lead: async (parent: ActivityParent, _args: unknown, ctx: GraphQLContext) => {
       await requireGqlPermission(ctx, Permission.LEADS_READ);

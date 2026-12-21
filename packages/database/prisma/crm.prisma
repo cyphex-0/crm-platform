@@ -86,6 +86,14 @@ enum CsvImportResolution {
   MERGE
 }
 
+enum SavedViewEntityType {
+  LEAD
+  CONTACT
+  COMPANY
+  DEAL
+  TASK
+}
+
 model Company {
   id                    String                 @id @default(uuid()) @db.Uuid
   organizationId        String                 @db.Uuid
@@ -120,6 +128,7 @@ model Company {
   contacts       Contact[]
   deals          Deal[]
   activities     Activity[]
+  attachments    Attachment[]
   convertedLeads Lead[]       @relation("LeadConvertedCompany")
 
   @@index([organizationId, deletedAt])
@@ -159,6 +168,7 @@ model Contact {
   deletedBy      User?        @relation("ContactDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   deals          Deal[]
   activities     Activity[]
+  attachments    Attachment[]
   convertedLeads Lead[]       @relation("LeadConvertedContact")
 
   @@index([organizationId, deletedAt])
@@ -212,6 +222,7 @@ model Lead {
   convertedCompany Company?    @relation("LeadConvertedCompany", fields: [convertedCompanyId], references: [id], onDelete: SetNull)
   convertedDeal   Deal?        @relation("LeadConvertedDeal", fields: [convertedDealId], references: [id], onDelete: SetNull)
   activities      Activity[]
+  attachments     Attachment[]
   ownershipHistory LeadOwnershipHistory[]
   sourceDeals      Deal[]        @relation("DealSourceLead")
 
@@ -271,6 +282,7 @@ model Deal {
   derivedDeals Deal[]        @relation("DealSourceDeal")
   deletedBy    User?         @relation("DealDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   activities   Activity[]
+  attachments  Attachment[]
   stageHistory DealStageHistory[]
   convertedLeads Lead[]      @relation("LeadConvertedDeal")
 
@@ -403,6 +415,7 @@ model Activity {
   contact      Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
   company      Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
   deal         Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  attachments  Attachment[]
 
   @@index([organizationId, deletedAt])
   @@index([organizationId, dealId, occurredAt])
@@ -414,4 +427,55 @@ model Activity {
   @@index([contactId])
   @@index([companyId])
   @@index([dealId])
+}
+
+model Attachment {
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @db.Uuid
+  uploadedById     String    @db.Uuid
+  storageKey       String    @unique @db.VarChar(512)
+  originalFilename String    @db.VarChar(255)
+  mimeType         String    @db.VarChar(160)
+  sizeBytes        Int
+  leadId           String?   @db.Uuid
+  contactId        String?   @db.Uuid
+  companyId        String?   @db.Uuid
+  dealId           String?   @db.Uuid
+  activityId       String?   @db.Uuid
+  deletedAt        DateTime? @db.Timestamptz(6)
+  deletedById      String?   @db.Uuid
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  uploadedBy   User         @relation("AttachmentUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  deletedBy    User?        @relation("AttachmentDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  lead         Lead?        @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  contact      Contact?     @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  company      Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  deal         Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  activity     Activity?    @relation(fields: [activityId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, deletedAt, dealId])
+  @@index([organizationId, deletedAt, companyId])
+  @@index([organizationId, deletedAt, contactId])
+}
+
+model SavedView {
+  id             String              @id @default(uuid()) @db.Uuid
+  organizationId String              @db.Uuid
+  createdById    String              @db.Uuid
+  entityType     SavedViewEntityType
+  name           String              @db.VarChar(160)
+  filtersJson    Json                @db.JsonB
+  sortJson       Json                @db.JsonB
+  columnsJson    Json?               @db.JsonB
+  isShared       Boolean             @default(false)
+  isSystemPreset Boolean             @default(false)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("SavedViewCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([organizationId, entityType, createdById])
 }

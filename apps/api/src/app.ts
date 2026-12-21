@@ -30,6 +30,8 @@ import { requestIdMiddleware } from "./middleware/request-id.js";
 import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
 import { registerPhase2RecycleBinAdapters } from "./modules/audit-recycle/recycle-bin.adapters.js";
 import { ActivityService } from "./modules/activities/activity.service.js";
+import { createAttachmentRouter } from "./modules/attachments/attachment.route.js";
+import { AttachmentService } from "./modules/attachments/attachment.service.js";
 import {
   RecycleBinRegistry,
   RecycleBinService,
@@ -50,6 +52,8 @@ import { PortfolioReassignmentRegistry } from "./modules/organizations/portfolio
 import { StageDealMigrationRegistry } from "./modules/organizations/stage-deal-migration.registry.js";
 import { UserManagementService } from "./modules/organizations/user-management.service.js";
 import { WorkspaceBootstrapService } from "./modules/organizations/workspace-bootstrap.service.js";
+import { SavedViewService } from "./modules/saved-views/saved-view.service.js";
+import { GlobalSearchService } from "./modules/search/global-search.service.js";
 import { createAuthRouter } from "./rest/auth.routes.js";
 import { createHealthRouter } from "./rest/health.routes.js";
 import { createOrganizationsRouter } from "./rest/organizations.routes.js";
@@ -98,6 +102,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
 
   const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
   const activityService = new ActivityService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const attachmentService = new AttachmentService(prisma, env, storageProvider, auditLogService);
   const companyService = new CompanyService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const contactService = new ContactService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const dealService = new DealService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
@@ -138,10 +143,13 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       logger.warn({ err, entityType, id }, "Post-commit Recycle Bin purge cleanup failed");
     },
   );
+  const globalSearchService = new GlobalSearchService(prisma, env);
+  const savedViewService = new SavedViewService(prisma, workspaceBootstrapService, auditLogService);
 
   const services: GraphQLServices = {
     authService,
     activityService,
+    attachmentService,
     companyService,
     contactService,
     dealService,
@@ -151,6 +159,8 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     pipelineStageService,
     auditLogService,
     recycleBinService,
+    globalSearchService,
+    savedViewService,
   };
 
   const app = express();
@@ -257,6 +267,15 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       env,
       prisma,
       organizationService,
+    }),
+  );
+
+  app.use(
+    "/api/v1/attachments",
+    createAttachmentRouter({
+      prisma,
+      attachmentService,
+      maxAttachmentBytes: env.MAX_ATTACHMENT_BYTES,
     }),
   );
 

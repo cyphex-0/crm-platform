@@ -45,7 +45,11 @@ type Query {
   deal(id: UUID!): Deal
   deals(filter: DealFilterInput, pagination: OffsetPaginationInput): DealPage!
   activity(id: UUID!): Activity
-  activities(filter: ActivityFilterInput, pagination: OffsetPaginationInput): ActivityPage!
+  activities(filter: ActivityFilterInput, pagination: OffsetPaginationInput, entityType: ActivityEntityType, entityId: UUID, types: [ActivityType!], cursor: String, limit: Int): ActivityPage!
+  company360(id: UUID!): Company360
+  contact360(id: UUID!): Contact360
+  globalSearch(query: String!, limitPerType: Int): GlobalSearchResult!
+  savedViews(entityType: SavedViewEntityType!): [SavedView!]!
 }
 
 enum UserRole {
@@ -393,6 +397,15 @@ type Mutation {
   updateActivity(id: UUID!, input: UpdateActivityInput!): Activity!
   markActivityComplete(id: UUID!): Activity!
   deleteActivity(id: UUID!): SoftDeleteResult!
+  softDeleteCompany(id: UUID!, version: Int!): SoftDeleteResult!
+  softDeleteContact(id: UUID!, version: Int!): SoftDeleteResult!
+  logActivity(input: LogActivityInput!): Activity!
+  updateActivityNote(id: UUID!, input: UpdateActivityNoteInput!): Activity!
+  softDeleteActivity(id: UUID!): SoftDeleteResult!
+  softDeleteAttachment(id: UUID!): SoftDeleteResult!
+  createSavedView(input: CreateSavedViewInput!): SavedView!
+  updateSavedView(id: UUID!, input: UpdateSavedViewInput!): SavedView!
+  deleteSavedView(id: UUID!): DeleteSavedViewResult!
 }
 
 enum LeadStatus {
@@ -588,6 +601,7 @@ type Contact {
   deletedAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime!
+  deals: [Deal!]!
 }
 
 type Deal {
@@ -614,6 +628,8 @@ type Deal {
   deletedAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime!
+  stage: PipelineStage
+  winLossReason: WinLossReason
 }
 
 type Activity {
@@ -638,6 +654,10 @@ type Activity {
   deletedAt: DateTime
   createdAt: DateTime!
   updatedAt: DateTime!
+  outcome: String
+  editedAt: DateTime
+  authorId: UUID
+  author: User
 }
 
 type LeadDuplicateMatch {
@@ -760,6 +780,7 @@ type ActivityPage {
   page: Int!
   pageSize: Int!
   totalPages: Int!
+  pageInfo: CursorPageInfo
 }
 
 type SoftDeleteResult {
@@ -973,4 +994,146 @@ input UpdateActivityInput {
   contactId: UUID
   companyId: UUID
   dealId: UUID
+}
+
+enum ActivityEntityType {
+  LEAD
+  CONTACT
+  COMPANY
+  DEAL
+}
+
+enum SearchEntityType {
+  LEAD
+  CONTACT
+  COMPANY
+  DEAL
+}
+
+enum SavedViewEntityType {
+  LEAD
+  CONTACT
+  COMPANY
+  DEAL
+  TASK
+}
+
+type GlobalSearchItem {
+  id: UUID!
+  entityType: SearchEntityType!
+  title: String!
+  subtitle: String
+  href: String!
+  score: Float!
+}
+
+type GlobalSearchResult {
+  query: String!
+  leads: [GlobalSearchItem!]!
+  contacts: [GlobalSearchItem!]!
+  companies: [GlobalSearchItem!]!
+  deals: [GlobalSearchItem!]!
+}
+
+type SavedView {
+  id: UUID!
+  organizationId: UUID!
+  createdById: UUID!
+  entityType: SavedViewEntityType!
+  name: String!
+  filtersJson: JSONObject!
+  sortJson: JSONObject!
+  columnsJson: [String!]
+  isShared: Boolean!
+  isSystemPreset: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type DeleteSavedViewResult {
+  id: UUID!
+  deleted: Boolean!
+}
+
+type CursorPageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type Attachment {
+  id: UUID!
+  organizationId: UUID!
+  uploadedById: UUID!
+  uploadedBy: User
+  originalFilename: String!
+  mimeType: String!
+  sizeBytes: Int!
+  leadId: UUID
+  contactId: UUID
+  companyId: UUID
+  dealId: UUID
+  activityId: UUID
+  deletedAt: DateTime
+  createdAt: DateTime!
+}
+
+type ActivityTimelinePage {
+  items: [Activity!]!
+  totalCount: Int!
+  pageInfo: CursorPageInfo!
+}
+
+type Company360 {
+  company: Company!
+  contacts: [Contact!]!
+  deals: [Deal!]!
+  attachments: [Attachment!]!
+  openTasksCount: Int!
+  timeline: ActivityTimelinePage!
+}
+
+type Contact360 {
+  contact: Contact!
+  company: Company
+  deals: [Deal!]!
+  attachments: [Attachment!]!
+  openTasksCount: Int!
+  timeline: ActivityTimelinePage!
+}
+
+input LogActivityInput {
+  type: ActivityType!
+  subject: String!
+  outcome: String
+  body: String
+  occurredAt: DateTime
+  dueAt: DateTime
+  completedAt: DateTime
+  leadId: UUID
+  contactId: UUID
+  companyId: UUID
+  dealId: UUID
+}
+
+input UpdateActivityNoteInput {
+  subject: String
+  outcome: String
+  body: String
+}
+
+input CreateSavedViewInput {
+  entityType: SavedViewEntityType!
+  name: String!
+  filtersJson: JSONObject!
+  sortJson: JSONObject!
+  columnsJson: [String!]
+  isShared: Boolean
+}
+
+input UpdateSavedViewInput {
+  name: String
+  filtersJson: JSONObject
+  sortJson: JSONObject
+  columnsJson: [String!]
+  isShared: Boolean
 }

@@ -5,6 +5,7 @@ import type { AuditLogService } from "../modules/audit-recycle/audit-log.service
 import type { RecycleBinService } from "../modules/audit-recycle/recycle-bin.service.js";
 import type { AuthService } from "../modules/auth/auth.service.js";
 import type { ActivityService } from "../modules/activities/activity.service.js";
+import type { AttachmentService } from "../modules/attachments/attachment.service.js";
 import type { CompanyService } from "../modules/companies/company.service.js";
 import type { RequestMeta } from "../modules/common/request-meta.js";
 import type { ContactService } from "../modules/contacts/contact.service.js";
@@ -13,12 +14,15 @@ import type { LeadService } from "../modules/leads/lead.service.js";
 import type { OrganizationService } from "../modules/organizations/organization.service.js";
 import type { PipelineStageService } from "../modules/organizations/pipeline-stage.service.js";
 import type { UserManagementService } from "../modules/organizations/user-management.service.js";
+import type { SavedViewService } from "../modules/saved-views/saved-view.service.js";
+import type { GlobalSearchService } from "../modules/search/global-search.service.js";
 import type { AuthContext } from "../types/express.d.js";
 import type { AppDataLoaders } from "./dataloaders.js";
 
 export interface GraphQLServices {
   authService: AuthService;
   activityService: ActivityService;
+  attachmentService: AttachmentService;
   companyService: CompanyService;
   contactService: ContactService;
   dealService: DealService;
@@ -28,6 +32,8 @@ export interface GraphQLServices {
   pipelineStageService: PipelineStageService;
   auditLogService: AuditLogService;
   recycleBinService: RecycleBinService;
+  globalSearchService: GlobalSearchService;
+  savedViewService: SavedViewService;
 }
 
 export interface GraphQLContext {

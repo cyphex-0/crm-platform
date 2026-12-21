@@ -128,3 +128,6 @@ export type JobExecutionStatus = (typeof JOB_EXECUTION_STATUSES)[number];
 
 export const SEQUENCE_TYPES = ["QUOTATION"] as const;
 export type SequenceType = (typeof SEQUENCE_TYPES)[number];
+
+export const SAVED_VIEW_ENTITY_TYPES = ["LEAD", "CONTACT", "COMPANY", "DEAL", "TASK"] as const;
+export type SavedViewEntityType = (typeof SAVED_VIEW_ENTITY_TYPES)[number];

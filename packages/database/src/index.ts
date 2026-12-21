@@ -29,5 +29,8 @@ export {
   type CsvImportJob,
   type CsvImportRow,
   type Activity,
+  type Attachment,
+  type SavedView,
+  SavedViewEntityType,
 } from "@prisma/client";
 export { Pool, type PoolClient } from "pg";

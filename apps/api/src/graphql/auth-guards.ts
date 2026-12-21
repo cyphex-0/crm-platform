@@ -3,10 +3,18 @@ import { resolveActiveAuthContext } from "../middleware/rbac-guard.js";
 import type { AuthContext } from "../types/express.d.js";
 import type { GraphQLContext } from "./context.js";
 
+const requestAuthCache = new WeakMap<GraphQLContext, Promise<AuthContext>>();
+
 export async function requireGqlAuth(ctx: GraphQLContext): Promise<AuthContext> {
-  const liveAuth = await resolveActiveAuthContext(ctx.prisma, ctx.auth);
-  ctx.auth = liveAuth;
-  return liveAuth;
+  let pending = requestAuthCache.get(ctx);
+  if (!pending) {
+    pending = resolveActiveAuthContext(ctx.prisma, ctx.auth).then((liveAuth) => {
+      ctx.auth = liveAuth;
+      return liveAuth;
+    });
+    requestAuthCache.set(ctx, pending);
+  }
+  return pending;
 }
 
 export async function requireGqlPermission(

@@ -1,4 +1,9 @@
-import type { LeadScoringRuleType, RepVisibilityScope, WinLossType } from "@bizpilot/shared";
+import type {
+  LeadScoringRuleType,
+  RepVisibilityScope,
+  SavedViewEntityType,
+  WinLossType,
+} from "@bizpilot/shared";
 
 export interface DefaultOrganizationSettingsConfig {
   defaultCurrency: string;
@@ -213,5 +218,37 @@ export const DEFAULT_LEAD_SCORING_RULES: readonly DefaultLeadScoringRuleConfig[]
     ruleType: "INACTIVITY_PENALTY",
     conditionJson: { inactiveDays: 14 },
     points: -15,
+  },
+];
+
+export interface DefaultSavedViewConfig {
+  entityType: SavedViewEntityType;
+  name: string;
+  filtersJson: Readonly<Record<string, unknown>>;
+  sortJson: Readonly<Record<string, unknown>>;
+  columnsJson: readonly string[] | null;
+}
+
+export const DEFAULT_SAVED_VIEWS: readonly DefaultSavedViewConfig[] = [
+  {
+    entityType: "TASK",
+    name: "My Overdue Tasks",
+    filtersJson: { bucket: "OVERDUE", assignee: "ME" },
+    sortJson: { field: "dueAt", direction: "asc" },
+    columnsJson: ["title", "type", "priority", "dueAt", "linkedEntity"],
+  },
+  {
+    entityType: "DEAL",
+    name: "At Risk Deals",
+    filtersJson: { isAtRisk: true, status: "OPEN" },
+    sortJson: { field: "amount", direction: "desc" },
+    columnsJson: ["title", "company", "stage", "amount", "owner", "atRiskReason"],
+  },
+  {
+    entityType: "LEAD",
+    name: "Hot Leads",
+    filtersJson: { minScore: 75 },
+    sortJson: { field: "score", direction: "desc" },
+    columnsJson: ["fullName", "companyName", "source", "score", "status", "owner"],
   },
 ];
