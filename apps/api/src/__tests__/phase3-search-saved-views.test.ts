@@ -465,6 +465,52 @@ describe("Phase 3 Global Search & Saved Views", () => {
     );
     expect(repPromoteShared.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
 
+    // Negative: MANAGER creates a shared SavedView, gets demoted to REP, then tries editing it without passing isShared
+    const demotedEmail = `demoted-sv-${randomUUID().slice(0, 8)}@example.com`;
+    const demotedUser = await harness.prisma.user.create({
+      data: {
+        organizationId: org.id,
+        email: demotedEmail,
+        normalizedEmail: demotedEmail,
+        passwordHash: await argon2.hash("Password123!"),
+        fullName: "Demoted Manager",
+        role: "MANAGER",
+        status: "ACTIVE",
+      },
+    });
+    const demotedLogin = await request(harness.runtime.app)
+      .post("/api/v1/auth/login")
+      .send({ email: demotedEmail, password: "Password123!" });
+    expect(demotedLogin.status).toBe(200);
+    const demotedToken = demotedLogin.body.accessToken as string;
+
+    const mgrSharedRes = await graphqlRequest<{
+      createSavedView: { id: string; isShared: boolean };
+    }>(harness, demotedToken, createMutation, {
+      input: {
+        entityType: "LEAD",
+        name: "Manager Shared Leads",
+        filtersJson: { status: "NEW" },
+        sortJson: { field: "createdAt", direction: "desc" },
+        isShared: true,
+      },
+    });
+    expect(mgrSharedRes.errors).toBeUndefined();
+    const mgrSharedId = mgrSharedRes.data!.createSavedView.id;
+
+    await harness.prisma.user.update({
+      where: { id: demotedUser.id },
+      data: { role: "REP" },
+    });
+
+    const editAfterDemote = await graphqlRequest(
+      harness,
+      demotedToken,
+      `mutation($id: UUID!, $input: UpdateSavedViewInput!) { updateSavedView(id: $id, input: $input) { id } }`,
+      { id: mgrSharedId, input: { name: "Edited" } },
+    );
+    expect(editAfterDemote.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+
     // Negative: unsupported filter keys rejected by per-entityType Zod schema
     const invalidFilterCreate = await graphqlRequest(harness, org.token, createMutation, {
       input: {

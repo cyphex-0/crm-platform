@@ -108,7 +108,7 @@ export class SavedViewService {
       if (current.createdById !== actor.userId) {
         throw new ForbiddenError("You can only edit your own saved views");
       }
-      if (input.isShared === true) {
+      if (input.isShared === true || (current.isShared && input.isShared === undefined)) {
         assertPermission(actor.role, Permission.SAVED_VIEWS_SHARE);
       }
 
