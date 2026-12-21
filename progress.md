@@ -1,8 +1,8 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `feat/phase-3-profiles-search`
+- **Active Feature Branch:** `phase-3-profiles-search` (synced with `origin/main` `eeb8d12`)
 - **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`
-- **Overall Status:** Phase 3 complete and verified against live PostgreSQL, Redis, MinIO, and Mailpit services (18/18 Turborepo tasks passing, 0 cached, 0 schema/codegen drift).
+- **Overall Status:** Phase 3 complete, synced with `origin/main` production deployment configs, and verified against live PostgreSQL, Redis, MinIO, and Mailpit services (`18/18` Turborepo tasks passing, `0` cached, `0` format/schema/codegen drift). Pending manual push, GitHub PR into `main`, and post-merge smoke tests.
 
 ---
 
@@ -93,31 +93,33 @@
 
 ## Latest Verification Results (Uncached Run Against Live Docker Services)
 
-- **Prisma Migrate Deploy & Diff:** **8 / 8** migrations applied cleanly (including `20261220160723_phase_3_attachments_saved_views_search` and `20261221153333_phase_3_saved_view_presets_unique_index`); `prisma migrate diff --from-schema-datasource prisma --to-schema-datamodel prisma --script` returned `-- This is an empty migration.` (exit `0`).
-- **Workspace Pipeline (`pnpm turbo lint typecheck test test:integration build --force` & `pnpm format:check`):**
-  - **18 / 18** Turborepo tasks succeeded (`0 cached`).
+- **Prisma Validate, Generate, Deploy & Diff:** **8 / 8** migrations applied cleanly on fresh isolated local Docker DB (`20261220160723_phase_3_attachments_saved_views_search` and `20261221153333_phase_3_saved_view_presets_unique_index`); `prisma validate` valid; `prisma migrate diff --from-schema-datasource prisma --to-schema-datamodel prisma --script` returned `-- This is an empty migration.` (exit `0`).
+- **Workspace Pipeline (`pnpm turbo lint typecheck test test:integration build --force --ui=stream` & `pnpm format:check`):**
+  - **18 / 18** Turborepo tasks succeeded (`0 cached`, `1m48.177s`).
   - `@bizpilot/shared:test`: **14 / 14** tests passed (`src/__tests__/shared.test.ts`).
-  - `@bizpilot/database:test`: **6 / 6** tests passed (`src/__tests__/unit.test.ts`).
-  - `@bizpilot/database:test:integration`: **3 / 3** tests passed (`src/__tests__/database.test.ts`).
-  - `@bizpilot/api:test`: **10 / 10** test files, **42 / 42** tests passed:
-    - `health.test.ts`: **7 / 7**
+  - `@bizpilot/database:test`: **9 / 9** tests passed (`src/__tests__/unit.test.ts`, includes `origin/main` demo-seed unit tests).
+  - `@bizpilot/database:test:integration`: **4 / 4** tests passed (`src/__tests__/database.test.ts`, includes demo-seed idempotency test).
+  - `@bizpilot/api:test`: **11 / 11** test files, **45 / 45** tests passed:
+    - `health.test.ts`: **8 / 8**
+    - `demo-seed-auth.test.ts`: **1 / 1**
     - `phase1-auth-security.test.ts`: **5 / 5**
     - `phase1-offboarding-stages-logo.test.ts`: **4 / 4**
     - `phase1-tenancy-rbac.test.ts`: **3 / 3**
     - `phase1-audit-recycle.test.ts`: **2 / 2**
     - `phase2-recycle-bin-adapters.test.ts`: **6 / 6**
     - `phase2-verification-gate.test.ts`: **5 / 5**
-    - `phase3-feature2-profiles.test.ts`: **5 / 5**
+    - `phase3-feature2-profiles.test.ts`: **6 / 6**
     - `phase3-attachments.test.ts`: **2 / 2**
     - `phase3-search-saved-views.test.ts`: **3 / 3**
-  - `@bizpilot/web:build`: All **19** App Router routes (including `/companies/[id]` and `/contacts/[id]`) + Next.js middleware compiled with zero lint, type, or formatting errors.
+  - `@bizpilot/web:build`: All **19** App Router `page.tsx` routes (including `/companies/[id]` and `/contacts/[id]`) + `/apple-icon` + `/icon.svg` + `/_not-found` + Next.js middleware (`35 kB`) compiled cleanly with `API_PROXY_TARGET` enabled (`0` lint/type/codegen drift).
+  - **Note:** `phase3-search-saved-views.test.ts` received a 1-line Prettier wrap after the Turbo run (verified via `pnpm format:check` exit `0`, zero logic change).
 
 ---
 
 ## Phase 3 Deliverables Summary
 
 - **Database & Shared (`packages/database`, `packages/shared`):** Added `SavedViewEntityType`, `Attachment`, `SavedView`, forward migrations `20261220160723_phase_3_attachments_saved_views_search` (partial `gin_trgm_ops` indexes on `Lead(fullName)`, `Contact(fullName)`, `Company(domain)`) and `20261221153333_phase_3_saved_view_presets_unique_index` (partial unique index on system presets + stale preset cleanup), `DEFAULT_SAVED_VIEWS` in `default-workspace-config.ts`, `SAVED_VIEW_ENTITY_TYPES` in `enums.ts`, and defensive `hasPermission` optional chaining in `rbac.ts`.
-- **Backend (`apps/api`):** Extended `dataloaders.ts` (SQL-bounded `firstTimelinePageByEntityLoader` via `ROW_NUMBER()` + `stageLoader`, `winLossReasonLoader`, `dealsByContactLoader`, `attachmentsByEntityLoader`, `openTasksCountLoader`), memoized `requireGqlAuth` per request, enforced `OWN_ASSIGNED` across `ActivityService`, `CompanyService`, `ContactService`, and nested 360° resolvers, added conditional `lastActivityAt` updates, secured `/api/v1/attachments` (`ATTACHMENTS_WRITE`/`ATTACHMENTS_DELETE`, parent-entity `activityId` visibility, streaming full-file text scan, hidden `storageKey`), hardened `GlobalSearchService` (`$queryRaw` raw-column `%` + `SET TRANSACTION READ ONLY` + escaped `ILIKE`) and `SavedViewService` (`SAVED_VIEWS_SHARE`, strict per-entity `filtersJson` Zod schemas, `Prisma.DbNull`, race-safe `ensureDefaultSavedViews`), and added `ALLOWED_ATTACHMENT_MIME_TYPES`, `GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE`, and `GLOBAL_SEARCH_MIN_SIMILARITY` to `env.ts`, `.env.example`, and `turbo.json`.
+- **Backend (`apps/api`):** Extended `dataloaders.ts` (SQL-bounded `firstTimelinePageByEntityLoader` via `ROW_NUMBER()` + `stageLoader`, `winLossReasonLoader`, `dealsByContactLoader`, `attachmentsByEntityLoader`, `openTasksCountLoader`), memoized `requireGqlAuth` per request, enforced `OWN_ASSIGNED` across `ActivityService` (including `listTimelineCursor` and strict parent-entity precedence on reassigned Deals), `CompanyService`, `ContactService`, and nested 360° resolvers (`Company360.timeline` & `Contact360.timeline` with accurate visible `totalCount`), added conditional `lastActivityAt` updates, secured `/api/v1/attachments` (`ATTACHMENTS_WRITE`/`ATTACHMENTS_DELETE`, parent-entity `activityId` visibility, streaming full-file text scan, hidden `storageKey`), hardened `GlobalSearchService` (`$queryRaw` raw-column `%` + `SET TRANSACTION READ ONLY` + escaped `ILIKE`) and `SavedViewService` (`SAVED_VIEWS_SHARE` on create and editing existing shared views, strict per-entity `filtersJson` Zod schemas, `Prisma.DbNull`, race-safe write-skipping `ensureDefaultSavedViews`), and added `ALLOWED_ATTACHMENT_MIME_TYPES`, `GLOBAL_SEARCH_MAX_LIMIT_PER_TYPE`, and `GLOBAL_SEARCH_MIN_SIMILARITY` to `env.ts`, `.env.example`, `apps/api/.env.example`, and `turbo.json`.
 - **Frontend (`apps/web`):** Added `Ctrl+K` `GlobalSearchTrigger` (non-focus-stealing on mount), `SavedViewsBar` (`SAVED_VIEWS_SHARE`-gated share checkbox), `ActivityTimelinePane`, `AttachmentsPane` (`ATTACHMENTS_WRITE`/`ATTACHMENTS_DELETE`-gated controls), upgraded `/contacts` & `/companies`, and built `/contacts/[id]` & `/companies/[id]` 3-pane 360° profiles.
 - **ADR:** `docs/adr/0003-phase3-profiles-attachments-search.md`.
 
