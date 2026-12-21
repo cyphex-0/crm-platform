@@ -5,6 +5,7 @@ dist
 coverage
 .env
 .env.local
+apps/api/.env.render
 *.log
 playwright-report
 test-results
