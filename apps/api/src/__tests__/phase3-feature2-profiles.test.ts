@@ -149,10 +149,12 @@ describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & S
     );
 
     let queryCount = 0;
+    const executedQueries: string[] = [];
     let counting = false;
-    harness.prisma.$on("query", () => {
+    harness.prisma.$on("query", (event) => {
       if (counting) {
         queryCount += 1;
+        executedQueries.push(event.query);
       }
     });
 
@@ -226,6 +228,9 @@ describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & S
     expect(profile?.timeline.pageInfo.endCursor).toBeTruthy();
 
     expect(queryCount).toBeLessThanOrEqual(12);
+    expect(
+      executedQueries.some((sql) => sql.includes("ROW_NUMBER()") && sql.includes("sub.rn <=")),
+    ).toBe(true);
   }, 30_000);
 
   it("propagates Deal activities to Company/Contact timelines, clears isAtRisk, supports cursor pagination & note edits", async () => {
@@ -803,5 +808,92 @@ describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & S
       { companyId: repACompany.id, contactId: repBContact.id, version: repBContact.version },
     );
     expect(linkRepBContact.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+  });
+
+  it("does not move lastActivityAt backwards when logging a backdated activity, while clearing Deal.isAtRisk", async () => {
+    const org = await registerOrganization(harness, "BackdateOrg");
+    const openStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isClosed: false },
+      orderBy: { order: "asc" },
+    });
+
+    const newerDate = new Date("2026-12-20T12:00:00.000Z");
+    const olderDate = new Date("2026-12-10T12:00:00.000Z");
+
+    const company = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Backdate Co",
+        normalizedName: "backdate co",
+        ownerId: org.userId,
+      },
+    });
+    const contact = await harness.prisma.contact.create({
+      data: {
+        organizationId: org.id,
+        companyId: company.id,
+        firstName: "Back",
+        lastName: "Date",
+        fullName: "Back Date",
+        ownerId: org.userId,
+      },
+    });
+    const deal = await harness.prisma.deal.create({
+      data: {
+        organizationId: org.id,
+        companyId: company.id,
+        contactId: contact.id,
+        stageId: openStage.id,
+        title: "Backdate Deal",
+        value: "2000.00",
+        currency: "USD",
+        status: "OPEN",
+        ownerId: org.userId,
+      },
+    });
+
+    const logMutation = `
+      mutation LogActivity($input: LogActivityInput!) {
+        logActivity(input: $input) { id occurredAt }
+      }
+    `;
+
+    // 1. Log newer activity
+    const newerRes = await graphqlRequest(harness, org.token, logMutation, {
+      input: {
+        type: "CALL",
+        subject: "Recent call",
+        occurredAt: newerDate.toISOString(),
+        dealId: deal.id,
+      },
+    });
+    expect(newerRes.errors).toBeUndefined();
+
+    // Mark deal as at-risk, then log a backdated activity
+    await harness.prisma.deal.update({
+      where: { id: deal.id },
+      data: { isAtRisk: true, atRiskReason: "Stale check" },
+    });
+
+    const olderRes = await graphqlRequest(harness, org.token, logMutation, {
+      input: {
+        type: "NOTE",
+        subject: "Backdated note",
+        occurredAt: olderDate.toISOString(),
+        dealId: deal.id,
+      },
+    });
+    expect(olderRes.errors).toBeUndefined();
+
+    const [afterDeal, afterCompany, afterContact] = await Promise.all([
+      harness.prisma.deal.findUniqueOrThrow({ where: { id: deal.id } }),
+      harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } }),
+      harness.prisma.contact.findUniqueOrThrow({ where: { id: contact.id } }),
+    ]);
+
+    expect(afterDeal.lastActivityAt?.toISOString()).toBe(newerDate.toISOString());
+    expect(afterCompany.lastActivityAt?.toISOString()).toBe(newerDate.toISOString());
+    expect(afterContact.lastActivityAt?.toISOString()).toBe(newerDate.toISOString());
+    expect(afterDeal.isAtRisk).toBe(false);
   });
 });

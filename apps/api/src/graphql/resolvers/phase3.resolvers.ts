@@ -239,13 +239,12 @@ export const phase3Resolvers = {
       const visibleDealIds = new Set(
         deals.filter((d) => d.ownerId === visibility.ownerId).map((d) => d.id),
       );
-      const filteredItems = page.items.filter(
-        (item) =>
-          item.actorId === visibility.ownerId ||
-          (item.dealId !== null && visibleDealIds.has(item.dealId)) ||
-          (item.contactId !== null && visibleContactIds.has(item.contactId)) ||
-          (item.dealId === null && item.contactId === null),
-      );
+      const filteredItems = page.items.filter((item) => {
+        if (item.actorId === visibility.ownerId) return true;
+        if (item.dealId !== null) return visibleDealIds.has(item.dealId);
+        if (item.contactId !== null) return visibleContactIds.has(item.contactId);
+        return true;
+      });
       return {
         items: filteredItems,
         totalCount: filteredItems.length,

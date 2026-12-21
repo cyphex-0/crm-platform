@@ -359,6 +359,10 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
   );
 
   const timelineLimit = Math.max(1, deps.timelinePageSize ?? 25);
+  type BoundedTimelineRow = Activity & {
+    entityId: string;
+    totalCount: number;
+  };
   const firstTimelinePageByEntityLoader = new DataLoader<
     TenantEntityKey,
     TimelineCursorPage,
@@ -372,43 +376,76 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
       const ids = Array.from(
         new Set(keys.filter((key) => key.orgId === organizationId).map((key) => key.id)),
       );
-      const idSet = new Set(ids);
       const rows =
         ids.length > 0
-          ? await deps.prisma.activity.findMany({
-              where: {
-                organizationId,
-                deletedAt: null,
-                OR: [
-                  { companyId: { in: ids } },
-                  { contactId: { in: ids } },
-                  { dealId: { in: ids } },
-                  { leadId: { in: ids } },
-                ],
-              },
-              orderBy: [{ occurredAt: "desc" }, { id: "desc" }],
-            })
+          ? await deps.prisma.$queryRaw<BoundedTimelineRow[]>`
+              SELECT
+                sub."id",
+                sub."organizationId",
+                sub."type",
+                sub."subject",
+                sub."outcome",
+                sub."body",
+                sub."metadataJson",
+                sub."occurredAt",
+                sub."editedAt",
+                sub."dueAt",
+                sub."completedAt",
+                sub."actorId",
+                sub."authorId",
+                sub."leadId",
+                sub."contactId",
+                sub."companyId",
+                sub."dealId",
+                sub."deletedById",
+                sub."deletedAt",
+                sub."createdAt",
+                sub."updatedAt",
+                sub."entityId",
+                sub."totalCount"
+              FROM (
+                SELECT
+                  a.*,
+                  k.entity_id AS "entityId",
+                  COUNT(*) OVER (PARTITION BY k.entity_id)::int AS "totalCount",
+                  ROW_NUMBER() OVER (
+                    PARTITION BY k.entity_id
+                    ORDER BY a."occurredAt" DESC, a."id" DESC
+                  ) AS rn
+                FROM UNNEST(${ids}::uuid[]) AS k(entity_id)
+                JOIN "Activity" a
+                  ON a."organizationId" = ${organizationId}::uuid
+                 AND a."deletedAt" IS NULL
+                 AND (
+                   a."companyId" = k.entity_id
+                   OR a."contactId" = k.entity_id
+                   OR a."dealId" = k.entity_id
+                   OR a."leadId" = k.entity_id
+                 )
+              ) sub
+              WHERE sub.rn <= ${timelineLimit + 1}
+              ORDER BY sub."occurredAt" DESC, sub."id" DESC
+            `
           : [];
-      const grouped = new Map<string, Activity[]>();
-      const pushToGroup = (entityId: string | null, row: Activity) => {
-        if (!entityId || !idSet.has(entityId)) return;
-        const group = grouped.get(entityId) ?? [];
-        group.push(row);
-        grouped.set(entityId, group);
-      };
+
+      const grouped = new Map<string, { items: Activity[]; totalCount: number }>();
       for (const row of rows) {
-        pushToGroup(row.companyId, row);
-        pushToGroup(row.contactId, row);
-        pushToGroup(row.dealId, row);
-        pushToGroup(row.leadId, row);
+        const { entityId, totalCount, ...activity } = row;
+        const entry = grouped.get(entityId) ?? { items: [], totalCount };
+        entry.items.push(activity);
+        grouped.set(entityId, entry);
       }
+
       return keys.map((key) => {
         if (key.orgId !== organizationId) {
           return { items: [], totalCount: 0, hasNextPage: false, endCursor: null };
         }
-        const all = grouped.get(key.id) ?? [];
-        const items = all.slice(0, timelineLimit);
-        const hasNextPage = all.length > timelineLimit;
+        const entry = grouped.get(key.id);
+        if (!entry) {
+          return { items: [], totalCount: 0, hasNextPage: false, endCursor: null };
+        }
+        const items = entry.items.slice(0, timelineLimit);
+        const hasNextPage = entry.items.length > timelineLimit;
         const last = items[items.length - 1];
         const endCursor =
           hasNextPage && last
@@ -418,7 +455,7 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
             : null;
         return {
           items,
-          totalCount: all.length,
+          totalCount: entry.totalCount,
           hasNextPage,
           endCursor,
         };

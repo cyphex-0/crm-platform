@@ -103,10 +103,15 @@ export class ActivityService {
     return {
       OR: [
         { actorId: ownerId },
-        { lead: { ownerId, deletedAt: null } },
-        { contact: { ownerId, deletedAt: null } },
-        { company: { ownerId, deletedAt: null } },
         { deal: { ownerId, deletedAt: null } },
+        {
+          dealId: null,
+          OR: [
+            { lead: { ownerId, deletedAt: null } },
+            { contact: { ownerId, deletedAt: null } },
+            { company: { ownerId, deletedAt: null } },
+          ],
+        },
       ],
     };
   }
@@ -234,21 +239,39 @@ export class ActivityService {
         },
       });
       const lastActivityAt = activity.occurredAt;
+      const olderOrNullWhere = {
+        OR: [{ lastActivityAt: null }, { lastActivityAt: { lt: lastActivityAt } }],
+      };
       if (activity.leadId) {
         await tx.lead.updateMany({
-          where: { id: activity.leadId, organizationId: actor.organizationId, deletedAt: null },
+          where: {
+            id: activity.leadId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
           data: { lastActivityAt },
         });
       }
       if (activity.contactId) {
         await tx.contact.updateMany({
-          where: { id: activity.contactId, organizationId: actor.organizationId, deletedAt: null },
+          where: {
+            id: activity.contactId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
           data: { lastActivityAt },
         });
       }
       if (activity.companyId) {
         await tx.company.updateMany({
-          where: { id: activity.companyId, organizationId: actor.organizationId, deletedAt: null },
+          where: {
+            id: activity.companyId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
           data: { lastActivityAt },
         });
       }
@@ -256,11 +279,19 @@ export class ActivityService {
         await tx.deal.updateMany({
           where: { id: activity.dealId, organizationId: actor.organizationId, deletedAt: null },
           data: {
-            lastActivityAt,
             isAtRisk: false,
             atRiskReason: null,
             atRiskSince: null,
           },
+        });
+        await tx.deal.updateMany({
+          where: {
+            id: activity.dealId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            ...olderOrNullWhere,
+          },
+          data: { lastActivityAt },
         });
       }
       const dto = toDto(activity);
