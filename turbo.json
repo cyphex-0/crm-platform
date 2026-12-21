@@ -85,6 +85,15 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build", "db:generate"],
+      "env": [
+        "API_PROXY_TARGET",
+        "NEXT_PUBLIC_API_URL",
+        "NEXT_PUBLIC_SOCKET_URL",
+        "NEXT_PUBLIC_ENABLE_DEMO_LOGIN",
+        "NEXT_PUBLIC_DEMO_PASSWORD",
+        "NEXT_OUTPUT",
+        "VERCEL"
+      ],
       "outputs": [".next/**", "!.next/cache/**", "dist/**"]
     },
     "lint": {

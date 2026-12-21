@@ -30,6 +30,8 @@ export function createRedisClient(
     maxRetriesPerRequest: null,
     lazyConnect: true,
     enableReadyCheck: true,
+    keepAlive: 10000,
+    retryStrategy: (times) => Math.min(times * 250, 5000),
   });
 
   client.on("error", (err) => {

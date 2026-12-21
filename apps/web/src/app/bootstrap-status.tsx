@@ -80,7 +80,8 @@ export function BootstrapStatus() {
           BizPilot Multi-Tenant CRM Foundation
         </h2>
         <p className="truncate text-xs text-muted-foreground">
-          Live readiness check against <span translate="no">{publicEnv.NEXT_PUBLIC_API_URL}</span>
+          Live readiness check against{" "}
+          <span translate="no">{publicEnv.NEXT_PUBLIC_API_URL || "same-origin proxy"}</span>
         </p>
       </div>
 

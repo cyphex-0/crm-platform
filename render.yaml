@@ -1,0 +1,117 @@
+# Render Blueprint for BizPilot CRM Backend (100% Free Tier)
+# Docs: https://render.com/docs/blueprint-spec
+# NOTE: No Render Postgres, no paid Redis, and no preDeployCommand (paid-only).
+#       Database: Neon Free PostgreSQL (DIRECT/unpooled URL + connection_limit=5).
+#       Object Storage: Backblaze B2 Private Bucket (no credit card required).
+#       Email: Brevo Free SMTP (single-sender verification; Resend documented as alt).
+
+services:
+  - type: web
+    name: bizpilot-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    autoDeploy: true
+    healthCheckPath: /health/live
+    buildCommand: corepack enable --install-directory ~/bin && export PATH="$HOME/bin:$PATH" && pnpm install --frozen-lockfile --prod=false && pnpm --filter @bizpilot/database db:generate && pnpm --filter @bizpilot/api... build
+    startCommand: ./packages/database/node_modules/.bin/prisma migrate deploy --schema=packages/database/prisma && ./packages/database/node_modules/.bin/tsx packages/database/prisma/seed.ts && exec node apps/api/dist/index.js
+    envVars:
+      # --- Runtime & Memory Tuning (Render Free: 512 MB RAM, 1 instance) ---
+      - key: NODE_ENV
+        value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
+      - key: RUN_MODE
+        value: all
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+
+      # --- Public URLs & CORS (no trailing slashes; set final Vercel URL after web deploy) ---
+      - key: API_PUBLIC_URL
+        sync: false
+      - key: WEB_PUBLIC_URL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
+      # --- Database (Neon Free: DIRECT/unpooled URL with ?sslmode=require&connection_limit=5&pool_timeout=10) ---
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_POOL_MAX
+        value: "5"
+      - key: SLOW_QUERY_THRESHOLD_MS
+        value: "250"
+
+      # --- Redis (native single-node memory mode; omit REDIS_URL) ---
+      - key: REDIS_REQUIRED
+        value: "false"
+      - key: REDIS_KEY_PREFIX
+        value: "bizpilot:"
+
+      # --- Auth, Cookies & Secrets (COOKIE_DOMAIN intentionally omitted for host-only cookies) ---
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_ACCESS_TTL_SECONDS
+        value: "900"
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: REFRESH_TOKEN_TTL_DAYS
+        value: "30"
+      # Must be exact 64-char hex (32 bytes); DO NOT use generateValue (Render outputs base64)
+      - key: WEBHOOK_ENCRYPTION_KEY
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: lax
+      - key: METRICS_BEARER_TOKEN
+        generateValue: true
+
+      # --- Object Storage (Backblaze B2 private bucket default; Cloudflare R2 alt) ---
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_FORCE_PATH_STYLE
+        value: "false"
+
+      # --- Email (Brevo Free SMTP default; switch to EMAIL_PROVIDER=resend + RESEND_API_KEY alt) ---
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM_NAME
+        value: BizPilot CRM
+      - key: EMAIL_FROM_ADDRESS
+        sync: false
+
+      # --- AI, PDF, GraphQL & Cron (safe free-tier defaults for main) ---
+      - key: AI_PROVIDER
+        value: disabled
+      - key: PDF_MAX_CONCURRENT_RENDERS
+        value: "2"
+      - key: GRAPHQL_INTROSPECTION_ENABLED
+        value: "false"
+      - key: CRON_ENABLED
+        value: "false"
+
+      # --- Demo Workspace Seed (set DISABLE_DEMO_SEED=true to opt out) ---
+      - key: DISABLE_DEMO_SEED
+        value: "false"
+      - key: SEED_DEMO_PASSWORD
+        value: BizPilot@2026

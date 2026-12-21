@@ -172,7 +172,12 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     pinoHttp({
       logger,
       genReqId: (req) => (req as Request).requestId,
-      autoLogging: env.NODE_ENV !== "test",
+      autoLogging:
+        env.NODE_ENV === "test"
+          ? false
+          : {
+              ignore: (req) => (req.url ?? "").split("?")[0] === "/health/live",
+            },
     }),
   );
 

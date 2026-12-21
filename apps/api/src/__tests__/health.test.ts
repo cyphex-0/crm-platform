@@ -1,5 +1,5 @@
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createApp, type AppRuntime } from "../app.js";
 import { parseEnv, type AppEnv } from "../config/env.js";
 import { createLogger } from "../infrastructure/logger.js";
@@ -102,6 +102,22 @@ describe("apps/api — fail-fast env validation", () => {
       /OPENAI_API_KEY/,
     );
   });
+
+  it("strips trailing slashes from API_PUBLIC_URL, WEB_PUBLIC_URL, and CORS_ALLOWED_ORIGINS", () => {
+    const parsed = parseEnv(
+      buildValidTestRawEnv({
+        API_PUBLIC_URL: "https://api.example.com/",
+        WEB_PUBLIC_URL: "https://app.example.com///",
+        CORS_ALLOWED_ORIGINS: "https://app.example.com/, https://staging.example.com// ",
+      }),
+    );
+    expect(parsed.API_PUBLIC_URL).toBe("https://api.example.com");
+    expect(parsed.WEB_PUBLIC_URL).toBe("https://app.example.com");
+    expect(parsed.CORS_ALLOWED_ORIGINS).toEqual([
+      "https://app.example.com",
+      "https://staging.example.com",
+    ]);
+  });
 });
 
 describe("apps/api — health probes, GraphQL & metrics", () => {
@@ -129,17 +145,52 @@ describe("apps/api — health probes, GraphQL & metrics", () => {
     await runtime.apolloServer.stop();
   });
 
-  it("returns 200 on GET /health/live", async () => {
-    const res = await request(runtime.app).get("/health/live");
-    expect(res.status).toBe(200);
-    expect(res.body.status).toBe("ok");
-    expect(res.body.service).toBe("bizpilot-api");
+  it("returns 200 with Cache-Control: no-store on GET and HEAD /health/live without touching DB or Redis", async () => {
+    const checkPostgresSpy = vi.fn(async () => {
+      throw new Error("DB must not be called by /health/live");
+    });
+    const pingSpy = vi.fn(async () => {
+      throw new Error("Redis must not be called by /health/live");
+    });
+    const liveEnv = parseEnv(
+      buildValidTestRawEnv({
+        REDIS_REQUIRED: "true",
+        REDIS_URL: "redis://localhost:6379",
+      }),
+    );
+    const liveRuntime = await createApp({
+      env: liveEnv,
+      logger: createLogger(liveEnv),
+      metrics: createMetrics(),
+      prisma: {} as Parameters<typeof createApp>[0]["prisma"],
+      redis: { ping: pingSpy, call: async () => "OK" } as unknown as RedisClient,
+      checkPostgres: checkPostgresSpy,
+    });
+
+    try {
+      const getRes = await request(liveRuntime.app).get("/health/live");
+      expect(getRes.status).toBe(200);
+      expect(getRes.headers["cache-control"]).toBe("no-store");
+      expect(getRes.body.status).toBe("ok");
+      expect(getRes.body.service).toBe("bizpilot-api");
+
+      const headRes = await request(liveRuntime.app).head("/health/live");
+      expect(headRes.status).toBe(200);
+      expect(headRes.headers["cache-control"]).toBe("no-store");
+      expect(headRes.text ?? "").toBe("");
+
+      expect(checkPostgresSpy).not.toHaveBeenCalled();
+      expect(pingSpy).not.toHaveBeenCalled();
+    } finally {
+      await liveRuntime.apolloServer.stop();
+    }
   });
 
   it("reports single-node Redis fallback on GET /health/ready and returns 503 when DB fails", async () => {
     postgresHealthy = true;
     const okRes = await request(runtime.app).get("/health/ready");
     expect(okRes.status).toBe(200);
+    expect(okRes.headers["cache-control"]).toBe("no-store");
     expect(okRes.body).toMatchObject({
       status: "ready",
       checks: {
