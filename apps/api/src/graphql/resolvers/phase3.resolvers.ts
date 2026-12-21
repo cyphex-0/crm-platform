@@ -152,24 +152,32 @@ export const phase3Resolvers = {
       _args: unknown,
       ctx: GraphQLContext,
     ) => {
-      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       await requireGqlPermission(ctx, Permission.CONTACTS_READ);
-      return ctx.loaders.contactsByCompanyLoader.load({
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const contacts = await ctx.loaders.contactsByCompanyLoader.load({
         orgId: parent.company.organizationId,
         id: parent.company.id,
       });
+      return visibility.ownerId
+        ? contacts.filter((contact) => contact.ownerId === visibility.ownerId)
+        : contacts;
     },
     deals: async (
       parent: { company: { organizationId: string; id: string } },
       _args: unknown,
       ctx: GraphQLContext,
     ) => {
-      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       await requireGqlPermission(ctx, Permission.DEALS_READ);
-      return ctx.loaders.dealsByCompanyLoader.load({
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const deals = await ctx.loaders.dealsByCompanyLoader.load({
         orgId: parent.company.organizationId,
         id: parent.company.id,
       });
+      return visibility.ownerId
+        ? deals.filter((deal) => deal.ownerId === visibility.ownerId)
+        : deals;
     },
     attachments: async (
       parent: { company: { organizationId: string; id: string } },
@@ -198,15 +206,49 @@ export const phase3Resolvers = {
       _args: unknown,
       ctx: GraphQLContext,
     ) => {
-      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       await requireGqlPermission(ctx, Permission.ACTIVITIES_READ);
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
       const page = await ctx.loaders.firstTimelinePageByEntityLoader.load({
         orgId: parent.company.organizationId,
         id: parent.company.id,
       });
+      if (!visibility.ownerId) {
+        return {
+          items: page.items,
+          totalCount: page.totalCount,
+          pageInfo: {
+            hasNextPage: page.hasNextPage,
+            endCursor: page.endCursor,
+          },
+        };
+      }
+      const [contacts, deals] = await Promise.all([
+        ctx.loaders.contactsByCompanyLoader.load({
+          orgId: parent.company.organizationId,
+          id: parent.company.id,
+        }),
+        ctx.loaders.dealsByCompanyLoader.load({
+          orgId: parent.company.organizationId,
+          id: parent.company.id,
+        }),
+      ]);
+      const visibleContactIds = new Set(
+        contacts.filter((c) => c.ownerId === visibility.ownerId).map((c) => c.id),
+      );
+      const visibleDealIds = new Set(
+        deals.filter((d) => d.ownerId === visibility.ownerId).map((d) => d.id),
+      );
+      const filteredItems = page.items.filter(
+        (item) =>
+          item.actorId === visibility.ownerId ||
+          (item.dealId !== null && visibleDealIds.has(item.dealId)) ||
+          (item.contactId !== null && visibleContactIds.has(item.contactId)) ||
+          (item.dealId === null && item.contactId === null),
+      );
       return {
-        items: page.items,
-        totalCount: page.totalCount,
+        items: filteredItems,
+        totalCount: filteredItems.length,
         pageInfo: {
           hasNextPage: page.hasNextPage,
           endCursor: page.endCursor,
@@ -221,24 +263,34 @@ export const phase3Resolvers = {
       _args: unknown,
       ctx: GraphQLContext,
     ) => {
-      await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
       if (!parent.contact.companyId) return null;
-      return ctx.loaders.companyLoader.load({
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const company = await ctx.loaders.companyLoader.load({
         orgId: parent.contact.organizationId,
         id: parent.contact.companyId,
       });
+      if (!company) return null;
+      if (visibility.ownerId && company.ownerId !== visibility.ownerId) {
+        return null;
+      }
+      return company;
     },
     deals: async (
       parent: { contact: { organizationId: string; id: string } },
       _args: unknown,
       ctx: GraphQLContext,
     ) => {
-      await requireGqlPermission(ctx, Permission.CONTACTS_READ);
+      const auth = await requireGqlPermission(ctx, Permission.CONTACTS_READ);
       await requireGqlPermission(ctx, Permission.DEALS_READ);
-      return ctx.loaders.dealsByContactLoader.load({
+      const visibility = await getRepVisibilityWhere(ctx.prisma, auth);
+      const deals = await ctx.loaders.dealsByContactLoader.load({
         orgId: parent.contact.organizationId,
         id: parent.contact.id,
       });
+      return visibility.ownerId
+        ? deals.filter((deal) => deal.ownerId === visibility.ownerId)
+        : deals;
     },
     attachments: async (
       parent: { contact: { organizationId: string; id: string } },

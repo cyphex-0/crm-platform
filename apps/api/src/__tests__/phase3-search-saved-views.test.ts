@@ -430,5 +430,37 @@ describe("Phase 3 Global Search & Saved Views", () => {
     );
     expect(adminDelete.errors).toBeUndefined();
     expect(adminDelete.data?.deleteSavedView.deleted).toBe(true);
+
+    // Negative: REP without SAVED_VIEWS_SHARE cannot create a shared SavedView or promote a personal view to shared
+    const repCreateShared = await graphqlRequest(harness, repToken, createMutation, {
+      input: {
+        entityType: "LEAD",
+        name: "Rep Illegal Shared",
+        filtersJson: { status: "NEW" },
+        sortJson: { field: "createdAt", direction: "desc" },
+        isShared: true,
+      },
+    });
+    expect(repCreateShared.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
+
+    const repCreatePersonal = await graphqlRequest<{
+      createSavedView: { id: string; isShared: boolean };
+    }>(harness, repToken, createMutation, {
+      input: {
+        entityType: "LEAD",
+        name: "Rep Personal",
+        filtersJson: { status: "NEW" },
+        sortJson: { field: "createdAt", direction: "desc" },
+        isShared: false,
+      },
+    });
+    expect(repCreatePersonal.errors).toBeUndefined();
+    const repPromoteShared = await graphqlRequest(
+      harness,
+      repToken,
+      `mutation($id: UUID!, $input: UpdateSavedViewInput!) { updateSavedView(id: $id, input: $input) { id } }`,
+      { id: repCreatePersonal.data!.createSavedView.id, input: { isShared: true } },
+    );
+    expect(repPromoteShared.errors?.[0]?.extensions?.code).toBe(ErrorCode.FORBIDDEN);
   });
 });

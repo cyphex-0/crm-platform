@@ -1,6 +1,8 @@
 import {
   ForbiddenError,
   NotFoundError,
+  Permission,
+  assertPermission,
   type SavedViewEntityType,
 } from "@bizpilot/shared";
 import type { BizPilotPrismaClient, Prisma, SavedView } from "@bizpilot/database";
@@ -44,6 +46,9 @@ export class SavedViewService {
     input: CreateSavedViewInput,
     meta: RequestMeta = {},
   ): Promise<SavedView> {
+    if (input.isShared) {
+      assertPermission(actor.role, Permission.SAVED_VIEWS_SHARE);
+    }
     return this.prisma.$transaction(async (tx) => {
       const savedView = await tx.savedView.create({
         data: {
@@ -100,6 +105,9 @@ export class SavedViewService {
       }
       if (current.createdById !== actor.userId) {
         throw new ForbiddenError("You can only edit your own saved views");
+      }
+      if (input.isShared === true) {
+        assertPermission(actor.role, Permission.SAVED_VIEWS_SHARE);
       }
 
       const data: Prisma.SavedViewUpdateInput = {};

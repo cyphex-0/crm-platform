@@ -556,4 +556,252 @@ describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & S
     expect(visibleRes.errors).toBeUndefined();
     expect(visibleRes.data?.company360?.company.id).toBe(repCompany.id);
   });
+
+  it("blocks OWN_ASSIGNED REP from seeing another rep's nested 360 entities or logging/reading/editing their activities", async () => {
+    const org = await registerOrganization(harness, "StrictVisibilityOrg");
+    await harness.prisma.organizationSettings.update({
+      where: { organizationId: org.id },
+      data: { repVisibilityScope: "OWN_ASSIGNED" },
+    });
+    const openStage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isClosed: false },
+      orderBy: { order: "asc" },
+    });
+
+    const createRep = async (label: string) => {
+      const email = `${label}-${randomUUID().slice(0, 8)}@example.com`;
+      const user = await harness.prisma.user.create({
+        data: {
+          organizationId: org.id,
+          email,
+          normalizedEmail: email,
+          passwordHash: await argon2.hash("Password123!"),
+          fullName: `Rep ${label}`,
+          role: "REP",
+          status: "ACTIVE",
+        },
+      });
+      const loginRes = await request(harness.runtime.app)
+        .post("/api/v1/auth/login")
+        .send({ email, password: "Password123!" });
+      expect(loginRes.status).toBe(200);
+      return { user, token: loginRes.body.accessToken as string };
+    };
+
+    const repA = await createRep("repa");
+    const repB = await createRep("repb");
+
+    const repACompany = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "RepA Company",
+        normalizedName: "repa company",
+        ownerId: repA.user.id,
+      },
+    });
+    const adminCompany = await harness.prisma.company.create({
+      data: {
+        organizationId: org.id,
+        name: "Admin Company",
+        normalizedName: "admin company",
+        ownerId: org.userId,
+      },
+    });
+
+    const repAContact = await harness.prisma.contact.create({
+      data: {
+        organizationId: org.id,
+        companyId: repACompany.id,
+        firstName: "RepA",
+        lastName: "Contact",
+        fullName: "RepA Contact",
+        ownerId: repA.user.id,
+      },
+    });
+    const repBContact = await harness.prisma.contact.create({
+      data: {
+        organizationId: org.id,
+        companyId: repACompany.id,
+        firstName: "RepB",
+        lastName: "Contact",
+        fullName: "RepB Contact",
+        ownerId: repB.user.id,
+      },
+    });
+
+    const repADeal = await harness.prisma.deal.create({
+      data: {
+        organizationId: org.id,
+        companyId: repACompany.id,
+        contactId: repAContact.id,
+        stageId: openStage.id,
+        title: "RepA Deal",
+        value: "1000.00",
+        currency: "USD",
+        status: "OPEN",
+        ownerId: repA.user.id,
+      },
+    });
+    const repBDeal = await harness.prisma.deal.create({
+      data: {
+        organizationId: org.id,
+        companyId: repACompany.id,
+        contactId: repAContact.id,
+        stageId: openStage.id,
+        title: "RepB Secret Deal",
+        value: "9999.00",
+        currency: "USD",
+        status: "OPEN",
+        isAtRisk: true,
+        atRiskReason: "Stale",
+        ownerId: repB.user.id,
+      },
+    });
+
+    const repBActivity = await harness.prisma.activity.create({
+      data: {
+        organizationId: org.id,
+        type: "NOTE",
+        subject: "RepB Secret Note",
+        body: "Confidential",
+        actorId: repB.user.id,
+        authorId: repB.user.id,
+        companyId: repACompany.id,
+        contactId: repAContact.id,
+        dealId: repBDeal.id,
+      },
+    });
+
+    // 1. company360(repACompany.id) for RepA must NOT leak RepB's contact, deal, or activity
+    const c360Res = await graphqlRequest<{
+      company360: {
+        contacts: Array<{ id: string }>;
+        deals: Array<{ id: string }>;
+        timeline: { items: Array<{ id: string }> };
+      } | null;
+    }>(
+      harness,
+      repA.token,
+      `
+      query Company360($id: UUID!) {
+        company360(id: $id) {
+          contacts { id }
+          deals { id }
+          timeline { items { id } }
+        }
+      }
+      `,
+      { id: repACompany.id },
+    );
+    expect(c360Res.errors).toBeUndefined();
+    expect(c360Res.data?.company360?.contacts.map((c) => c.id)).toEqual([repAContact.id]);
+    expect(c360Res.data?.company360?.deals.map((d) => d.id)).toEqual([repADeal.id]);
+    expect(c360Res.data?.company360?.timeline.items.map((a) => a.id)).toEqual([]);
+
+    // 2. contact360(repAContact.id) for RepA must NOT leak RepB's deal, and Contact360.company hides Admin's company
+    const repAContactOnAdminCo = await harness.prisma.contact.create({
+      data: {
+        organizationId: org.id,
+        companyId: adminCompany.id,
+        firstName: "RepA",
+        lastName: "OnAdminCo",
+        fullName: "RepA OnAdminCo",
+        ownerId: repA.user.id,
+      },
+    });
+    const ct360Res = await graphqlRequest<{
+      contact360: {
+        deals: Array<{ id: string }>;
+      } | null;
+    }>(
+      harness,
+      repA.token,
+      `
+      query Contact360($id: UUID!) {
+        contact360(id: $id) {
+          deals { id }
+        }
+      }
+      `,
+      { id: repAContact.id },
+    );
+    expect(ct360Res.errors).toBeUndefined();
+    expect(ct360Res.data?.contact360?.deals.map((d) => d.id)).toEqual([repADeal.id]);
+
+    const ct360HiddenCoRes = await graphqlRequest<{
+      contact360: { company: { id: string } | null } | null;
+    }>(
+      harness,
+      repA.token,
+      `
+      query Contact360Co($id: UUID!) {
+        contact360(id: $id) {
+          company { id }
+        }
+      }
+      `,
+      { id: repAContactOnAdminCo.id },
+    );
+    expect(ct360HiddenCoRes.errors).toBeUndefined();
+    expect(ct360HiddenCoRes.data?.contact360?.company).toBeNull();
+
+    // 3. RepA cannot logActivity on RepB's deal, and RepB's Deal.isAtRisk stays true
+    const logOnRepBDeal = await graphqlRequest(
+      harness,
+      repA.token,
+      `mutation($input: LogActivityInput!) { logActivity(input: $input) { id } }`,
+      { input: { type: "CALL", subject: "Unauthorized call", dealId: repBDeal.id } },
+    );
+    expect(logOnRepBDeal.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+    const dealStillAtRisk = await harness.prisma.deal.findUniqueOrThrow({
+      where: { id: repBDeal.id },
+    });
+    expect(dealStillAtRisk.isAtRisk).toBe(true);
+
+    // 4. RepA cannot read, edit, or filter RepB's activity via activity(id), updateActivityNote, or activities(filter:{dealId})
+    const readRepBAct = await graphqlRequest(
+      harness,
+      repA.token,
+      `query($id: UUID!) { activity(id: $id) { id } }`,
+      { id: repBActivity.id },
+    );
+    expect(readRepBAct.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    const editRepBAct = await graphqlRequest(
+      harness,
+      repA.token,
+      `mutation($id: UUID!, $input: UpdateActivityNoteInput!) { updateActivityNote(id: $id, input: $input) { id } }`,
+      { id: repBActivity.id, input: { body: "Tampered" } },
+    );
+    expect(editRepBAct.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    const listByDealRes = await graphqlRequest<{
+      activities: { totalCount: number; items: Array<{ id: string }> };
+    }>(
+      harness,
+      repA.token,
+      `query($filter: ActivityFilterInput) { activities(filter: $filter) { totalCount items { id } } }`,
+      { filter: { dealId: repBDeal.id } },
+    );
+    expect(listByDealRes.errors).toBeUndefined();
+    expect(listByDealRes.data?.activities.totalCount).toBe(0);
+    expect(listByDealRes.data?.activities.items).toEqual([]);
+
+    // 5. RepA cannot updateCompany or linkContactToCompany on Admin's company or RepB's contact
+    const updateAdminCo = await graphqlRequest(
+      harness,
+      repA.token,
+      `mutation($id: UUID!, $input: UpdateCompanyInput!) { updateCompany(id: $id, input: $input) { id } }`,
+      { id: adminCompany.id, input: { version: adminCompany.version, name: "Hijacked" } },
+    );
+    expect(updateAdminCo.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+
+    const linkRepBContact = await graphqlRequest(
+      harness,
+      repA.token,
+      `mutation($companyId: UUID!, $contactId: UUID!, $version: Int!) { linkContactToCompany(companyId: $companyId, contactId: $contactId, version: $version) }`,
+      { companyId: repACompany.id, contactId: repBContact.id, version: repBContact.version },
+    );
+    expect(linkRepBContact.errors?.[0]?.extensions?.code).toBe(ErrorCode.NOT_FOUND);
+  });
 });

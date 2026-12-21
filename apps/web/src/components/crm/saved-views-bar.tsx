@@ -9,6 +9,7 @@ import {
   useSavedViewsQuery,
   type SavedViewsQuery,
 } from "../../graphql/generated";
+import { Permission, hasPermission } from "../../lib/permissions";
 import { useAuth } from "../../providers/auth-provider";
 import { useToast } from "../../providers/toast-provider";
 import { Badge, Button, Input, ModalDialog, SelectField } from "../ui";
@@ -28,6 +29,7 @@ export function SavedViewsBar({
 }: SavedViewsBarProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
+  const canShare = user ? hasPermission(user.role, Permission.SAVED_VIEWS_SHARE) : false;
   const [selectedId, setSelectedId] = useState<string>("");
   const [saveOpen, setSaveOpen] = useState(false);
   const [viewName, setViewName] = useState("");
@@ -60,7 +62,7 @@ export function SavedViewsBar({
             name: trimmed,
             filtersJson: currentSearch.trim() ? { search: currentSearch.trim() } : {},
             sortJson: { field: "createdAt", direction: "desc" },
-            isShared,
+            isShared: canShare ? isShared : false,
           },
         },
         refetchQueries: ["SavedViews"],
@@ -176,15 +178,17 @@ export function SavedViewsBar({
               required
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              checked={isShared}
-              onChange={(e) => setIsShared(e.target.checked)}
-              className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-            />
-            <span>Share with entire organization</span>
-          </label>
+          {canShare ? (
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={isShared}
+                onChange={(e) => setIsShared(e.target.checked)}
+                className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+              />
+              <span>Share with entire organization</span>
+            </label>
+          ) : null}
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="secondary" onClick={() => setSaveOpen(false)}>
               Cancel
