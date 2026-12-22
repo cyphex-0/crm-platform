@@ -6,6 +6,7 @@ import {
   ContactRound,
   GitBranch,
   History,
+  Kanban,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -24,6 +25,7 @@ import { useAuth } from "../../providers/auth-provider";
 import { useSocket } from "../../providers/socket-provider";
 import { Badge, Button, SkeletonTable } from "../ui";
 import { GlobalSearchTrigger } from "../crm/global-search-modal";
+import { NotificationBell } from "./notification-bell";
 import { OrgLogoImage } from "./org-logo-image";
 
 interface NavItem {
@@ -53,6 +55,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Companies",
     icon: Building2,
     requiredPermission: Permission.COMPANIES_READ,
+  },
+  {
+    href: "/pipeline",
+    label: "Pipeline",
+    icon: Kanban,
+    requiredPermission: Permission.DEALS_READ,
   },
   {
     href: "/deals",
@@ -280,6 +288,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
             <div className="flex min-w-0 items-center gap-3">
               <GlobalSearchTrigger />
+              <NotificationBell />
               <div className="hidden min-w-0 text-right sm:block">
                 <p className="truncate text-sm font-medium text-foreground">
                   {activeUser.fullName}

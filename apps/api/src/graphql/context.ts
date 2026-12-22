@@ -11,6 +11,7 @@ import type { RequestMeta } from "../modules/common/request-meta.js";
 import type { ContactService } from "../modules/contacts/contact.service.js";
 import type { DealService } from "../modules/deals/deal.service.js";
 import type { LeadService } from "../modules/leads/lead.service.js";
+import type { NotificationService } from "../modules/notifications/notification.service.js";
 import type { OrganizationService } from "../modules/organizations/organization.service.js";
 import type { PipelineStageService } from "../modules/organizations/pipeline-stage.service.js";
 import type { UserManagementService } from "../modules/organizations/user-management.service.js";
@@ -27,6 +28,7 @@ export interface GraphQLServices {
   contactService: ContactService;
   dealService: DealService;
   leadService: LeadService;
+  notificationService: NotificationService;
   organizationService: OrganizationService;
   userManagementService: UserManagementService;
   pipelineStageService: PipelineStageService;

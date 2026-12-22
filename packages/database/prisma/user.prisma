@@ -10,6 +10,20 @@ enum UserStatus {
   DEACTIVATED
 }
 
+enum NotificationType {
+  LEAD_ASSIGNED
+  TASK_REMINDER
+  TASK_OVERDUE
+  DEAL_AT_RISK
+  DEAL_WON
+  MENTION
+  EMAIL_OPENED
+  EMAIL_CLICKED
+  CONTRACT_RENEWAL
+  ROUTING_ATTENTION
+  SYSTEM
+}
+
 model User {
   id                    String     @id @default(uuid()) @db.Uuid
   organizationId        String     @db.Uuid
@@ -55,6 +69,8 @@ model User {
   uploadedAttachments  Attachment[]         @relation("AttachmentUploadedBy")
   deletedAttachments   Attachment[]         @relation("AttachmentDeletedBy")
   savedViews           SavedView[]          @relation("SavedViewCreator")
+  notifications        Notification[]       @relation("NotificationRecipient")
+  actedNotifications   Notification[]       @relation("NotificationActor")
 
   @@index([organizationId, status, role])
 }
@@ -109,4 +125,27 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, usedAt])
+}
+
+model Notification {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @db.Uuid
+  recipientId    String           @db.Uuid
+  actorId        String?          @db.Uuid
+  type           NotificationType
+  title          String           @db.VarChar(200)
+  body           String           @db.Text
+  entityType     String?          @db.VarChar(40)
+  entityId       String?          @db.Uuid
+  actionUrl      String?          @db.VarChar(512)
+  isRead         Boolean          @default(false)
+  readAt         DateTime?        @db.Timestamptz(6)
+  metadataJson   Json?            @db.JsonB
+  createdAt      DateTime         @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recipient    User         @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor        User?        @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, recipientId, isRead, createdAt(sort: Desc)])
 }

@@ -1,0 +1,219 @@
+fragment Phase4DealCardFields on Deal {
+  id
+  organizationId
+  title
+  value
+  amount
+  currency
+  exchangeRateToBase
+  baseAmount
+  status
+  expectedCloseDate
+  stageId
+  position
+  stageEnteredAt
+  closedAt
+  winLossReasonId
+  winLossNote
+  lastActivityAt
+  isAtRisk
+  atRiskReason
+  companyId
+  company {
+    id
+    name
+  }
+  contactId
+  contact {
+    id
+    firstName
+    lastName
+  }
+  ownerId
+  owner {
+    id
+    fullName
+  }
+  version
+  createdAt
+  updatedAt
+}
+
+fragment Phase4NotificationFields on Notification {
+  id
+  organizationId
+  recipientId
+  actorId
+  actor {
+    id
+    fullName
+  }
+  type
+  title
+  body
+  entityType
+  entityId
+  actionUrl
+  isRead
+  readAt
+  createdAt
+}
+
+query PipelineBoard($filters: PipelineBoardFilterInput) {
+  pipelineBoard(filters: $filters) {
+    defaultCurrency
+    stages {
+      stage {
+        id
+        name
+        slug
+        order
+        winProbability
+        color
+        isInitialQualified
+        isClosed
+        isWon
+        isActive
+      }
+      dealCount
+      totalAmountBase
+      weightedAmountBase
+      deals {
+        items {
+          ...Phase4DealCardFields
+        }
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+}
+
+query StageDeals(
+  $stageId: UUID!
+  $filters: PipelineBoardFilterInput
+  $cursor: String
+  $limit: Int
+) {
+  stageDeals(stageId: $stageId, filters: $filters, cursor: $cursor, limit: $limit) {
+    items {
+      ...Phase4DealCardFields
+    }
+    totalCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query DealWorkspace($id: UUID!) {
+  deal(id: $id) {
+    ...Phase4DealCardFields
+    stage {
+      id
+      name
+      slug
+      order
+      winProbability
+      color
+      isClosed
+      isWon
+    }
+    winLossReason {
+      id
+      type
+      label
+    }
+    stageHistory {
+      id
+      fromStageId
+      fromStage {
+        id
+        name
+        color
+      }
+      toStageId
+      toStage {
+        id
+        name
+        color
+      }
+      movedById
+      movedBy {
+        id
+        fullName
+      }
+      durationInPreviousStageSeconds
+      note
+      movedAt
+    }
+    attachments {
+      ...Phase3AttachmentFields
+    }
+    timeline {
+      items {
+        ...Phase3ActivityFields
+      }
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+
+mutation MoveDealStage($input: MoveDealStageInput!) {
+  moveDealStage(input: $input) {
+    deal {
+      ...Phase4DealCardFields
+    }
+    stageHistory {
+      id
+      fromStageId
+      toStageId
+      durationInPreviousStageSeconds
+      note
+      movedAt
+    }
+  }
+}
+
+mutation SoftDeleteDeal($id: UUID!, $version: Int!) {
+  softDeleteDeal(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+query Notifications($unreadOnly: Boolean, $cursor: String, $limit: Int) {
+  notifications(unreadOnly: $unreadOnly, cursor: $cursor, limit: $limit) {
+    items {
+      ...Phase4NotificationFields
+    }
+    totalCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query UnreadNotificationCount {
+  unreadNotificationCount
+}
+
+mutation MarkNotificationRead($id: UUID!) {
+  markNotificationRead(id: $id) {
+    ...Phase4NotificationFields
+  }
+}
+
+mutation MarkAllNotificationsRead {
+  markAllNotificationsRead
+}

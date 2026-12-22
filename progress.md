@@ -1,9 +1,9 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-3-profiles-search` (pushed at `50a6561`; synced with `origin/main` `eeb8d12`)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3` (+ free-tier production deployment & demo experience on `main`)
-- **PR Compare URL:** <https://github.com/cyphex-0/crm-platform/compare/main...phase-3-profiles-search>
-- **Overall Status:** Phase 3 is merged via PR #7 (`5e2eec8`), synced with `origin/main` deployment configs (`66ed3b0`), hardened with post-audit fixes (`6d19314`, `03f3ce0`, `2a8d49c`, `50a6561`), verified against live local Docker services (`18/18` Turborepo tasks, `0` cached, `8/8` migrations, empty `migrate diff`, `0` format/schema/codegen drift), and pushed to `origin/phase-3-profiles-search`. Pending GitHub PR merge into `main`, Neon migration apply (`2` Phase 3 migrations via Render `startCommand`), and live post-merge smoke tests.
+- **Active Feature Branch:** `phase-4-kanban-notifications/utsho` (branched from `origin/main` `45246d5`)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4` (+ free-tier production deployment & demo experience on `main`)
+- **PR Compare URL:** <https://github.com/cyphex-0/crm-platform/compare/main...phase-4-kanban-notifications/utsho>
+- **Overall Status:** Phase 4 is implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO`, `Mailpit`), `phase4-kanban-notifications.test.ts` (`4/4` passing, including `DealWorkspace` `stageHistory`/`attachments`/`timeline`), full workspace `lint`/`typecheck`/`build`/`test`, and 2-browser Playwright E2E `tests/e2e/phase4-pipeline.spec.ts` (`1/1` passing). Ready for PR merge into `main`.
 
 ---
 
@@ -17,6 +17,7 @@
 | **Phase 2**           | Lead Management, Deduplication, Streaming S3 CSV Import/Export & Atomic Conversion  | Complete | `packages/database/prisma/migrations/20261219132500_phase_2_hardening_and_indexes/migration.sql`, `apps/api/src/modules/leads/`, `apps/web/src/app/(dashboard)/leads/`   |
 | **Production & Demo** | Free-tier Vercel + Render + Neon + B2 deployment, 3-role demo seed & public landing | Complete | `render.yaml`, `apps/web/vercel.json`, `docs/operations/vercel-render-deployment.md`, `packages/database/src/bootstrap/demo-seed.ts` (`origin/main` `eeb8d12`)           |
 | **Phase 3**           | 360° Profiles, Unified Timeline, S3 Attachments, `Ctrl+K` Search & Saved Views      | Complete | `20261220160723_phase_3_attachments_saved_views_search`, `20261221153333_phase_3_saved_view_presets_unique_index`, `docs/adr/0003-phase3-profiles-attachments-search.md` |
+| **Phase 4**           | Real-Time Kanban Pipeline, Deal Lifecycle, Socket.IO Sync & Notification Center     | Complete | `20261222192624_phase_4_kanban_notifications`, `apps/api/src/modules/deals/`, `apps/api/src/modules/notifications/`, `apps/web/src/app/(dashboard)/pipeline/`            |
 
 ---
 
@@ -139,6 +140,24 @@
 | `03f3ce0` | Blocked editing existing shared `SavedView` records without `Permission.SAVED_VIEWS_SHARE`.                                                          |
 | `2a8d49c` | Skipped default preset `DELETE`/`INSERT` writes in `ensureDefaultSavedViews` when org presets match.                                                 |
 | `50a6561` | Aligned `apps/api/.env.example` Phase 3 defaults and updated `progress.md` (pushed to `origin`).                                                     |
+
+---
+
+## Phase 4 Deliverables Summary
+
+### Database, Schema & Real-Time Bus (`packages/database`, `apps/api`)
+
+- Added `NotificationType` enum and `Notification` model in `packages/database/prisma/user.prisma` (with `Organization` and `User` relations and composite index `(organizationId, recipientId, isRead, createdAt DESC)`), applied migration `20261222192624_phase_4_kanban_notifications`, and re-exported from `packages/database/src/index.ts`.
+- Upgraded `RealtimeEventBus` (`apps/api/src/realtime/event-bus.ts`) with typed `attach(io)` and `emitToRoom(...)` wired into `apps/api/src/app.ts` and `apps/api/src/index.ts`.
+- Implemented `NotificationService` (`apps/api/src/modules/notifications/notification.service.ts`) for transactional persistence, post-commit `notification:new` + `notification:unread_count` Socket.IO emits, cursor pagination, `markRead`, and `markAllRead`.
+- Extended `DealService` (`apps/api/src/modules/deals/deal.service.ts`) with `pipelineBoard`, `stageDeals`, `getStageHistory`, and transactional `moveDealStage` (`SELECT ... FOR UPDATE`, `VERSION_CONFLICT`, `Decimal` gap positioning & `0.0001` rebalance, mandatory `WON`/`LOST` `WinLossReason`, `DEALS_REOPEN` permission + `DEAL_STAGE_ROLLED_BACK` audit, `DealStageHistory`, `STAGE_CHANGE` `Activity`, `PROSPECT` → `ACTIVE_CUSTOMER` transition, `DEAL_WON` notification, and post-commit `deal:created`/`deal:moved`/`deal:updated`/`deal:deleted` Socket.IO emits).
+- Added `dealStageHistoryByDealLoader` (`apps/api/src/graphql/dataloaders.ts`), `phase4TypeDefs`, and `phase4Resolvers` (with raw `parent.id` passed to `attachmentsByEntityLoader` and `firstTimelinePageByEntityLoader` on `Deal`).
+
+### Frontend & Verification (`apps/web`, `tests/e2e`)
+
+- Added `apps/web/src/graphql/phase4-pipeline.graphql` and regenerated `apps/web/src/graphql/generated.ts`.
+- Built `/pipeline` (`@dnd-kit` Kanban board with sticky totals/weighted headers, per-column cursor pagination, optimistic moves with `VERSION_CONFLICT` rollback, accessible card stage-move menu, and `WinLossModal`), `/deals/[id]` (Deal Workspace with stage bar, metadata, Timeline, Attachments, and Stage History tabs), and `NotificationBell` in `DashboardShell` with live Socket.IO badge, toast alerts, unread filter, and reconnect reconciliation.
+- Verified with `phase4-kanban-notifications.test.ts` (`4/4` passing), full `@bizpilot/api` + `@bizpilot/shared` + `@bizpilot/database` + `@bizpilot/web` lint/typecheck/build/test suites, and 2-browser Playwright E2E `tests/e2e/phase4-pipeline.spec.ts` (`1/1` passing).
 
 ---
 

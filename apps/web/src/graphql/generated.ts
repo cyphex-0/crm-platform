@@ -481,7 +481,10 @@ export type DeactivateUserResult = {
 export type Deal = {
   __typename?: 'Deal';
   amount?: Maybe<Scalars['Decimal']['output']>;
+  atRiskReason?: Maybe<Scalars['String']['output']>;
+  attachments: Array<Attachment>;
   baseAmount?: Maybe<Scalars['Decimal']['output']>;
+  closedAt?: Maybe<Scalars['DateTime']['output']>;
   company?: Maybe<Company>;
   companyId?: Maybe<Scalars['UUID']['output']>;
   contact?: Maybe<Contact>;
@@ -492,19 +495,25 @@ export type Deal = {
   exchangeRateToBase?: Maybe<Scalars['Decimal']['output']>;
   expectedCloseDate?: Maybe<Scalars['DateTime']['output']>;
   id: Scalars['UUID']['output'];
+  isAtRisk: Scalars['Boolean']['output'];
+  lastActivityAt?: Maybe<Scalars['DateTime']['output']>;
   organizationId: Scalars['UUID']['output'];
   owner?: Maybe<User>;
   ownerId?: Maybe<Scalars['UUID']['output']>;
   position?: Maybe<Scalars['Decimal']['output']>;
   stage?: Maybe<PipelineStage>;
   stageEnteredAt?: Maybe<Scalars['DateTime']['output']>;
+  stageHistory: Array<DealStageHistory>;
   stageId: Scalars['UUID']['output'];
   status: DealStatus;
+  timeline: ActivityTimelinePage;
   title: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
   value: Scalars['Decimal']['output'];
   version: Scalars['Int']['output'];
+  winLossNote?: Maybe<Scalars['String']['output']>;
   winLossReason?: Maybe<WinLossReason>;
+  winLossReasonId?: Maybe<Scalars['UUID']['output']>;
 };
 
 export type DealFilterInput = {
@@ -523,6 +532,22 @@ export type DealPage = {
   pageSize: Scalars['Int']['output'];
   totalCount: Scalars['Int']['output'];
   totalPages: Scalars['Int']['output'];
+};
+
+export type DealStageHistory = {
+  __typename?: 'DealStageHistory';
+  dealId: Scalars['UUID']['output'];
+  durationInPreviousStageSeconds?: Maybe<Scalars['Int']['output']>;
+  fromStage?: Maybe<PipelineStage>;
+  fromStageId?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  movedAt: Scalars['DateTime']['output'];
+  movedBy?: Maybe<User>;
+  movedById?: Maybe<Scalars['UUID']['output']>;
+  note?: Maybe<Scalars['String']['output']>;
+  organizationId: Scalars['UUID']['output'];
+  toStage?: Maybe<PipelineStage>;
+  toStageId: Scalars['UUID']['output'];
 };
 
 export enum DealStatus {
@@ -739,6 +764,22 @@ export type LogActivityInput = {
   type: ActivityType;
 };
 
+export type MoveDealStageInput = {
+  afterDealId?: InputMaybe<Scalars['UUID']['input']>;
+  beforeDealId?: InputMaybe<Scalars['UUID']['input']>;
+  dealId: Scalars['UUID']['input'];
+  expectedVersion: Scalars['Int']['input'];
+  toStageId: Scalars['UUID']['input'];
+  winLossNote?: InputMaybe<Scalars['String']['input']>;
+  winLossReasonId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
+export type MoveDealStagePayload = {
+  __typename?: 'MoveDealStagePayload';
+  deal: Deal;
+  stageHistory?: Maybe<DealStageHistory>;
+};
+
 export type Mutation = {
   __typename?: 'Mutation';
   bulkAssignLeads: BulkLeadOperationResult;
@@ -767,6 +808,9 @@ export type Mutation = {
   linkDealToCompany: Scalars['Boolean']['output'];
   logActivity: Activity;
   markActivityComplete: Activity;
+  markAllNotificationsRead: Scalars['Int']['output'];
+  markNotificationRead: Notification;
+  moveDealStage: MoveDealStagePayload;
   purgeSoftDeletedRecord: RecycleBinActionResult;
   reorderPipelineStages: Array<PipelineStage>;
   restoreSoftDeletedRecord: RecycleBinActionResult;
@@ -775,6 +819,7 @@ export type Mutation = {
   softDeleteAttachment: SoftDeleteResult;
   softDeleteCompany: SoftDeleteResult;
   softDeleteContact: SoftDeleteResult;
+  softDeleteDeal: SoftDeleteResult;
   updateActivity: Activity;
   updateActivityNote: Activity;
   updateCompany: Company;
@@ -935,6 +980,16 @@ export type MutationMarkActivityCompleteArgs = {
 };
 
 
+export type MutationMarkNotificationReadArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationMoveDealStageArgs = {
+  input: MoveDealStageInput;
+};
+
+
 export type MutationPurgeSoftDeletedRecordArgs = {
   entityType: RecycleBinEntityType;
   id: Scalars['UUID']['input'];
@@ -974,6 +1029,12 @@ export type MutationSoftDeleteCompanyArgs = {
 
 
 export type MutationSoftDeleteContactArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationSoftDeleteDealArgs = {
   id: Scalars['UUID']['input'];
   version: Scalars['Int']['input'];
 };
@@ -1057,6 +1118,46 @@ export type MutationUpsertWinLossReasonArgs = {
   input: UpsertWinLossReasonInput;
 };
 
+export type Notification = {
+  __typename?: 'Notification';
+  actionUrl?: Maybe<Scalars['String']['output']>;
+  actor?: Maybe<User>;
+  actorId?: Maybe<Scalars['UUID']['output']>;
+  body: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  entityId?: Maybe<Scalars['UUID']['output']>;
+  entityType?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  isRead: Scalars['Boolean']['output'];
+  metadataJson?: Maybe<Scalars['JSONObject']['output']>;
+  organizationId: Scalars['UUID']['output'];
+  readAt?: Maybe<Scalars['DateTime']['output']>;
+  recipientId: Scalars['UUID']['output'];
+  title: Scalars['String']['output'];
+  type: NotificationType;
+};
+
+export type NotificationPage = {
+  __typename?: 'NotificationPage';
+  items: Array<Notification>;
+  pageInfo: CursorPageInfo;
+  totalCount: Scalars['Int']['output'];
+};
+
+export enum NotificationType {
+  ContractRenewal = 'CONTRACT_RENEWAL',
+  DealAtRisk = 'DEAL_AT_RISK',
+  DealWon = 'DEAL_WON',
+  EmailClicked = 'EMAIL_CLICKED',
+  EmailOpened = 'EMAIL_OPENED',
+  LeadAssigned = 'LEAD_ASSIGNED',
+  Mention = 'MENTION',
+  RoutingAttention = 'ROUTING_ATTENTION',
+  System = 'SYSTEM',
+  TaskOverdue = 'TASK_OVERDUE',
+  TaskReminder = 'TASK_REMINDER'
+}
+
 export type OffsetPageInfo = {
   __typename?: 'OffsetPageInfo';
   page: Scalars['Int']['output'];
@@ -1133,6 +1234,29 @@ export type OrganizationUsersFilterInput = {
   status?: InputMaybe<UserStatus>;
 };
 
+export type PipelineBoard = {
+  __typename?: 'PipelineBoard';
+  defaultCurrency: Scalars['String']['output'];
+  stages: Array<PipelineBoardStage>;
+};
+
+export type PipelineBoardFilterInput = {
+  isAtRisk?: InputMaybe<Scalars['Boolean']['input']>;
+  limitPerStage?: InputMaybe<Scalars['Int']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+  status?: InputMaybe<DealStatus>;
+};
+
+export type PipelineBoardStage = {
+  __typename?: 'PipelineBoardStage';
+  dealCount: Scalars['Int']['output'];
+  deals: StageDealsPage;
+  stage: PipelineStage;
+  totalAmountBase: Scalars['Decimal']['output'];
+  weightedAmountBase: Scalars['Decimal']['output'];
+};
+
 export type PipelineStage = {
   __typename?: 'PipelineStage';
   color: Scalars['String']['output'];
@@ -1171,14 +1295,18 @@ export type Query = {
   lead?: Maybe<Lead>;
   leads: LeadPage;
   me: User;
+  notifications: NotificationPage;
   organizationProfile: Organization;
   organizationSettings: OrganizationSettings;
   organizationUsers: OrganizationUserPage;
   pendingInvitations: Array<Invitation>;
+  pipelineBoard: PipelineBoard;
   pipelineStages: Array<PipelineStage>;
   recycleBinItems: RecycleBinPage;
   savedViews: Array<SavedView>;
   serverTime: Scalars['DateTime']['output'];
+  stageDeals: StageDealsPage;
+  unreadNotificationCount: Scalars['Int']['output'];
   winLossReasons: Array<WinLossReason>;
 };
 
@@ -1279,9 +1407,21 @@ export type QueryLeadsArgs = {
 };
 
 
+export type QueryNotificationsArgs = {
+  cursor?: InputMaybe<Scalars['String']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  unreadOnly?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+
 export type QueryOrganizationUsersArgs = {
   filter?: InputMaybe<OrganizationUsersFilterInput>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryPipelineBoardArgs = {
+  filters?: InputMaybe<PipelineBoardFilterInput>;
 };
 
 
@@ -1298,6 +1438,14 @@ export type QueryRecycleBinItemsArgs = {
 
 export type QuerySavedViewsArgs = {
   entityType: SavedViewEntityType;
+};
+
+
+export type QueryStageDealsArgs = {
+  cursor?: InputMaybe<Scalars['String']['input']>;
+  filters?: InputMaybe<PipelineBoardFilterInput>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  stageId: Scalars['UUID']['input'];
 };
 
 
@@ -1400,6 +1548,13 @@ export type SoftDeleteResult = {
   deletedAt: Scalars['DateTime']['output'];
   id: Scalars['UUID']['output'];
   version?: Maybe<Scalars['Int']['output']>;
+};
+
+export type StageDealsPage = {
+  __typename?: 'StageDealsPage';
+  items: Array<Deal>;
+  pageInfo: CursorPageInfo;
+  totalCount: Scalars['Int']['output'];
 };
 
 export type UpdateActivityInput = {
@@ -2021,6 +2176,75 @@ export type DeleteSavedViewMutationVariables = Exact<{
 
 export type DeleteSavedViewMutation = { __typename?: 'Mutation', deleteSavedView: { __typename?: 'DeleteSavedViewResult', id: string, deleted: boolean } };
 
+export type Phase4DealCardFieldsFragment = { __typename?: 'Deal', id: string, organizationId: string, title: string, value: string, amount?: string | null, currency: string, exchangeRateToBase?: string | null, baseAmount?: string | null, status: DealStatus, expectedCloseDate?: string | null, stageId: string, position?: string | null, stageEnteredAt?: string | null, closedAt?: string | null, winLossReasonId?: string | null, winLossNote?: string | null, lastActivityAt?: string | null, isAtRisk: boolean, atRiskReason?: string | null, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, company?: { __typename?: 'Company', id: string, name: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null };
+
+export type Phase4NotificationFieldsFragment = { __typename?: 'Notification', id: string, organizationId: string, recipientId: string, actorId?: string | null, type: NotificationType, title: string, body: string, entityType?: string | null, entityId?: string | null, actionUrl?: string | null, isRead: boolean, readAt?: string | null, createdAt: string, actor?: { __typename?: 'User', id: string, fullName: string } | null };
+
+export type PipelineBoardQueryVariables = Exact<{
+  filters?: InputMaybe<PipelineBoardFilterInput>;
+}>;
+
+
+export type PipelineBoardQuery = { __typename?: 'Query', pipelineBoard: { __typename?: 'PipelineBoard', defaultCurrency: string, stages: Array<{ __typename?: 'PipelineBoardStage', dealCount: number, totalAmountBase: string, weightedAmountBase: string, stage: { __typename?: 'PipelineStage', id: string, name: string, slug: string, order: number, winProbability: string, color: string, isInitialQualified: boolean, isClosed: boolean, isWon: boolean, isActive: boolean }, deals: { __typename?: 'StageDealsPage', totalCount: number, items: Array<{ __typename?: 'Deal', id: string, organizationId: string, title: string, value: string, amount?: string | null, currency: string, exchangeRateToBase?: string | null, baseAmount?: string | null, status: DealStatus, expectedCloseDate?: string | null, stageId: string, position?: string | null, stageEnteredAt?: string | null, closedAt?: string | null, winLossReasonId?: string | null, winLossNote?: string | null, lastActivityAt?: string | null, isAtRisk: boolean, atRiskReason?: string | null, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, company?: { __typename?: 'Company', id: string, name: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null }>, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } } }> } };
+
+export type StageDealsQueryVariables = Exact<{
+  stageId: Scalars['UUID']['input'];
+  filters?: InputMaybe<PipelineBoardFilterInput>;
+  cursor?: InputMaybe<Scalars['String']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type StageDealsQuery = { __typename?: 'Query', stageDeals: { __typename?: 'StageDealsPage', totalCount: number, items: Array<{ __typename?: 'Deal', id: string, organizationId: string, title: string, value: string, amount?: string | null, currency: string, exchangeRateToBase?: string | null, baseAmount?: string | null, status: DealStatus, expectedCloseDate?: string | null, stageId: string, position?: string | null, stageEnteredAt?: string | null, closedAt?: string | null, winLossReasonId?: string | null, winLossNote?: string | null, lastActivityAt?: string | null, isAtRisk: boolean, atRiskReason?: string | null, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, company?: { __typename?: 'Company', id: string, name: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null }>, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } } };
+
+export type DealWorkspaceQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type DealWorkspaceQuery = { __typename?: 'Query', deal?: { __typename?: 'Deal', id: string, organizationId: string, title: string, value: string, amount?: string | null, currency: string, exchangeRateToBase?: string | null, baseAmount?: string | null, status: DealStatus, expectedCloseDate?: string | null, stageId: string, position?: string | null, stageEnteredAt?: string | null, closedAt?: string | null, winLossReasonId?: string | null, winLossNote?: string | null, lastActivityAt?: string | null, isAtRisk: boolean, atRiskReason?: string | null, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, stage?: { __typename?: 'PipelineStage', id: string, name: string, slug: string, order: number, winProbability: string, color: string, isClosed: boolean, isWon: boolean } | null, winLossReason?: { __typename?: 'WinLossReason', id: string, type: WinLossType, label: string } | null, stageHistory: Array<{ __typename?: 'DealStageHistory', id: string, fromStageId?: string | null, toStageId: string, movedById?: string | null, durationInPreviousStageSeconds?: number | null, note?: string | null, movedAt: string, fromStage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, toStage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, movedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, attachments: Array<{ __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, timeline: { __typename?: 'ActivityTimelinePage', totalCount: number, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }>, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } }, company?: { __typename?: 'Company', id: string, name: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null } | null };
+
+export type MoveDealStageMutationVariables = Exact<{
+  input: MoveDealStageInput;
+}>;
+
+
+export type MoveDealStageMutation = { __typename?: 'Mutation', moveDealStage: { __typename?: 'MoveDealStagePayload', deal: { __typename?: 'Deal', id: string, organizationId: string, title: string, value: string, amount?: string | null, currency: string, exchangeRateToBase?: string | null, baseAmount?: string | null, status: DealStatus, expectedCloseDate?: string | null, stageId: string, position?: string | null, stageEnteredAt?: string | null, closedAt?: string | null, winLossReasonId?: string | null, winLossNote?: string | null, lastActivityAt?: string | null, isAtRisk: boolean, atRiskReason?: string | null, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, company?: { __typename?: 'Company', id: string, name: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null }, stageHistory?: { __typename?: 'DealStageHistory', id: string, fromStageId?: string | null, toStageId: string, durationInPreviousStageSeconds?: number | null, note?: string | null, movedAt: string } | null } };
+
+export type SoftDeleteDealMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+}>;
+
+
+export type SoftDeleteDealMutation = { __typename?: 'Mutation', softDeleteDeal: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string, version?: number | null } };
+
+export type NotificationsQueryVariables = Exact<{
+  unreadOnly?: InputMaybe<Scalars['Boolean']['input']>;
+  cursor?: InputMaybe<Scalars['String']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type NotificationsQuery = { __typename?: 'Query', notifications: { __typename?: 'NotificationPage', totalCount: number, items: Array<{ __typename?: 'Notification', id: string, organizationId: string, recipientId: string, actorId?: string | null, type: NotificationType, title: string, body: string, entityType?: string | null, entityId?: string | null, actionUrl?: string | null, isRead: boolean, readAt?: string | null, createdAt: string, actor?: { __typename?: 'User', id: string, fullName: string } | null }>, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } } };
+
+export type UnreadNotificationCountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type UnreadNotificationCountQuery = { __typename?: 'Query', unreadNotificationCount: number };
+
+export type MarkNotificationReadMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type MarkNotificationReadMutation = { __typename?: 'Mutation', markNotificationRead: { __typename?: 'Notification', id: string, organizationId: string, recipientId: string, actorId?: string | null, type: NotificationType, title: string, body: string, entityType?: string | null, entityId?: string | null, actionUrl?: string | null, isRead: boolean, readAt?: string | null, createdAt: string, actor?: { __typename?: 'User', id: string, fullName: string } | null } };
+
+export type MarkAllNotificationsReadMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MarkAllNotificationsReadMutation = { __typename?: 'Mutation', markAllNotificationsRead: number };
+
 export type PipelineStagesQueryVariables = Exact<{
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
 }>;
@@ -2156,6 +2380,69 @@ export const Phase3AttachmentFieldsFragmentDoc = gql`
     id
     fullName
   }
+  createdAt
+}
+    `;
+export const Phase4DealCardFieldsFragmentDoc = gql`
+    fragment Phase4DealCardFields on Deal {
+  id
+  organizationId
+  title
+  value
+  amount
+  currency
+  exchangeRateToBase
+  baseAmount
+  status
+  expectedCloseDate
+  stageId
+  position
+  stageEnteredAt
+  closedAt
+  winLossReasonId
+  winLossNote
+  lastActivityAt
+  isAtRisk
+  atRiskReason
+  companyId
+  company {
+    id
+    name
+  }
+  contactId
+  contact {
+    id
+    firstName
+    lastName
+  }
+  ownerId
+  owner {
+    id
+    fullName
+  }
+  version
+  createdAt
+  updatedAt
+}
+    `;
+export const Phase4NotificationFieldsFragmentDoc = gql`
+    fragment Phase4NotificationFields on Notification {
+  id
+  organizationId
+  recipientId
+  actorId
+  actor {
+    id
+    fullName
+  }
+  type
+  title
+  body
+  entityType
+  entityId
+  actionUrl
+  isRead
+  readAt
   createdAt
 }
     `;
@@ -5134,6 +5421,459 @@ export function useDeleteSavedViewMutation(baseOptions?: Apollo.MutationHookOpti
 export type DeleteSavedViewMutationHookResult = ReturnType<typeof useDeleteSavedViewMutation>;
 export type DeleteSavedViewMutationResult = Apollo.MutationResult<DeleteSavedViewMutation>;
 export type DeleteSavedViewMutationOptions = Apollo.BaseMutationOptions<DeleteSavedViewMutation, DeleteSavedViewMutationVariables>;
+export const PipelineBoardDocument = gql`
+    query PipelineBoard($filters: PipelineBoardFilterInput) {
+  pipelineBoard(filters: $filters) {
+    defaultCurrency
+    stages {
+      stage {
+        id
+        name
+        slug
+        order
+        winProbability
+        color
+        isInitialQualified
+        isClosed
+        isWon
+        isActive
+      }
+      dealCount
+      totalAmountBase
+      weightedAmountBase
+      deals {
+        items {
+          ...Phase4DealCardFields
+        }
+        totalCount
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+}
+    ${Phase4DealCardFieldsFragmentDoc}`;
+
+/**
+ * __usePipelineBoardQuery__
+ *
+ * To run a query within a React component, call `usePipelineBoardQuery` and pass it any options that fit your needs.
+ * When your component renders, `usePipelineBoardQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = usePipelineBoardQuery({
+ *   variables: {
+ *      filters: // value for 'filters'
+ *   },
+ * });
+ */
+export function usePipelineBoardQuery(baseOptions?: Apollo.QueryHookOptions<PipelineBoardQuery, PipelineBoardQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<PipelineBoardQuery, PipelineBoardQueryVariables>(PipelineBoardDocument, options);
+      }
+export function usePipelineBoardLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<PipelineBoardQuery, PipelineBoardQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<PipelineBoardQuery, PipelineBoardQueryVariables>(PipelineBoardDocument, options);
+        }
+// @ts-ignore
+export function usePipelineBoardSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<PipelineBoardQuery, PipelineBoardQueryVariables>): Apollo.UseSuspenseQueryResult<PipelineBoardQuery, PipelineBoardQueryVariables>;
+export function usePipelineBoardSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<PipelineBoardQuery, PipelineBoardQueryVariables>): Apollo.UseSuspenseQueryResult<PipelineBoardQuery | undefined, PipelineBoardQueryVariables>;
+export function usePipelineBoardSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<PipelineBoardQuery, PipelineBoardQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<PipelineBoardQuery, PipelineBoardQueryVariables>(PipelineBoardDocument, options);
+        }
+export type PipelineBoardQueryHookResult = ReturnType<typeof usePipelineBoardQuery>;
+export type PipelineBoardLazyQueryHookResult = ReturnType<typeof usePipelineBoardLazyQuery>;
+export type PipelineBoardSuspenseQueryHookResult = ReturnType<typeof usePipelineBoardSuspenseQuery>;
+export type PipelineBoardQueryResult = Apollo.QueryResult<PipelineBoardQuery, PipelineBoardQueryVariables>;
+export const StageDealsDocument = gql`
+    query StageDeals($stageId: UUID!, $filters: PipelineBoardFilterInput, $cursor: String, $limit: Int) {
+  stageDeals(stageId: $stageId, filters: $filters, cursor: $cursor, limit: $limit) {
+    items {
+      ...Phase4DealCardFields
+    }
+    totalCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+    ${Phase4DealCardFieldsFragmentDoc}`;
+
+/**
+ * __useStageDealsQuery__
+ *
+ * To run a query within a React component, call `useStageDealsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useStageDealsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useStageDealsQuery({
+ *   variables: {
+ *      stageId: // value for 'stageId'
+ *      filters: // value for 'filters'
+ *      cursor: // value for 'cursor'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useStageDealsQuery(baseOptions: Apollo.QueryHookOptions<StageDealsQuery, StageDealsQueryVariables> & ({ variables: StageDealsQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<StageDealsQuery, StageDealsQueryVariables>(StageDealsDocument, options);
+      }
+export function useStageDealsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<StageDealsQuery, StageDealsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<StageDealsQuery, StageDealsQueryVariables>(StageDealsDocument, options);
+        }
+// @ts-ignore
+export function useStageDealsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<StageDealsQuery, StageDealsQueryVariables>): Apollo.UseSuspenseQueryResult<StageDealsQuery, StageDealsQueryVariables>;
+export function useStageDealsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<StageDealsQuery, StageDealsQueryVariables>): Apollo.UseSuspenseQueryResult<StageDealsQuery | undefined, StageDealsQueryVariables>;
+export function useStageDealsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<StageDealsQuery, StageDealsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<StageDealsQuery, StageDealsQueryVariables>(StageDealsDocument, options);
+        }
+export type StageDealsQueryHookResult = ReturnType<typeof useStageDealsQuery>;
+export type StageDealsLazyQueryHookResult = ReturnType<typeof useStageDealsLazyQuery>;
+export type StageDealsSuspenseQueryHookResult = ReturnType<typeof useStageDealsSuspenseQuery>;
+export type StageDealsQueryResult = Apollo.QueryResult<StageDealsQuery, StageDealsQueryVariables>;
+export const DealWorkspaceDocument = gql`
+    query DealWorkspace($id: UUID!) {
+  deal(id: $id) {
+    ...Phase4DealCardFields
+    stage {
+      id
+      name
+      slug
+      order
+      winProbability
+      color
+      isClosed
+      isWon
+    }
+    winLossReason {
+      id
+      type
+      label
+    }
+    stageHistory {
+      id
+      fromStageId
+      fromStage {
+        id
+        name
+        color
+      }
+      toStageId
+      toStage {
+        id
+        name
+        color
+      }
+      movedById
+      movedBy {
+        id
+        fullName
+      }
+      durationInPreviousStageSeconds
+      note
+      movedAt
+    }
+    attachments {
+      ...Phase3AttachmentFields
+    }
+    timeline {
+      items {
+        ...Phase3ActivityFields
+      }
+      totalCount
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+    ${Phase4DealCardFieldsFragmentDoc}
+${Phase3AttachmentFieldsFragmentDoc}
+${Phase3ActivityFieldsFragmentDoc}`;
+
+/**
+ * __useDealWorkspaceQuery__
+ *
+ * To run a query within a React component, call `useDealWorkspaceQuery` and pass it any options that fit your needs.
+ * When your component renders, `useDealWorkspaceQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useDealWorkspaceQuery({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDealWorkspaceQuery(baseOptions: Apollo.QueryHookOptions<DealWorkspaceQuery, DealWorkspaceQueryVariables> & ({ variables: DealWorkspaceQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<DealWorkspaceQuery, DealWorkspaceQueryVariables>(DealWorkspaceDocument, options);
+      }
+export function useDealWorkspaceLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<DealWorkspaceQuery, DealWorkspaceQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<DealWorkspaceQuery, DealWorkspaceQueryVariables>(DealWorkspaceDocument, options);
+        }
+// @ts-ignore
+export function useDealWorkspaceSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<DealWorkspaceQuery, DealWorkspaceQueryVariables>): Apollo.UseSuspenseQueryResult<DealWorkspaceQuery, DealWorkspaceQueryVariables>;
+export function useDealWorkspaceSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<DealWorkspaceQuery, DealWorkspaceQueryVariables>): Apollo.UseSuspenseQueryResult<DealWorkspaceQuery | undefined, DealWorkspaceQueryVariables>;
+export function useDealWorkspaceSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<DealWorkspaceQuery, DealWorkspaceQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<DealWorkspaceQuery, DealWorkspaceQueryVariables>(DealWorkspaceDocument, options);
+        }
+export type DealWorkspaceQueryHookResult = ReturnType<typeof useDealWorkspaceQuery>;
+export type DealWorkspaceLazyQueryHookResult = ReturnType<typeof useDealWorkspaceLazyQuery>;
+export type DealWorkspaceSuspenseQueryHookResult = ReturnType<typeof useDealWorkspaceSuspenseQuery>;
+export type DealWorkspaceQueryResult = Apollo.QueryResult<DealWorkspaceQuery, DealWorkspaceQueryVariables>;
+export const MoveDealStageDocument = gql`
+    mutation MoveDealStage($input: MoveDealStageInput!) {
+  moveDealStage(input: $input) {
+    deal {
+      ...Phase4DealCardFields
+    }
+    stageHistory {
+      id
+      fromStageId
+      toStageId
+      durationInPreviousStageSeconds
+      note
+      movedAt
+    }
+  }
+}
+    ${Phase4DealCardFieldsFragmentDoc}`;
+export type MoveDealStageMutationFn = Apollo.MutationFunction<MoveDealStageMutation, MoveDealStageMutationVariables>;
+
+/**
+ * __useMoveDealStageMutation__
+ *
+ * To run a mutation, you first call `useMoveDealStageMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useMoveDealStageMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [moveDealStageMutation, { data, loading, error }] = useMoveDealStageMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useMoveDealStageMutation(baseOptions?: Apollo.MutationHookOptions<MoveDealStageMutation, MoveDealStageMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<MoveDealStageMutation, MoveDealStageMutationVariables>(MoveDealStageDocument, options);
+      }
+export type MoveDealStageMutationHookResult = ReturnType<typeof useMoveDealStageMutation>;
+export type MoveDealStageMutationResult = Apollo.MutationResult<MoveDealStageMutation>;
+export type MoveDealStageMutationOptions = Apollo.BaseMutationOptions<MoveDealStageMutation, MoveDealStageMutationVariables>;
+export const SoftDeleteDealDocument = gql`
+    mutation SoftDeleteDeal($id: UUID!, $version: Int!) {
+  softDeleteDeal(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+    `;
+export type SoftDeleteDealMutationFn = Apollo.MutationFunction<SoftDeleteDealMutation, SoftDeleteDealMutationVariables>;
+
+/**
+ * __useSoftDeleteDealMutation__
+ *
+ * To run a mutation, you first call `useSoftDeleteDealMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSoftDeleteDealMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [softDeleteDealMutation, { data, loading, error }] = useSoftDeleteDealMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      version: // value for 'version'
+ *   },
+ * });
+ */
+export function useSoftDeleteDealMutation(baseOptions?: Apollo.MutationHookOptions<SoftDeleteDealMutation, SoftDeleteDealMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SoftDeleteDealMutation, SoftDeleteDealMutationVariables>(SoftDeleteDealDocument, options);
+      }
+export type SoftDeleteDealMutationHookResult = ReturnType<typeof useSoftDeleteDealMutation>;
+export type SoftDeleteDealMutationResult = Apollo.MutationResult<SoftDeleteDealMutation>;
+export type SoftDeleteDealMutationOptions = Apollo.BaseMutationOptions<SoftDeleteDealMutation, SoftDeleteDealMutationVariables>;
+export const NotificationsDocument = gql`
+    query Notifications($unreadOnly: Boolean, $cursor: String, $limit: Int) {
+  notifications(unreadOnly: $unreadOnly, cursor: $cursor, limit: $limit) {
+    items {
+      ...Phase4NotificationFields
+    }
+    totalCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+    ${Phase4NotificationFieldsFragmentDoc}`;
+
+/**
+ * __useNotificationsQuery__
+ *
+ * To run a query within a React component, call `useNotificationsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useNotificationsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useNotificationsQuery({
+ *   variables: {
+ *      unreadOnly: // value for 'unreadOnly'
+ *      cursor: // value for 'cursor'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useNotificationsQuery(baseOptions?: Apollo.QueryHookOptions<NotificationsQuery, NotificationsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<NotificationsQuery, NotificationsQueryVariables>(NotificationsDocument, options);
+      }
+export function useNotificationsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<NotificationsQuery, NotificationsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<NotificationsQuery, NotificationsQueryVariables>(NotificationsDocument, options);
+        }
+// @ts-ignore
+export function useNotificationsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<NotificationsQuery, NotificationsQueryVariables>): Apollo.UseSuspenseQueryResult<NotificationsQuery, NotificationsQueryVariables>;
+export function useNotificationsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<NotificationsQuery, NotificationsQueryVariables>): Apollo.UseSuspenseQueryResult<NotificationsQuery | undefined, NotificationsQueryVariables>;
+export function useNotificationsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<NotificationsQuery, NotificationsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<NotificationsQuery, NotificationsQueryVariables>(NotificationsDocument, options);
+        }
+export type NotificationsQueryHookResult = ReturnType<typeof useNotificationsQuery>;
+export type NotificationsLazyQueryHookResult = ReturnType<typeof useNotificationsLazyQuery>;
+export type NotificationsSuspenseQueryHookResult = ReturnType<typeof useNotificationsSuspenseQuery>;
+export type NotificationsQueryResult = Apollo.QueryResult<NotificationsQuery, NotificationsQueryVariables>;
+export const UnreadNotificationCountDocument = gql`
+    query UnreadNotificationCount {
+  unreadNotificationCount
+}
+    `;
+
+/**
+ * __useUnreadNotificationCountQuery__
+ *
+ * To run a query within a React component, call `useUnreadNotificationCountQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUnreadNotificationCountQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUnreadNotificationCountQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useUnreadNotificationCountQuery(baseOptions?: Apollo.QueryHookOptions<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>(UnreadNotificationCountDocument, options);
+      }
+export function useUnreadNotificationCountLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>(UnreadNotificationCountDocument, options);
+        }
+// @ts-ignore
+export function useUnreadNotificationCountSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>): Apollo.UseSuspenseQueryResult<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>;
+export function useUnreadNotificationCountSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>): Apollo.UseSuspenseQueryResult<UnreadNotificationCountQuery | undefined, UnreadNotificationCountQueryVariables>;
+export function useUnreadNotificationCountSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>(UnreadNotificationCountDocument, options);
+        }
+export type UnreadNotificationCountQueryHookResult = ReturnType<typeof useUnreadNotificationCountQuery>;
+export type UnreadNotificationCountLazyQueryHookResult = ReturnType<typeof useUnreadNotificationCountLazyQuery>;
+export type UnreadNotificationCountSuspenseQueryHookResult = ReturnType<typeof useUnreadNotificationCountSuspenseQuery>;
+export type UnreadNotificationCountQueryResult = Apollo.QueryResult<UnreadNotificationCountQuery, UnreadNotificationCountQueryVariables>;
+export const MarkNotificationReadDocument = gql`
+    mutation MarkNotificationRead($id: UUID!) {
+  markNotificationRead(id: $id) {
+    ...Phase4NotificationFields
+  }
+}
+    ${Phase4NotificationFieldsFragmentDoc}`;
+export type MarkNotificationReadMutationFn = Apollo.MutationFunction<MarkNotificationReadMutation, MarkNotificationReadMutationVariables>;
+
+/**
+ * __useMarkNotificationReadMutation__
+ *
+ * To run a mutation, you first call `useMarkNotificationReadMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useMarkNotificationReadMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [markNotificationReadMutation, { data, loading, error }] = useMarkNotificationReadMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useMarkNotificationReadMutation(baseOptions?: Apollo.MutationHookOptions<MarkNotificationReadMutation, MarkNotificationReadMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<MarkNotificationReadMutation, MarkNotificationReadMutationVariables>(MarkNotificationReadDocument, options);
+      }
+export type MarkNotificationReadMutationHookResult = ReturnType<typeof useMarkNotificationReadMutation>;
+export type MarkNotificationReadMutationResult = Apollo.MutationResult<MarkNotificationReadMutation>;
+export type MarkNotificationReadMutationOptions = Apollo.BaseMutationOptions<MarkNotificationReadMutation, MarkNotificationReadMutationVariables>;
+export const MarkAllNotificationsReadDocument = gql`
+    mutation MarkAllNotificationsRead {
+  markAllNotificationsRead
+}
+    `;
+export type MarkAllNotificationsReadMutationFn = Apollo.MutationFunction<MarkAllNotificationsReadMutation, MarkAllNotificationsReadMutationVariables>;
+
+/**
+ * __useMarkAllNotificationsReadMutation__
+ *
+ * To run a mutation, you first call `useMarkAllNotificationsReadMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useMarkAllNotificationsReadMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [markAllNotificationsReadMutation, { data, loading, error }] = useMarkAllNotificationsReadMutation({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useMarkAllNotificationsReadMutation(baseOptions?: Apollo.MutationHookOptions<MarkAllNotificationsReadMutation, MarkAllNotificationsReadMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<MarkAllNotificationsReadMutation, MarkAllNotificationsReadMutationVariables>(MarkAllNotificationsReadDocument, options);
+      }
+export type MarkAllNotificationsReadMutationHookResult = ReturnType<typeof useMarkAllNotificationsReadMutation>;
+export type MarkAllNotificationsReadMutationResult = Apollo.MutationResult<MarkAllNotificationsReadMutation>;
+export type MarkAllNotificationsReadMutationOptions = Apollo.BaseMutationOptions<MarkAllNotificationsReadMutation, MarkAllNotificationsReadMutationVariables>;
 export const PipelineStagesDocument = gql`
     query PipelineStages($includeInactive: Boolean = false) {
   pipelineStages(includeInactive: $includeInactive) {

@@ -54,6 +54,7 @@ model Organization {
   csvImportJobs    CsvImportJob[]
   attachments      Attachment[]
   savedViews       SavedView[]
+  notifications    Notification[]
 }
 
 model OrganizationSequence {

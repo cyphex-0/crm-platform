@@ -31,6 +31,8 @@ export {
   type Activity,
   type Attachment,
   type SavedView,
+  type Notification,
   SavedViewEntityType,
+  NotificationType,
 } from "@prisma/client";
 export { Pool, type PoolClient } from "pg";

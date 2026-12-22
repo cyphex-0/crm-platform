@@ -92,6 +92,7 @@ async function bootstrap(): Promise<void> {
       redis,
       logger,
     });
+    runtime.eventBus.attach(socketRuntime.io);
 
     await new Promise<void>((resolve) => {
       httpServer.listen(env.PORT, "0.0.0.0", () => {

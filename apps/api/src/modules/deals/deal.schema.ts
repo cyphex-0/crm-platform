@@ -32,6 +32,24 @@ export const updateDealSchema = dealFields
     message: "At least one deal field must be provided",
   });
 
+export const moveDealStageSchema = z.object({
+  dealId: uuidSchema,
+  toStageId: uuidSchema,
+  beforeDealId: uuidSchema.nullish(),
+  afterDealId: uuidSchema.nullish(),
+  expectedVersion: z.number().int().min(1),
+  winLossReasonId: uuidSchema.nullish(),
+  winLossNote: z.string().trim().max(2000).nullish(),
+});
+
+export const pipelineBoardFiltersSchema = z.object({
+  ownerId: uuidSchema.nullish(),
+  search: z.string().trim().max(200).nullish(),
+  isAtRisk: z.boolean().nullish(),
+  status: dealStatusSchema.nullish(),
+  limitPerStage: z.coerce.number().int().min(1).max(100).nullish(),
+});
+
 export const dealIdSchema = z.object({ id: uuidSchema });
 export const dealDeleteSchema = z.object({ version: z.number().int().min(1) });
 
@@ -41,6 +59,7 @@ export const listDealsSchema = z.object({
   companyId: uuidSchema.optional(),
   contactId: uuidSchema.optional(),
   ownerId: uuidSchema.optional(),
+  isAtRisk: z.boolean().optional(),
   search: z.string().trim().max(200).optional(),
   page: z.coerce.number().int().min(1).optional(),
   pageSize: z.coerce.number().int().min(1).max(100).optional(),

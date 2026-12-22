@@ -42,6 +42,8 @@ import { ContactService } from "./modules/contacts/contact.service.js";
 import { DealService } from "./modules/deals/deal.service.js";
 import { LeadService } from "./modules/leads/lead.service.js";
 import { createLeadRouter } from "./modules/leads/lead.route.js";
+import { NotificationService } from "./modules/notifications/notification.service.js";
+import { RealtimeEventBus } from "./realtime/event-bus.js";
 import { OrganizationService } from "./modules/organizations/organization.service.js";
 import { PipelineStageService } from "./modules/organizations/pipeline-stage.service.js";
 import {
@@ -69,6 +71,7 @@ export interface AppDependencies {
   storageProvider?: StorageProvider;
   emailProvider?: EmailProviderAdapter;
   disconnectUserSockets?: (organizationId: string, userId: string) => Promise<void>;
+  eventBus?: RealtimeEventBus;
   portfolioReassignmentRegistry?: PortfolioReassignmentRegistry;
   stageDealMigrationRegistry?: StageDealMigrationRegistry;
   recycleBinRegistry?: RecycleBinRegistry;
@@ -78,6 +81,7 @@ export interface AppRuntime {
   app: Express;
   apolloServer: ApolloServer<GraphQLContext>;
   services: GraphQLServices;
+  eventBus: RealtimeEventBus;
   registries: {
     portfolioReassignmentRegistry: PortfolioReassignmentRegistry;
     stageDealMigrationRegistry: StageDealMigrationRegistry;
@@ -100,12 +104,20 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const recycleBinRegistry = deps.recycleBinRegistry ?? new RecycleBinRegistry();
   registerPhase2RecycleBinAdapters(recycleBinRegistry);
 
+  const eventBus = deps.eventBus ?? new RealtimeEventBus(null);
   const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
+  const notificationService = new NotificationService(prisma, eventBus, env.GRAPHQL_MAX_PAGE_SIZE);
   const activityService = new ActivityService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const attachmentService = new AttachmentService(prisma, env, storageProvider, auditLogService);
   const companyService = new CompanyService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const contactService = new ContactService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
-  const dealService = new DealService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const dealService = new DealService(
+    prisma,
+    auditLogService,
+    env.GRAPHQL_MAX_PAGE_SIZE,
+    eventBus,
+    notificationService,
+  );
   const leadService = new LeadService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const workspaceBootstrapService = new WorkspaceBootstrapService();
   const authService = new AuthService(
@@ -154,6 +166,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     contactService,
     dealService,
     leadService,
+    notificationService,
     organizationService,
     userManagementService,
     pipelineStageService,
@@ -354,6 +367,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     app,
     apolloServer,
     services,
+    eventBus,
     registries: {
       portfolioReassignmentRegistry,
       stageDealMigrationRegistry,
