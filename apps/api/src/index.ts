@@ -12,8 +12,10 @@ import { EmailOutboxService } from "./infrastructure/email/outbox.service.js";
 import { closeRedisClient, createRedisClient } from "./infrastructure/redis.js";
 import { runEmailOutboxSweep } from "./jobs/email-outbox.job.js";
 import { JobScheduler } from "./jobs/scheduler.js";
+import { runStaleDealsSweep } from "./jobs/stale-deals.job.js";
 import { runTaskReminderSweep } from "./jobs/task-reminders.job.js";
 import { NotificationService } from "./modules/notifications/notification.service.js";
+import { StaleDealRiskService } from "./modules/scoring-risk/stale-deal-risk.service.js";
 import { RealtimeEventBus } from "./realtime/event-bus.js";
 import { createSocketServer, type SocketRuntime } from "./realtime/socket-server.js";
 
@@ -67,6 +69,12 @@ async function bootstrap(): Promise<void> {
   const emailProvider = createEmailProvider(env);
   const eventBus = new RealtimeEventBus(null);
   const notificationService = new NotificationService(prisma, eventBus, env.GRAPHQL_MAX_PAGE_SIZE);
+  const staleDealRiskService = new StaleDealRiskService(
+    prisma,
+    notificationService,
+    eventBus,
+    logger,
+  );
   const outboxService = new EmailOutboxService(
     prisma,
     emailProvider,
@@ -105,6 +113,18 @@ async function bootstrap(): Promise<void> {
             prisma,
             outboxService,
             batchSize: env.OUTBOX_BATCH_SIZE,
+            logger,
+          });
+        },
+      },
+      {
+        name: "stale-deals",
+        lockKey: "job:stale-deals",
+        cronExpression: env.STALE_DEAL_CRON,
+        handler: async () => {
+          await runStaleDealsSweep({
+            prisma,
+            staleDealRiskService,
             logger,
           });
         },

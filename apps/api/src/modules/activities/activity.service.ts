@@ -5,12 +5,16 @@ import {
   Permission,
   assertPermission,
   clampPageSize,
+  orgDealRoom,
+  orgPipelineRoom,
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
+import type { RealtimeEventBus } from "../../realtime/event-bus.js";
 import type { AuthContext } from "../../types/express.d.js";
 import { getRepVisibilityWhere } from "../common/rep-visibility.js";
 import type { RequestMeta } from "../common/request-meta.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
+import type { LeadScoringService } from "../scoring-risk/lead-scoring.service.js";
 import type {
   ActivityDeleteResult,
   ActivityDto,
@@ -93,6 +97,8 @@ export class ActivityService {
     private readonly prisma: BizPilotPrismaClient,
     private readonly auditLog: AuditLogService,
     private readonly maxPageSize: number,
+    private readonly leadScoringService?: LeadScoringService,
+    private readonly eventBus?: RealtimeEventBus,
   ) {}
 
   private buildActivityVisibilityWhere(visibilityWhere: {
@@ -197,7 +203,7 @@ export class ActivityService {
     meta: RequestMeta = {},
   ): Promise<ActivityDto> {
     assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
-    return this.prisma.$transaction(async (tx) => {
+    const txResult = await this.prisma.$transaction(async (tx) => {
       const visibilityWhere = await getRepVisibilityWhere(tx, actor);
       let resolvedCompanyId = input.companyId ?? null;
       let resolvedContactId = input.contactId ?? null;
@@ -258,6 +264,13 @@ export class ActivityService {
           },
           data: { lastActivityAt },
         });
+        if (this.leadScoringService) {
+          await this.leadScoringService.scoreLeadInTransaction(
+            tx,
+            activity.leadId,
+            actor.organizationId,
+          );
+        }
       }
       if (activity.contactId) {
         await tx.contact.updateMany({
@@ -281,15 +294,25 @@ export class ActivityService {
           data: { lastActivityAt },
         });
       }
+      let clearedRiskDealId: string | null = null;
       if (activity.dealId) {
-        await tx.deal.updateMany({
-          where: { id: activity.dealId, organizationId: actor.organizationId, deletedAt: null },
+        const cleared = await tx.deal.updateMany({
+          where: {
+            id: activity.dealId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            OR: [{ isAtRisk: true }, { riskAlertSentAt: { not: null } }],
+          },
           data: {
             isAtRisk: false,
             atRiskReason: null,
             atRiskSince: null,
+            riskAlertSentAt: null,
           },
         });
+        if (cleared.count > 0) {
+          clearedRiskDealId = activity.dealId;
+        }
         await tx.deal.updateMany({
           where: {
             id: activity.dealId,
@@ -311,8 +334,34 @@ export class ActivityService {
         afterJson: auditJson(dto),
         ...meta,
       });
-      return dto;
+      return { dto, clearedRiskDealId };
     });
+
+    if (txResult.clearedRiskDealId && this.eventBus) {
+      const payload = {
+        dealId: txResult.clearedRiskDealId,
+        isAtRisk: false,
+        atRiskReason: null,
+      };
+      this.eventBus.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:risk_updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: 1,
+        payload,
+      });
+      this.eventBus.emitToRoom(
+        orgDealRoom(actor.organizationId, txResult.clearedRiskDealId),
+        "deal:risk_updated",
+        {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          version: 1,
+          payload,
+        },
+      );
+    }
+
+    return txResult.dto;
   }
 
   private async assertTimelineEntityVisible(

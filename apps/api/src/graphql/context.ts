@@ -21,6 +21,7 @@ import type { QuotationService } from "../modules/catalog-quotations/quotation.s
 import type { WebLeadFormService } from "../modules/web-to-lead/web-lead-form.service.js";
 import type { RoutingService } from "../modules/routing/routing.service.js";
 import type { SavedViewService } from "../modules/saved-views/saved-view.service.js";
+import type { LeadScoringService } from "../modules/scoring-risk/lead-scoring.service.js";
 import type { GlobalSearchService } from "../modules/search/global-search.service.js";
 import type { TaskService } from "../modules/tasks/task.service.js";
 import type { AuthContext } from "../types/express.d.js";
@@ -48,6 +49,7 @@ export interface GraphQLServices {
   catalogService: CatalogService;
   quotationService: QuotationService;
   webLeadFormService: WebLeadFormService;
+  leadScoringService: LeadScoringService;
 }
 
 export interface GraphQLContext {

@@ -31,6 +31,7 @@ import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type { NotificationDto } from "../notifications/notification.interface.js";
 import type { NotificationService } from "../notifications/notification.service.js";
 import type { RoutingService } from "../routing/routing.service.js";
+import type { LeadScoringService } from "../scoring-risk/lead-scoring.service.js";
 import type {
   CreateLeadInput,
   LeadCreateResult,
@@ -88,6 +89,12 @@ function toLeadDto(record: LeadRecord): LeadDto {
     source: record.source,
     score: record.score,
     scoreTier: record.scoreTier,
+    scoreBreakdownJson:
+      record.scoreBreakdownJson &&
+      typeof record.scoreBreakdownJson === "object" &&
+      !Array.isArray(record.scoreBreakdownJson)
+        ? (record.scoreBreakdownJson as Record<string, unknown>)
+        : null,
     estimatedValue: record.estimatedValue?.toString() ?? null,
     notes: record.notes,
     notesSummary: record.notesSummary,
@@ -145,6 +152,7 @@ export class LeadService {
     private readonly maxPageSize: number,
     private readonly routingService?: RoutingService,
     private readonly notificationService?: NotificationService,
+    private readonly leadScoringService?: LeadScoringService,
   ) {}
 
   private buildWhere(organizationId: string, filters: LeadListFilters): Prisma.LeadWhereInput {
@@ -532,13 +540,26 @@ export class LeadService {
               data.phone = input.phone?.trim() ?? normalizedPhone;
               data.normalizedPhone = normalizedPhone;
             }
-            if (existing.score === 0 && input.score && input.score > 0) {
+            if (input.score !== undefined && input.score > 0 && existing.score === 0) {
               data.score = input.score;
               data.scoreTier = computeScoreTier(
                 input.score,
                 settings.leadScoreHotThreshold,
                 settings.leadScoreWarmThreshold,
               );
+              data.scoreBreakdownJson = Prisma.DbNull;
+            } else if (
+              input.score !== undefined &&
+              input.score > existing.score &&
+              existing.scoreBreakdownJson !== null
+            ) {
+              data.score = input.score;
+              data.scoreTier = computeScoreTier(
+                input.score,
+                settings.leadScoreHotThreshold,
+                settings.leadScoreWarmThreshold,
+              );
+              data.scoreBreakdownJson = Prisma.DbNull;
             }
             if (existing.estimatedValue === null && input.estimatedValue) {
               data.estimatedValue = toDecimal(input.estimatedValue);
@@ -582,6 +603,14 @@ export class LeadService {
                   reason: "Assigned during duplicate lead merge",
                 },
               });
+            }
+
+            if (input.score === undefined && this.leadScoringService) {
+              await this.leadScoringService.scoreLeadInTransaction(
+                tx,
+                existing.id,
+                actor.organizationId,
+              );
             }
 
             const merged = await tx.lead.findFirst({
@@ -687,6 +716,18 @@ export class LeadService {
               lead = { ...lead, ownerId: routed.assignment.assignedUserId };
             }
             pendingNotifications.push(...routed.notifications);
+          }
+
+          if (input.score === undefined && this.leadScoringService) {
+            await this.leadScoringService.scoreLeadInTransaction(
+              tx,
+              lead.id,
+              actor.organizationId,
+            );
+            const scored = await tx.lead.findUnique({ where: { id: lead.id } });
+            if (scored) {
+              lead = scored;
+            }
           }
 
           await this.auditLog.record(tx, {
@@ -1407,6 +1448,20 @@ export class LeadService {
               reason: "Owner updated on lead edit",
             },
           });
+        }
+
+        const scoringFieldsChanged =
+          input.email !== undefined ||
+          input.phone !== undefined ||
+          input.companyName !== undefined ||
+          input.jobTitle !== undefined ||
+          input.estimatedValue !== undefined ||
+          input.notes !== undefined ||
+          input.notesSummary !== undefined ||
+          input.source !== undefined;
+
+        if (input.score === undefined && scoringFieldsChanged && this.leadScoringService) {
+          await this.leadScoringService.scoreLeadInTransaction(tx, id, actor.organizationId);
         }
 
         const updated = await tx.lead.findFirst({

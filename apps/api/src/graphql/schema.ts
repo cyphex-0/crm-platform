@@ -6,6 +6,7 @@ import { phase3Resolvers } from "./resolvers/phase3.resolvers.js";
 import { phase4Resolvers } from "./resolvers/phase4.resolvers.js";
 import { phase5Resolvers } from "./resolvers/phase5.resolvers.js";
 import { phase6Resolvers } from "./resolvers/phase6.resolvers.js";
+import { phase7Resolvers } from "./resolvers/phase7.resolvers.js";
 import { baseTypeDefs } from "./typeDefs/base.typeDefs.js";
 import { phase1TypeDefs } from "./typeDefs/phase1.typeDefs.js";
 import { phase2TypeDefs } from "./typeDefs/phase2.typeDefs.js";
@@ -13,6 +14,7 @@ import { phase3TypeDefs } from "./typeDefs/phase3.typeDefs.js";
 import { phase4TypeDefs } from "./typeDefs/phase4.typeDefs.js";
 import { phase5TypeDefs } from "./typeDefs/phase5.typeDefs.js";
 import { phase6TypeDefs } from "./typeDefs/phase6.typeDefs.js";
+import { phase7TypeDefs } from "./typeDefs/phase7.typeDefs.js";
 
 export function buildGraphQLSchema() {
   return makeExecutableSchema({
@@ -24,6 +26,7 @@ export function buildGraphQLSchema() {
       phase4TypeDefs,
       phase5TypeDefs,
       phase6TypeDefs,
+      phase7TypeDefs,
     ],
     resolvers: [
       baseResolvers,
@@ -33,6 +36,7 @@ export function buildGraphQLSchema() {
       phase4Resolvers,
       phase5Resolvers,
       phase6Resolvers,
+      phase7Resolvers,
     ],
   });
 }

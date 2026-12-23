@@ -5,8 +5,11 @@ import {
   VersionConflictError,
   assertPermission,
   clampPageSize,
+  orgDealRoom,
+  orgPipelineRoom,
 } from "@bizpilot/shared";
 import type { BizPilotPrismaClient, Prisma, Task } from "@bizpilot/database";
+import type { RealtimeEventBus } from "../../realtime/event-bus.js";
 import type { AuthContext } from "../../types/express.d.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type { DbExecutor, RequestMeta } from "../common/request-meta.js";
@@ -106,6 +109,7 @@ export class TaskService {
     private readonly prisma: BizPilotPrismaClient,
     private readonly auditLog: AuditLogService,
     private readonly maxPageSize: number,
+    private readonly eventBus?: RealtimeEventBus,
   ) {}
 
   private async getTaskVisibilityAssigneeId(
@@ -418,7 +422,7 @@ export class TaskService {
   ): Promise<TaskDto> {
     assertPermission(actor.role, Permission.TASKS_WRITE);
 
-    return this.prisma.$transaction(async (tx) => {
+    const txResult = await this.prisma.$transaction(async (tx) => {
       const current = await this.requireTask(tx, actor, id);
       if (current.status === "COMPLETED") {
         throw new BadRequestError("Task is already completed", { taskId: id });
@@ -471,15 +475,29 @@ export class TaskService {
           data: { lastActivityAt: now },
         });
       }
+      let clearedRiskDealId: string | null = null;
       if (current.dealId) {
-        await tx.deal.updateMany({
-          where: { id: current.dealId, organizationId: actor.organizationId, deletedAt: null },
+        const cleared = await tx.deal.updateMany({
+          where: {
+            id: current.dealId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            OR: [{ isAtRisk: true }, { riskAlertSentAt: { not: null } }],
+          },
           data: {
             lastActivityAt: now,
             isAtRisk: false,
             atRiskReason: null,
             atRiskSince: null,
+            riskAlertSentAt: null,
           },
+        });
+        if (cleared.count > 0) {
+          clearedRiskDealId = current.dealId;
+        }
+        await tx.deal.updateMany({
+          where: { id: current.dealId, organizationId: actor.organizationId, deletedAt: null },
+          data: { lastActivityAt: now },
         });
       }
 
@@ -496,8 +514,34 @@ export class TaskService {
         ...meta,
       });
 
-      return dto;
+      return { dto, clearedRiskDealId };
     });
+
+    if (txResult.clearedRiskDealId && this.eventBus) {
+      const payload = {
+        dealId: txResult.clearedRiskDealId,
+        isAtRisk: false,
+        atRiskReason: null,
+      };
+      this.eventBus.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:risk_updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: 1,
+        payload,
+      });
+      this.eventBus.emitToRoom(
+        orgDealRoom(actor.organizationId, txResult.clearedRiskDealId),
+        "deal:risk_updated",
+        {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          version: 1,
+          payload,
+        },
+      );
+    }
+
+    return txResult.dto;
   }
 
   async softDelete(

@@ -65,6 +65,8 @@ import { WebLeadFormService } from "./modules/web-to-lead/web-lead-form.service.
 import { WebLeadIngestionService } from "./modules/web-to-lead/web-lead-ingestion.service.js";
 import { createWebLeadRouter } from "./modules/web-to-lead/web-to-lead.routes.js";
 import { RoutingService } from "./modules/routing/routing.service.js";
+import { LeadScoringService } from "./modules/scoring-risk/lead-scoring.service.js";
+import { StaleDealRiskService } from "./modules/scoring-risk/stale-deal-risk.service.js";
 import { TaskService } from "./modules/tasks/task.service.js";
 import { createAuthRouter } from "./rest/auth.routes.js";
 import { createHealthRouter } from "./rest/health.routes.js";
@@ -118,7 +120,20 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const eventBus = deps.eventBus ?? new RealtimeEventBus(null);
   const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
   const notificationService = new NotificationService(prisma, eventBus, env.GRAPHQL_MAX_PAGE_SIZE);
-  const activityService = new ActivityService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const leadScoringService = new LeadScoringService(prisma, auditLogService);
+  const staleDealRiskService = new StaleDealRiskService(
+    prisma,
+    notificationService,
+    eventBus,
+    logger,
+  );
+  const activityService = new ActivityService(
+    prisma,
+    auditLogService,
+    env.GRAPHQL_MAX_PAGE_SIZE,
+    leadScoringService,
+    eventBus,
+  );
   const attachmentService = new AttachmentService(prisma, env, storageProvider, auditLogService);
   const companyService = new CompanyService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const contactService = new ContactService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
@@ -130,7 +145,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     notificationService,
   );
   const routingService = new RoutingService(prisma, auditLogService, notificationService);
-  const taskService = new TaskService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const taskService = new TaskService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE, eventBus);
   const quotaService = new QuotaService(prisma, auditLogService, eventBus);
   const pdfEngineService =
     deps.pdfEngineService ??
@@ -157,6 +172,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     routingService,
     notificationService,
     env.WEBHOOK_ENCRYPTION_KEY,
+    leadScoringService,
   );
   const leadService = new LeadService(
     prisma,
@@ -164,7 +180,9 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     env.GRAPHQL_MAX_PAGE_SIZE,
     routingService,
     notificationService,
+    leadScoringService,
   );
+  void staleDealRiskService;
   const workspaceBootstrapService = new WorkspaceBootstrapService();
   const authService = new AuthService(
     prisma,
@@ -226,6 +244,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     catalogService,
     quotationService,
     webLeadFormService,
+    leadScoringService,
   };
 
   const app = express();
