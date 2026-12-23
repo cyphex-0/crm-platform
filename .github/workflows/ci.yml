@@ -142,12 +142,9 @@ jobs:
             }
           '
 
-      - name: Check formatting, schema/codegen drift, lint & typecheck
+      - name: Check formatting, lint & typecheck
         run: |
           pnpm format:check
-          pnpm --filter @bizpilot/api graphql:schema
-          pnpm --filter @bizpilot/web codegen
-          git diff --exit-code apps/api/src/graphql/schema.graphql apps/web/src/graphql/generated.ts
           pnpm turbo lint
           pnpm turbo typecheck
 
@@ -162,6 +159,12 @@ jobs:
         env:
           NODE_ENV: production
         run: pnpm turbo build
+
+      - name: Check GraphQL schema & codegen drift
+        run: |
+          pnpm --filter @bizpilot/api graphql:schema
+          pnpm --filter @bizpilot/web codegen
+          git diff --exit-code apps/api/src/graphql/schema.graphql apps/web/src/graphql/generated.ts
 
       - name: Install Playwright browsers
         run: pnpm exec playwright install --with-deps chromium
