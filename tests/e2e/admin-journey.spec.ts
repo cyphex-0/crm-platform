@@ -112,9 +112,8 @@ test.describe("Phase 9 E2E — Admin Journey", () => {
       {
         input: {
           name: "High Intent Referral",
-          field: "source",
-          operator: "EQUALS",
-          value: "REFERRAL",
+          ruleType: "SOURCE_EQUALS",
+          conditionJson: { source: "REFERRAL" },
           points: 25,
           isActive: true,
         },
@@ -133,15 +132,13 @@ test.describe("Phase 9 E2E — Admin Journey", () => {
       {
         input: {
           name: "Website Contact Form",
-          allowedOrigins: ["http://localhost:3000"],
-          autoAssignRouting: true,
-          fieldsJson: {
-            fields: [
-              { key: "firstName", label: "First Name", required: true },
-              { key: "lastName", label: "Last Name", required: true },
-              { key: "email", label: "Email", required: true },
-            ],
-          },
+          allowedOriginsJson: ["http://localhost:3000"],
+          autoAssign: true,
+          fieldsSchemaJson: [
+            { key: "firstName", label: "First Name", type: "text", required: true },
+            { key: "lastName", label: "Last Name", type: "text", required: true },
+            { key: "email", label: "Email", type: "email", required: true },
+          ],
         },
       },
     );
@@ -154,10 +151,10 @@ test.describe("Phase 9 E2E — Admin Journey", () => {
     });
 
     // 7. Create a Contact, soft-delete it, and restore it via Recycle Bin
-    const createdContact = await graphqlApi<{ createContact: { id: string } }>(
+    const createdContact = await graphqlApi<{ createContact: { id: string; version: number } }>(
       session.accessToken,
       `mutation CreateContact($input: CreateContactInput!) {
-        createContact(input: $input) { id }
+        createContact(input: $input) { id version }
       }`,
       {
         input: {
@@ -169,16 +166,22 @@ test.describe("Phase 9 E2E — Admin Journey", () => {
     );
     await graphqlApi(
       session.accessToken,
-      `mutation SoftDelete($id: UUID!) { softDeleteContact(id: $id) }`,
-      { id: createdContact.createContact.id },
+      `mutation SoftDelete($id: UUID!, $version: Int!) {
+        softDeleteContact(id: $id, version: $version) { id }
+      }`,
+      { id: createdContact.createContact.id, version: createdContact.createContact.version },
     );
 
     await page.goto("/recycle-bin");
+    await page.getByRole("tab", { name: "Contacts" }).click();
     await expect(page.getByText(`Restore ${run}`)).toBeVisible({ timeout: 10_000 });
     await page
-      .getByRole("button", { name: /Restore/i })
-      .first()
+      .locator("tr", { hasText: `Restore ${run}` })
+      .getByRole("button", { name: "Restore", exact: true })
       .click();
-    await expect(page.getByText(/restored/i)).toBeVisible({ timeout: 10_000 });
+    await page.getByRole("button", { name: "Restore record" }).click();
+    await expect(page.getByText("Record restored", { exact: true })).toBeVisible({
+      timeout: 10_000,
+    });
   });
 });
