@@ -25,6 +25,7 @@ import {
 import {
   getDefaultPhoneCountry,
   normalizeOrganizationPhone,
+  parseDefaultPhoneCountry,
 } from "../common/phone-normalization.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type { NotificationDto } from "../notifications/notification.interface.js";
@@ -438,7 +439,7 @@ export class LeadService {
       }
       const normalizedPhone = normalizeOrganizationPhone(
         input.phone,
-        input.phone ? settings.defaultPhoneCountry : undefined,
+        input.phone ? parseDefaultPhoneCountry(settings.defaultPhoneCountry) : undefined,
       );
       if (input.phone && !normalizedPhone) {
         throw new BadRequestError("Phone must be a valid E.164 number");

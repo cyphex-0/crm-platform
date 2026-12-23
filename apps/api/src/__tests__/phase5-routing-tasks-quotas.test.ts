@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { disconnectPrisma, withAdvisoryLock } from "@bizpilot/database";
+import { ErrorCode } from "@bizpilot/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { EmailOutboxService } from "../infrastructure/email/outbox.service.js";
@@ -504,17 +505,17 @@ describe("Phase 5: Lead Routing, Task Reminders, EmailOutbox & Sales Quotas", ()
     const convertRes = await graphqlRequest<{
       convertLeadToDeal: {
         deal: { id: string };
-        contact: { id: string };
-        company: { id: string };
+        contactId: string | null;
+        companyId: string | null;
       };
     }>(
       harness,
       org.token,
-      `mutation Convert($id: UUID!, $input: ConvertLeadToDealInput) {
+      `mutation Convert($id: UUID!, $input: ConvertLeadToDealInput!) {
         convertLeadToDeal(id: $id, input: $input) {
           deal { id }
-          contact { id }
-          company { id }
+          contactId
+          companyId
         }
       }`,
       {
@@ -528,14 +529,16 @@ describe("Phase 5: Lead Routing, Task Reminders, EmailOutbox & Sales Quotas", ()
       },
     );
     expect(convertRes.errors).toBeUndefined();
-    const { deal, contact, company } = convertRes.data!.convertLeadToDeal;
+    const { deal, contactId, companyId } = convertRes.data!.convertLeadToDeal;
+    expect(contactId).toBeTruthy();
+    expect(companyId).toBeTruthy();
 
     const refreshedTask = await harness.prisma.task.findUniqueOrThrow({
       where: { id: openTask.id },
     });
     expect(refreshedTask.dealId).toBe(deal.id);
-    expect(refreshedTask.contactId).toBe(contact.id);
-    expect(refreshedTask.companyId).toBe(company.id);
+    expect(refreshedTask.contactId).toBe(contactId);
+    expect(refreshedTask.companyId).toBe(companyId);
 
     const refreshedCompletedTask = await harness.prisma.task.findUniqueOrThrow({
       where: { id: completedTask.id },
@@ -546,8 +549,8 @@ describe("Phase 5: Lead Routing, Task Reminders, EmailOutbox & Sales Quotas", ()
       where: { id: attachment.id },
     });
     expect(refreshedAttachment.dealId).toBe(deal.id);
-    expect(refreshedAttachment.contactId).toBe(contact.id);
-    expect(refreshedAttachment.companyId).toBe(company.id);
+    expect(refreshedAttachment.contactId).toBe(contactId);
+    expect(refreshedAttachment.companyId).toBe(companyId);
 
     // Confirm Company 360 & Contact 360 openTasksCount only counts PENDING/IN_PROGRESS Task rows (1, not 2)
     const profilesRes = await graphqlRequest<{
@@ -560,7 +563,7 @@ describe("Phase 5: Lead Routing, Task Reminders, EmailOutbox & Sales Quotas", ()
         company360(id: $companyId) { openTasksCount }
         contact360(id: $contactId) { openTasksCount }
       }`,
-      { companyId: company.id, contactId: contact.id },
+      { companyId, contactId },
     );
     expect(profilesRes.errors).toBeUndefined();
     expect(profilesRes.data!.company360.openTasksCount).toBe(1);

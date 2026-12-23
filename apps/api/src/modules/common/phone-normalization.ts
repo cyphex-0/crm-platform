@@ -3,6 +3,10 @@ import type { DbExecutor } from "./request-meta.js";
 
 type DefaultPhoneCountry = NonNullable<Parameters<typeof normalizePhone>[1]>;
 
+export function parseDefaultPhoneCountry(value: string): DefaultPhoneCountry {
+  return countryCodeSchema.parse(value) as DefaultPhoneCountry;
+}
+
 export async function getDefaultPhoneCountry(
   db: DbExecutor,
   organizationId: string,
@@ -14,7 +18,7 @@ export async function getDefaultPhoneCountry(
   if (!settings) {
     throw new NotFoundError("Organization settings not found");
   }
-  return countryCodeSchema.parse(settings.defaultPhoneCountry) as DefaultPhoneCountry;
+  return parseDefaultPhoneCountry(settings.defaultPhoneCountry);
 }
 
 export function normalizeOrganizationPhone(
