@@ -20,6 +20,7 @@ import { buildGraphQLSchema } from "./graphql/schema.js";
 import { createEmailProvider } from "./infrastructure/email/email.factory.js";
 import type { EmailProviderAdapter } from "./infrastructure/email/email.interface.js";
 import type { AppMetrics } from "./infrastructure/metrics.js";
+import { PdfEngineService } from "./infrastructure/pdf/pdf-engine.service.js";
 import type { RedisClient } from "./infrastructure/redis.js";
 import { S3StorageService } from "./infrastructure/storage/s3-storage.service.js";
 import type { StorageProvider } from "./infrastructure/storage/storage.interface.js";
@@ -57,6 +58,9 @@ import { WorkspaceBootstrapService } from "./modules/organizations/workspace-boo
 import { SavedViewService } from "./modules/saved-views/saved-view.service.js";
 import { GlobalSearchService } from "./modules/search/global-search.service.js";
 import { QuotaService } from "./modules/quotas/quota.service.js";
+import { CatalogService } from "./modules/catalog-quotations/catalog.service.js";
+import { QuotationService } from "./modules/catalog-quotations/quotation.service.js";
+import { createQuotationPdfRouter } from "./modules/catalog-quotations/quotation-pdf.routes.js";
 import { RoutingService } from "./modules/routing/routing.service.js";
 import { TaskService } from "./modules/tasks/task.service.js";
 import { createAuthRouter } from "./rest/auth.routes.js";
@@ -75,6 +79,7 @@ export interface AppDependencies {
   emailProvider?: EmailProviderAdapter;
   disconnectUserSockets?: (organizationId: string, userId: string) => Promise<void>;
   eventBus?: RealtimeEventBus;
+  pdfEngineService?: PdfEngineService;
   portfolioReassignmentRegistry?: PortfolioReassignmentRegistry;
   stageDealMigrationRegistry?: StageDealMigrationRegistry;
   recycleBinRegistry?: RecycleBinRegistry;
@@ -124,6 +129,21 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const routingService = new RoutingService(prisma, auditLogService, notificationService);
   const taskService = new TaskService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
   const quotaService = new QuotaService(prisma, auditLogService, eventBus);
+  const pdfEngineService =
+    deps.pdfEngineService ??
+    new PdfEngineService({
+      maxConcurrent: env.PDF_MAX_CONCURRENT_RENDERS,
+      renderTimeoutMs: env.PDF_RENDER_TIMEOUT_MS,
+    });
+  const catalogService = new CatalogService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const quotationService = new QuotationService(
+    prisma,
+    auditLogService,
+    storageProvider,
+    pdfEngineService,
+    eventBus,
+    logger,
+  );
   const leadService = new LeadService(
     prisma,
     auditLogService,
@@ -189,6 +209,8 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     routingService,
     taskService,
     quotaService,
+    catalogService,
+    quotationService,
   };
 
   const app = express();
@@ -231,13 +253,23 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     next();
   });
 
-  // 4. CORS & compression
-  app.use(
-    cors({
-      origin: env.CORS_ALLOWED_ORIGINS,
-      credentials: true,
-    }),
-  );
+  // 4. CORS & compression (bypass global credentials CORS on public embed/share endpoints)
+  const appCors = cors({
+    origin: env.CORS_ALLOWED_ORIGINS,
+    credentials: true,
+  });
+  app.use((req, res, next) => {
+    const path = req.path;
+    if (
+      path.startsWith("/api/v1/public/web-to-lead/") ||
+      path.startsWith("/api/v1/public/quotations/") ||
+      path.startsWith("/api/v1/webhooks/leads/")
+    ) {
+      next();
+      return;
+    }
+    appCors(req, res, next);
+  });
   app.use(compression());
   app.use(cookieParser());
 
@@ -316,6 +348,22 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       auditLogService,
       maxCsvImportBytes: env.MAX_CSV_IMPORT_BYTES,
       maxCsvImportRows: env.MAX_CSV_IMPORT_ROWS,
+    }),
+  );
+
+  const publicLeadRateLimiter = createRateLimiter({
+    windowMs: env.RATE_LIMIT_PUBLIC_LEAD_WINDOW_MS,
+    max: env.RATE_LIMIT_PUBLIC_LEAD_MAX,
+    prefix: "rl:publead:",
+    redis,
+  });
+
+  app.use(
+    "/api/v1",
+    createQuotationPdfRouter({
+      prisma,
+      quotationService,
+      publicRateLimiter: publicLeadRateLimiter,
     }),
   );
 

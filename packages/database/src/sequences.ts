@@ -21,7 +21,7 @@ export async function nextOrgSequence(
 ): Promise<number> {
   const rows = await tx.$queryRaw<SequenceRow[]>(Prisma.sql`
     INSERT INTO "OrganizationSequence" ("id", "organizationId", "sequenceType", "periodYear", "currentValue")
-    VALUES (gen_random_uuid(), ${organizationId}::uuid, ${sequenceType}, ${periodYear}, 1)
+    VALUES (gen_random_uuid(), ${organizationId}::uuid, ${sequenceType}::"SequenceType", ${periodYear}, 1)
     ON CONFLICT ("organizationId", "sequenceType", "periodYear")
     DO UPDATE SET "currentValue" = "OrganizationSequence"."currentValue" + 1
     RETURNING "currentValue"

@@ -16,6 +16,8 @@ import type { OrganizationService } from "../modules/organizations/organization.
 import type { PipelineStageService } from "../modules/organizations/pipeline-stage.service.js";
 import type { UserManagementService } from "../modules/organizations/user-management.service.js";
 import type { QuotaService } from "../modules/quotas/quota.service.js";
+import type { CatalogService } from "../modules/catalog-quotations/catalog.service.js";
+import type { QuotationService } from "../modules/catalog-quotations/quotation.service.js";
 import type { RoutingService } from "../modules/routing/routing.service.js";
 import type { SavedViewService } from "../modules/saved-views/saved-view.service.js";
 import type { GlobalSearchService } from "../modules/search/global-search.service.js";
@@ -42,6 +44,8 @@ export interface GraphQLServices {
   routingService: RoutingService;
   taskService: TaskService;
   quotaService: QuotaService;
+  catalogService: CatalogService;
+  quotationService: QuotationService;
 }
 
 export interface GraphQLContext {

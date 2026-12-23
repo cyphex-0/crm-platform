@@ -213,6 +213,32 @@ const taskSelect = {
 } satisfies Prisma.TaskSelect;
 type TaskRecord = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
 
+const catalogItemSelect = {
+  id: true,
+  sku: true,
+  name: true,
+  category: true,
+  unitPrice: true,
+  currency: true,
+  deletedAt: true,
+  deletedById: true,
+  version: true,
+} satisfies Prisma.CatalogItemSelect;
+type CatalogItemRecycleRecord = Prisma.CatalogItemGetPayload<{ select: typeof catalogItemSelect }>;
+
+const quotationSelect = {
+  id: true,
+  quoteNumber: true,
+  version: true,
+  status: true,
+  grandTotal: true,
+  currency: true,
+  dealId: true,
+  deletedAt: true,
+  deletedById: true,
+} satisfies Prisma.QuotationSelect;
+type QuotationRecycleRecord = Prisma.QuotationGetPayload<{ select: typeof quotationSelect }>;
+
 export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): void {
   const adapters: RecycleBinAdapter[] = [
     createAdapter<LeadRecord>({
@@ -487,6 +513,110 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
           status: record.status,
           dueAt: record.dueAt.toISOString(),
           assigneeId: record.assigneeId,
+        },
+      }),
+    }),
+    createAdapter<CatalogItemRecycleRecord>({
+      entityType: "CATALOG_ITEM",
+      countDeleted: (prisma, organizationId) =>
+        prisma.catalogItem.count({ where: { organizationId, deletedAt: { not: null } } }),
+      findDeleted: (prisma, organizationId, skip, take) =>
+        prisma.catalogItem.findMany({
+          where: { organizationId, deletedAt: { not: null } },
+          select: catalogItemSelect,
+          orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+          skip,
+          take,
+        }),
+      findDeletedById: (tx, organizationId, id) =>
+        tx.catalogItem.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: catalogItemSelect,
+        }),
+      restore: async (tx, organizationId, id, version) =>
+        (
+          await tx.catalogItem.updateMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+            data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
+          })
+        ).count,
+      purge: async (tx, organizationId, id, version) =>
+        (
+          await tx.catalogItem.deleteMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+          })
+        ).count,
+      displayName: (record) => `${record.sku} — ${record.name}`,
+      toItem: (record) => ({
+        id: record.id,
+        displayName: `${record.sku} — ${record.name}`,
+        subtitle: `${record.currency} ${record.unitPrice.toFixed(2)}`,
+        deletedAt: requireDeletedAt("CatalogItem", record.deletedAt),
+        deletedById: record.deletedById,
+        metadataJson: {
+          sku: record.sku,
+          category: record.category,
+          unitPrice: record.unitPrice.toFixed(2),
+          currency: record.currency,
+        },
+      }),
+    }),
+    createAdapter<QuotationRecycleRecord>({
+      entityType: "QUOTATION",
+      countDeleted: (prisma, organizationId) =>
+        prisma.quotation.count({ where: { organizationId, deletedAt: { not: null } } }),
+      findDeleted: (prisma, organizationId, skip, take) =>
+        prisma.quotation.findMany({
+          where: { organizationId, deletedAt: { not: null } },
+          select: quotationSelect,
+          orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+          skip,
+          take,
+        }),
+      findDeletedById: (tx, organizationId, id) =>
+        tx.quotation.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: quotationSelect,
+        }),
+      assertRestorable: async (tx, organizationId, record) => {
+        const deal = await tx.deal.findFirst({
+          where: { id: record.dealId, organizationId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!deal) {
+          throw new ConflictError(
+            "Cannot restore quotation while its parent deal is deleted or missing",
+            { dealId: record.dealId },
+          );
+        }
+      },
+      restore: async (tx, organizationId, id, version) =>
+        (
+          await tx.quotation.updateMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+            data: { deletedAt: null, deletedById: null },
+          })
+        ).count,
+      purge: async (tx, organizationId, id, version) =>
+        (
+          await tx.quotation.deleteMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+          })
+        ).count,
+      displayName: (record) => `${record.quoteNumber} (v${record.version})`,
+      toItem: (record) => ({
+        id: record.id,
+        displayName: `${record.quoteNumber} (v${record.version})`,
+        subtitle: `${record.status} | ${record.currency} ${record.grandTotal.toFixed(2)}`,
+        deletedAt: requireDeletedAt("Quotation", record.deletedAt),
+        deletedById: record.deletedById,
+        metadataJson: {
+          quoteNumber: record.quoteNumber,
+          version: record.version,
+          status: record.status,
+          dealId: record.dealId,
+          grandTotal: record.grandTotal.toFixed(2),
+          currency: record.currency,
         },
       }),
     }),
