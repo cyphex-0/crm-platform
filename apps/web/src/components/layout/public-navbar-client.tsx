@@ -21,6 +21,70 @@ function isHashHref(href: string): boolean {
   return href.startsWith("#");
 }
 
+export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNavItem[] }) {
+  const [activeHash, setActiveHash] = useState<string>("");
+
+  useEffect(() => {
+    const ids = items
+      .map((item) => item.href)
+      .filter((href) => href.startsWith("#"))
+      .map((href) => href.slice(1));
+
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveHash(`#${visible[0].target.id}`);
+        }
+      },
+      {
+        rootMargin: "-80px 0px -55% 0px",
+        threshold: [0.1, 0.4, 0.7],
+      },
+    );
+
+    for (const element of elements) {
+      observer.observe(element);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [items]);
+
+  return (
+    <>
+      {items.map((item) => {
+        const isActive = activeHash === item.href;
+        return (
+          <a
+            key={item.href}
+            href={item.href}
+            aria-current={isActive ? "location" : undefined}
+            className={`inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+              isActive
+                ? "bg-primary/10 text-primary"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </>
+  );
+}
+
 export function PublicNavbarAuthActions() {
   const { user, status } = useAuth();
   const pathname = usePathname();

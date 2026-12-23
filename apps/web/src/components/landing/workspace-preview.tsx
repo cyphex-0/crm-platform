@@ -87,7 +87,7 @@ export function WorkspacePreview() {
             ·
           </span>
           <span className="whitespace-nowrap text-[11px] text-muted-foreground">
-            Sample preview
+            Illustrative example
           </span>
         </div>
         <Badge variant="success" className="whitespace-nowrap">
