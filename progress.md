@@ -1,8 +1,8 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-7-scoring-risk-ai-copilot` (branched from `origin/main` `b71d15f` after PR #10 merged Phase 6)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6`, `Phase 7` (+ free-tier production deployment & demo experience on `main`)
-- **Overall Status:** Phase 7 is 100% implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO` `bizpilot-assets`, `Mailpit`): **13/13** forward-only migrations (empty `migrate diff` on both fresh `13/13` and upgrade `12/12 → 13/13` DBs), **17/17** API test files (**72/72** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, **28** routes compiled, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`.
+- **Active Feature Branch:** `phase-8a-email-tracking-renewals` (branched from `origin/main` `ec2c75d` after PR #11 merged Phase 7)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6`, `Phase 7`, `Phase 8A` (+ free-tier production deployment & demo experience on `main`)
+- **Overall Status:** Phase 8A is 100% implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO` `bizpilot-assets`, `Mailpit`): **14/14** forward-only migrations (empty `migrate diff` on both fresh `14/14` and upgrade `13/13 → 14/14` DBs), **19/19** API test files (**76/76** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, **29** routes compiled, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`.
 
 ---
 
@@ -20,6 +20,7 @@
 | **Phase 5**           | Automated Lead Routing, Follow-Up Tasks, `node-cron` Reminders, Outbox & Quotas     | Complete | `20261223063946_phase_5_routing_tasks_quotas`, `20261223075220_phase_5_hardening_quota_unique_outbox_lease`, `apps/api/src/modules/{routing,tasks,quotas}/`, `apps/api/src/jobs/`                              |
 | **Phase 6**           | Product/Service Catalog, Branded PDF Quotations & Web-to-Lead Capture               | Complete | `20261223081612_phase_6_catalog_quotations_web_to_lead`, `apps/api/src/modules/{catalog-quotations,web-to-lead}/`, `apps/web/src/app/(dashboard)/{catalog,settings/web-forms}/`, `(public)/forms/[publicKey]/` |
 | **Phase 7**           | Weighted Lead Scoring, Stale Deal Risk Detection & AI Copilot                       | Complete | `20261223083936_phase_7_intelligence_ai_copilot`, `docs/adr/0004-phase7-scoring-risk-ai-gateway.md`, `apps/api/src/modules/{scoring-risk,ai-copilot}/`, `apps/api/src/infrastructure/ai/`, `/settings/scoring` |
+| **Phase 8A**          | Email Templates & Open/Click Tracking (F13) + Post-Sale Renewals & Lifecycle (F14)  | Complete | `20261223092103_phase_8a_email_templates_tracking`, `apps/api/src/modules/{email-engagement,renewals}/`, `apps/api/src/jobs/renewal-alerts.job.ts`, `/email-templates`, Company 360° Contract & Renewal widget |
 
 ---
 
@@ -240,13 +241,34 @@
 
 ---
 
+## Phase 8A Deliverables Summary
+
+### Database, Schema & Forward-Only Migration (`packages/database`)
+
+- Added `EmailEngagementEventType` enum (`OPEN`, `CLICK`) and 4 models (`EmailTemplate`, `EmailMessage`, `TrackedLink`, `EmailEngagementEvent`) across `crm.prisma`, `organization.prisma`, and `user.prisma`; re-exported from `packages/database/src/index.ts`.
+- Applied forward-only migration `20261223092103_phase_8a_email_templates_tracking` (migration #14). Reused existing `Company.{lifecycleStatus,contractStartDate,contractEndDate,expectedRenewalAmount,renewalAlertTierSent}`, `Deal.sourceDealId`, `EmailOutbox.emailMessageId`, `OrganizationSettings.renewalAlertLeadDaysJson`, `EMAIL_ENGAGEMENT`, `EMAIL_OPENED`/`EMAIL_CLICKED`/`CONTRACT_RENEWAL`, and `RENEWAL_ALERT_CRON`.
+
+### Backend — Feature 13 (Email Templates & Tracking) & Feature 14 (Renewals & Lifecycle)
+
+- **`EmailTemplateService` & `EmailTrackingService` (`apps/api/src/modules/email-engagement/`):** Org-scoped CRUD + soft-delete (`EMAIL_TEMPLATE` registered in `recycle-bin.adapters.ts`), `renderSafeTemplate()` + `sanitizeEmailBodyHtml()` invoked **before** 1x1 open pixel injection & link rewriting (`&amp;` preserved cleanly).
+- **REST Tracking (`GET /api/v1/track/open/:token.gif` & `GET /api/v1/track/click/:token`):** Rate-limited (`REDIS_REQUIRED=false` compatible), token format pre-validation, valid **43-byte GIF89a** with `Cache-Control: no-store`, `< 10s` / scanner UA bot flagging (`isSuspectedBot = true`), atomic 15-minute `lastNotifiedAt` notification debounce, `EMAIL_ENGAGEMENT` timeline entries, `LeadScoringService` hook, live Socket.IO buyer alerts, and DB-only `302` click redirect (`404` on unknown/tampered tokens).
+- **`RenewalService` & `renewal-alerts.job.ts` (`apps/api/src/modules/renewals/`, `apps/api/src/jobs/`):** `upcomingRenewals`, `updateCompanyLifecycle` (resets `renewalAlertTierSent = null` on end-date/status change), `createRenewalDeal` (links `sourceDealId`, `Company`, `Contact`, `decimal.js` `baseAmount` with org FX rate, `SYSTEM` `Activity`, `AuditLog`, post-commit `deal:created` Socket.IO event), and advisory-locked daily tiered cron (`'job:renewal-alerts'`, skips idle `jobExecutionLog` writes on zero alerts).
+- Upgraded `AiCopilotService.sendSalesEmail` to support templates, tracked quotation PDF links, open pixel toggle, `EmailMessage`/`TrackedLink` persistence, and `EmailOutboxService` dispatch timestamp sync.
+
+### Frontend (`apps/web`)
+
+- Added `apps/web/src/graphql/phase8a-email-renewals.graphql`, extended `phase3-profiles.graphql` (`metadataJson` & Company lifecycle fields) & `phase7-intelligence.graphql` (`sendSalesEmail` return fields), and regenerated `schema.graphql` + `generated.ts` with zero drift.
+- Built `/email-templates` + `EmailTemplateEditorModal` (Radix `DropdownMenu` keyboard-usable merge-tag inserter + live preview), added `Email Templates` nav item in `DashboardShell`, refactored `DraftEmailModal` into a compound Email Composer (`TemplatePicker`, `DraftControls`, `TrackedLinksSection`, `DraftPreviewEditor`, `DraftActions`), added `EMAIL_ENGAGEMENT` badges to `ActivityTimelinePane`, and built `ContractRenewalCard`, `CreateRenewalDealModal`, and `UpcomingRenewalsWidget` mounted on `/companies/[id]` and `/dashboard`.
+
+---
+
 ## Forward-Compatible Extension Hooks Status
 
 | Hook / Registry                                         | Registration Location                                            | Current Status                                                                                             |
 | :------------------------------------------------------ | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
 | `PortfolioReassignmentRegistry`                         | `apps/api/src/modules/organizations/phase2-hooks.ts`             | Registered (`leads` + `deals` ownership reassignment inside `deactivateUser`'s `$transaction`).            |
 | `StageDealMigrationRegistry` (`StageDealMigrationHook`) | `apps/api/src/modules/organizations/phase2-hooks.ts`             | Registered (active Deal count + stage migration with `DealStageHistory` inside `deactivatePipelineStage`). |
-| `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts`     | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK`, `CATALOG_ITEM`, `QUOTATION`).                    |
+| `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts`     | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK`, `CATALOG_ITEM`, `QUOTATION`, `EMAIL_TEMPLATE`).  |
 | `LeadScoringHook`                                       | `apps/api/src/modules/web-to-lead/web-lead-ingestion.service.ts` | **Wired** to `LeadScoringService` in `apps/api/src/app.ts` for atomic inbound web-to-lead scoring.         |
 
 > **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated purging of soft-deleted B2/S3 objects via `CLEANUP_CRON` is deferred to **Phase 9** (operational hardening).
@@ -255,7 +277,7 @@
 
 ## Latest Verification Results (Local Isolated Docker DB, No Browsers)
 
-- **Prisma Validate, Generate, Deploy & Diff:** **13 / 13** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `13/13` and Phase 0–6 upgrade `12/12 → 13/13` databases):
+- **Prisma Validate, Generate, Deploy & Diff:** **14 / 14** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `14/14` and Phase 0–7 upgrade `13/13 → 14/14` databases):
   1. `000000000000_init_extensions`
   2. `20261216152929_phase_1_auth_tenancy_governance`
   3. `20261218093931_phase2_crm_indexes`
@@ -269,17 +291,18 @@
   11. `20261223075220_phase_5_hardening_quota_unique_outbox_lease`
   12. `20261223081612_phase_6_catalog_quotations_web_to_lead`
   13. `20261223083936_phase_7_intelligence_ai_copilot`
+  14. `20261223092103_phase_8a_email_templates_tracking`
 - **Automated Checks (`NODE_OPTIONS` unset on production build, synthetic `API_PROXY_TARGET` & `NEXT_PUBLIC_SOCKET_URL`, unset `NEXT_PUBLIC_API_URL`):**
   - `pnpm format:check`: exit `0`
   - `graphql:schema` & `codegen`: exit `0` (zero drift)
   - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
   - `@bizpilot/database:test`: **9 / 9** (`1/1` file)
   - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file)
-  - `@bizpilot/api:test`: **72 / 72** (`17/17` files, exit `0`, incl. `phase7-scoring-risk.test.ts` **3/3**, `phase7-ai-copilot.test.ts` **4/4**, and `phase2-verification-gate.test.ts` **5/5** re-verified after CSV merge score fix)
+  - `@bizpilot/api:test`: **76 / 76** (`19/19` files, exit `0`, incl. `phase8a-email-tracking.test.ts` **2/2**, `phase8a-renewals.test.ts` **2/2**, `phase2-recycle-bin-adapters.test.ts` **6/6**, and `phase7-ai-copilot.test.ts` **4/4**)
   - `@bizpilot/api:typecheck` & `@bizpilot/api:lint`: exit `0`
   - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
   - `@bizpilot/web:typecheck` & `@bizpilot/web:lint`: exit `0`
-  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`46.375s`, **28** static/dynamic routes compiled including `/settings/scoring`, Middleware `35 kB`).
+  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`1m20.496s`, **29** static/dynamic routes compiled including `/email-templates`, Middleware `35 kB`).
 
 ---
 
@@ -290,9 +313,9 @@
 
 ---
 
-## Phase 8A Handoff Notes
+## Phase 8B Handoff Notes
 
-- Ready to merge `phase-7-scoring-risk-ai-copilot` into `main` and begin **Phase 8A** (`implementation_plan.md` §12 — Email Templates & Open/Click Engagement Tracking, Post-Sale Renewals, Deal Collaboration `@mentions` & Presence, and Executive Analytics).
-- Zero new mandatory Render or Vercel environment variables were introduced in Phase 7 (all `AI_*` and `STALE_DEAL_CRON` env vars already existed in `env.ts` and `turbo.json`).
-- `GeminiAdapter` and `OpenAIAdapter` accept `{ apiKey, model }` via constructor config so optional per-org BYOK can be layered cleanly after Phase 9.
+- Ready to merge `phase-8a-email-tracking-renewals` into `main` and begin **Phase 8B** (`implementation_plan.md` §12 — **Feature 15:** Internal Deal Collaboration `@mentions` & Live Presence + **Feature 11:** Sales Analytics, Weighted Forecasting & Streamed CSV/PDF Executive Exports).
+- Zero new mandatory Render or Vercel environment variables were introduced in Phase 8A (`API_PUBLIC_URL`, `WEB_PUBLIC_URL`, and `RENEWAL_ALERT_CRON` already existed in `env.ts` and `turbo.json`).
+- Add `ActivityMention` model in Phase 8B via forward-only migration #15 (not added in Phase 8A).
 - Regenerate `apps/api/src/graphql/schema.graphql` (`pnpm --filter @bizpilot/api graphql:schema`) and `apps/web/src/graphql/generated.ts` (`pnpm --filter @bizpilot/web codegen`) after every GraphQL schema change.

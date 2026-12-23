@@ -145,7 +145,11 @@ export const phase8aTypeDefs = /* GraphQL */ `
     emailTemplates(category: String): [EmailTemplate!]!
     emailTemplate(id: UUID!): EmailTemplate
     previewRenderedTemplate(input: PreviewRenderedTemplateInput!): RenderedTemplatePreview!
-    emailMessages(entityType: AiSummaryEntityType, entityId: UUID, limit: Int): [EmailMessageSummary!]!
+    emailMessages(
+      entityType: AiSummaryEntityType
+      entityId: UUID
+      limit: Int
+    ): [EmailMessageSummary!]!
     upcomingRenewals(withinDays: Int, includeOverdue: Boolean, limit: Int): [UpcomingRenewal!]!
   }
 

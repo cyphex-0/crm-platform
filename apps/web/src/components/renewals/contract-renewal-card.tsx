@@ -2,10 +2,7 @@
 
 import { CalendarClock, Edit3, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import {
-  CompanyLifecycleStatus,
-  useUpdateCompanyLifecycleMutation,
-} from "../../graphql/generated";
+import { CompanyLifecycleStatus, useUpdateCompanyLifecycleMutation } from "../../graphql/generated";
 import { useToast } from "../../providers/toast-provider";
 import {
   Badge,
@@ -142,7 +139,13 @@ export function ContractRenewalCard({
           <span>Contract & Renewal</span>
         </CardTitle>
         {canManage ? (
-          <Button type="button" variant="ghost" size="sm" onClick={openEdit} aria-label="Edit contract details">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={openEdit}
+            aria-label="Edit contract details"
+          >
             <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
           </Button>
         ) : null}

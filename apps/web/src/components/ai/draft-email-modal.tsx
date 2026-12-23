@@ -293,7 +293,8 @@ function TrackedLinksSection() {
               <option value="">Choose quotation…</option>
               {quotations.map((q) => (
                 <option key={q.id} value={q.id}>
-                  {q.quoteNumber} v{q.version} — {q.currency} {Number(q.grandTotal).toLocaleString()}
+                  {q.quoteNumber} v{q.version} — {q.currency}{" "}
+                  {Number(q.grandTotal).toLocaleString()}
                 </option>
               ))}
             </SelectField>

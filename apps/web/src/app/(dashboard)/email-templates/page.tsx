@@ -52,9 +52,7 @@ export default function EmailTemplatesPage() {
   );
   const filtered = useMemo(
     () =>
-      categoryFilter === "ALL"
-        ? templates
-        : templates.filter((t) => t.category === categoryFilter),
+      categoryFilter === "ALL" ? templates : templates.filter((t) => t.category === categoryFilter),
     [templates, categoryFilter],
   );
 

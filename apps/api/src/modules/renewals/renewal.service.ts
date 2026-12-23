@@ -63,7 +63,8 @@ function formatDateInTimezone(date: Date, timeZone: string): string {
 }
 
 function parseUtcDateOnlyMs(dateOrIso: Date | string): number {
-  const iso = typeof dateOrIso === "string" ? dateOrIso.slice(0, 10) : dateOrIso.toISOString().slice(0, 10);
+  const iso =
+    typeof dateOrIso === "string" ? dateOrIso.slice(0, 10) : dateOrIso.toISOString().slice(0, 10);
   const [y, m, d] = iso.split("-").map(Number);
   return Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1);
 }
@@ -501,7 +502,7 @@ export class RenewalService {
       payload: {
         dealId: createdDeal.id,
         stageId: createdDeal.stageId,
-        title: createdDeal.title,
+        version: createdDeal.version,
       },
     });
 

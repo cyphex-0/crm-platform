@@ -107,7 +107,10 @@ describe("Phase 8A: Post-Sale Lifecycle, Tiered Renewal Cron & Renewal Deals", (
       now: day28,
     });
     expect(sweep28.alertedCount).toBe(1);
-    expect((await harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } })).renewalAlertTierSent).toBe("30");
+    expect(
+      (await harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } }))
+        .renewalAlertTierSent,
+    ).toBe("30");
 
     // Re-running on same day -> idempotent, 0 new alerts.
     const sweep28Repeat = await runRenewalAlertsSweep({
@@ -126,7 +129,10 @@ describe("Phase 8A: Post-Sale Lifecycle, Tiered Renewal Cron & Renewal Deals", (
       now: addDaysUtc(contractEndDate, -13),
     });
     expect(sweep13.alertedCount).toBe(1);
-    expect((await harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } })).renewalAlertTierSent).toBe("14");
+    expect(
+      (await harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } }))
+        .renewalAlertTierSent,
+    ).toBe("14");
 
     // 4. 5 days before expiry -> advances to tier "7".
     const sweep5 = await runRenewalAlertsSweep({
@@ -136,7 +142,10 @@ describe("Phase 8A: Post-Sale Lifecycle, Tiered Renewal Cron & Renewal Deals", (
       now: addDaysUtc(contractEndDate, -5),
     });
     expect(sweep5.alertedCount).toBe(1);
-    expect((await harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } })).renewalAlertTierSent).toBe("7");
+    expect(
+      (await harness.prisma.company.findUniqueOrThrow({ where: { id: company.id } }))
+        .renewalAlertTierSent,
+    ).toBe("7");
 
     expect(
       await harness.prisma.notification.count({
@@ -176,7 +185,9 @@ describe("Phase 8A: Post-Sale Lifecycle, Tiered Renewal Cron & Renewal Deals", (
       return inner;
     });
     expect(lockResult.acquired).toBe(true);
-    expect(lockResult.result?.acquired).toBe(false);
+    if (lockResult.acquired) {
+      expect(lockResult.result.acquired).toBe(false);
+    }
 
     // Configure USD exchange rate relative to org defaultCurrency (e.g. 120.50).
     await harness.prisma.organizationSettings.update({

@@ -235,7 +235,12 @@ export function EmailTemplateEditorModal({
               </DropdownMenu.Portal>
             </DropdownMenu.Root>
 
-            <Button type="button" variant="secondary" size="sm" onClick={() => void handlePreview()}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => void handlePreview()}
+            >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Live Preview</span>
             </Button>

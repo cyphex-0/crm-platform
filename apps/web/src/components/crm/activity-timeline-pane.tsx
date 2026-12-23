@@ -295,9 +295,7 @@ export function ActivityTimelinePane({
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge
-                        variant={
-                          item.type === ActivityType.EmailEngagement ? "success" : "primary"
-                        }
+                        variant={item.type === ActivityType.EmailEngagement ? "success" : "primary"}
                       >
                         {item.type === ActivityType.EmailEngagement
                           ? "EMAIL ENGAGEMENT"
