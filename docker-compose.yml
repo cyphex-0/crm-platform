@@ -80,7 +80,7 @@ services:
     container_name: bizpilot-mailpit
     restart: unless-stopped
     ports:
-      - "1025:1025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
       - "8025:8025"
     healthcheck:
       test:

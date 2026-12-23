@@ -4,15 +4,26 @@ import {
   Permission,
   VersionConflictError,
   assertPermission,
+  calcWeightedValue,
   clampPageSize,
   convertToBaseCurrency,
+  orgPipelineRoom,
   roundMoney,
   toDecimal,
 } from "@bizpilot/shared";
-import { Prisma, type BizPilotPrismaClient } from "@bizpilot/database";
+import {
+  Prisma,
+  type BizPilotPrismaClient,
+  type DealStageHistory,
+  type PipelineStage,
+} from "@bizpilot/database";
+import type { RealtimeEventBus } from "../../realtime/event-bus.js";
 import type { AuthContext } from "../../types/express.d.js";
-import { mapUniqueViolation, type RequestMeta } from "../common/request-meta.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
+import { getRepVisibilityWhere } from "../common/rep-visibility.js";
+import { mapUniqueViolation, type DbExecutor, type RequestMeta } from "../common/request-meta.js";
+import type { NotificationDto } from "../notifications/notification.interface.js";
+import type { NotificationService } from "../notifications/notification.service.js";
 import type {
   CreateDealInput,
   DealDeleteResult,
@@ -20,10 +31,20 @@ import type {
   DealListFilters,
   DealListResult,
   DealPagination,
+  DealStageHistoryDto,
+  MoveDealStageInput,
+  MoveDealStageResult,
+  PipelineBoardFilters,
+  PipelineBoardResult,
+  PipelineStageSummaryDto,
+  StageDealsPage,
   UpdateDealInput,
 } from "./deal.interface.js";
 
 type DealRecord = Prisma.DealGetPayload<Record<string, never>>;
+
+const MIN_POSITION_GAP = toDecimal("0.0001");
+const POSITION_STEP = toDecimal("1000");
 
 function toDto(record: DealRecord): DealDto {
   return {
@@ -40,6 +61,12 @@ function toDto(record: DealRecord): DealDto {
     stageId: record.stageId,
     position: record.position?.toString() ?? null,
     stageEnteredAt: record.stageEnteredAt,
+    closedAt: record.closedAt,
+    winLossReasonId: record.winLossReasonId,
+    winLossNote: record.winLossNote,
+    lastActivityAt: record.lastActivityAt,
+    isAtRisk: record.isAtRisk,
+    atRiskReason: record.atRiskReason,
     companyId: record.companyId,
     contactId: record.contactId,
     ownerId: record.ownerId,
@@ -50,15 +77,74 @@ function toDto(record: DealRecord): DealDto {
   };
 }
 
+function toStageDto(stage: PipelineStage): PipelineStageSummaryDto {
+  return {
+    id: stage.id,
+    organizationId: stage.organizationId,
+    name: stage.name,
+    slug: stage.slug,
+    order: stage.order,
+    winProbability: stage.winProbability.toString(),
+    color: stage.color,
+    isInitialQualified: stage.isInitialQualified,
+    isClosed: stage.isClosed,
+    isWon: stage.isWon,
+    staleDaysOverride: stage.staleDaysOverride,
+    isActive: stage.isActive,
+  };
+}
+
+function toHistoryDto(record: DealStageHistory): DealStageHistoryDto {
+  return {
+    id: record.id,
+    organizationId: record.organizationId,
+    dealId: record.dealId,
+    fromStageId: record.fromStageId,
+    toStageId: record.toStageId,
+    movedById: record.movedById,
+    durationInPreviousStageSeconds: record.durationInPreviousStageSeconds,
+    note: record.note,
+    movedAt: record.movedAt,
+  };
+}
+
 function auditJson(record: DealDto): Record<string, unknown> {
   return {
     ...record,
     expectedCloseDate: record.expectedCloseDate?.toISOString() ?? null,
     stageEnteredAt: record.stageEnteredAt?.toISOString() ?? null,
+    closedAt: record.closedAt?.toISOString() ?? null,
+    lastActivityAt: record.lastActivityAt?.toISOString() ?? null,
     deletedAt: record.deletedAt?.toISOString() ?? null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
   };
+}
+
+function encodeDealCursor(deal: Pick<DealRecord, "position" | "createdAt" | "id">): string {
+  const pos = (deal.position ?? new Prisma.Decimal(0)).toString();
+  return `${pos}|${deal.createdAt.toISOString()}|${deal.id}`;
+}
+
+function decodeDealCursor(cursor: string): {
+  position: Prisma.Decimal;
+  createdAt: Date;
+  id: string;
+} | null {
+  const parts = cursor.split("|");
+  if (parts.length !== 3 || !parts[0] || !parts[1] || !parts[2]) {
+    return null;
+  }
+  try {
+    const position = new Prisma.Decimal(parts[0]);
+    const createdAt = new Date(parts[1]);
+    if (Number.isNaN(createdAt.getTime())) {
+      return null;
+    }
+    return { position, createdAt, id: parts[2] };
+  } catch {
+    return null;
+  }
 }
 
 export class DealService {
@@ -66,22 +152,29 @@ export class DealService {
     private readonly prisma: BizPilotPrismaClient,
     private readonly auditLog: AuditLogService,
     private readonly maxPageSize: number,
+    private readonly eventBus?: RealtimeEventBus,
+    private readonly notificationService?: NotificationService,
   ) {}
 
-  private async assertStage(tx: Prisma.TransactionClient, organizationId: string, stageId: string) {
+  private async assertStage(
+    tx: DbExecutor,
+    organizationId: string,
+    stageId: string,
+  ): Promise<PipelineStage> {
     const stage = await tx.pipelineStage.findFirst({
       where: { id: stageId, organizationId, isActive: true },
-      select: { id: true },
     });
-    if (!stage)
+    if (!stage) {
       throw new NotFoundError("Active pipeline stage not found in organization", { stageId });
+    }
+    return stage;
   }
 
   private async assertOwner(
-    tx: Prisma.TransactionClient,
+    tx: DbExecutor,
     organizationId: string,
     ownerId?: string | null,
-  ) {
+  ): Promise<void> {
     if (!ownerId) return;
     const user = await tx.user.findFirst({
       where: { id: ownerId, organizationId, status: "ACTIVE" },
@@ -91,11 +184,11 @@ export class DealService {
   }
 
   private async assertLinks(
-    tx: Prisma.TransactionClient,
+    tx: DbExecutor,
     organizationId: string,
     companyId?: string | null,
     contactId?: string | null,
-  ) {
+  ): Promise<void> {
     if (companyId) {
       const company = await tx.company.findFirst({
         where: { id: companyId, organizationId, deletedAt: null },
@@ -113,7 +206,7 @@ export class DealService {
   }
 
   private async resolveCurrencyConversion(
-    tx: Prisma.TransactionClient,
+    tx: DbExecutor,
     organizationId: string,
     value: ReturnType<typeof toDecimal>,
     requestedCurrency?: string,
@@ -160,14 +253,141 @@ export class DealService {
     };
   }
 
-  private async requireDeal(
-    tx: Prisma.TransactionClient,
-    organizationId: string,
-    id: string,
-  ): Promise<DealRecord> {
-    const deal = await tx.deal.findFirst({ where: { id, organizationId, deletedAt: null } });
+  private async requireDeal(tx: DbExecutor, actor: AuthContext, id: string): Promise<DealRecord> {
+    const visibilityWhere = await getRepVisibilityWhere(tx, actor);
+    const deal = await tx.deal.findFirst({
+      where: { id, organizationId: actor.organizationId, deletedAt: null, ...visibilityWhere },
+    });
     if (!deal) throw new NotFoundError("Deal not found", { dealId: id });
     return deal;
+  }
+
+  private async rebalanceStagePositions(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    stageId: string,
+    excludeDealId: string,
+  ): Promise<Map<string, Prisma.Decimal>> {
+    const deals = await tx.deal.findMany({
+      where: {
+        organizationId,
+        stageId,
+        deletedAt: null,
+        id: { not: excludeDealId },
+      },
+      orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      select: { id: true },
+    });
+
+    const updatedPositions = new Map<string, Prisma.Decimal>();
+    for (let index = 0; index < deals.length; index += 1) {
+      const item = deals[index];
+      if (!item) continue;
+      const nextPos = new Prisma.Decimal(roundMoney(POSITION_STEP.mul(index + 1), 8).toFixed(8));
+      await tx.deal.update({
+        where: { id: item.id },
+        data: { position: nextPos },
+      });
+      updatedPositions.set(item.id, nextPos);
+    }
+
+    return updatedPositions;
+  }
+
+  private async computeTargetPosition(
+    tx: Prisma.TransactionClient,
+    organizationId: string,
+    toStageId: string,
+    movingDealId: string,
+    beforeDealId?: string | null,
+    afterDealId?: string | null,
+  ): Promise<Prisma.Decimal> {
+    const [beforeDeal, afterDeal] = await Promise.all([
+      beforeDealId && beforeDealId !== movingDealId
+        ? tx.deal.findFirst({
+            where: {
+              id: beforeDealId,
+              organizationId,
+              stageId: toStageId,
+              deletedAt: null,
+            },
+            select: { id: true, position: true },
+          })
+        : Promise.resolve(null),
+      afterDealId && afterDealId !== movingDealId
+        ? tx.deal.findFirst({
+            where: {
+              id: afterDealId,
+              organizationId,
+              stageId: toStageId,
+              deletedAt: null,
+            },
+            select: { id: true, position: true },
+          })
+        : Promise.resolve(null),
+    ]);
+
+    if (beforeDeal && afterDeal && beforeDeal.position && afterDeal.position) {
+      let posAfter = toDecimal(afterDeal.position.toString());
+      let posBefore = toDecimal(beforeDeal.position.toString());
+      if (posBefore.sub(posAfter).abs().lt(MIN_POSITION_GAP)) {
+        const rebalanced = await this.rebalanceStagePositions(
+          tx,
+          organizationId,
+          toStageId,
+          movingDealId,
+        );
+        const newAfter = rebalanced.get(afterDeal.id);
+        const newBefore = rebalanced.get(beforeDeal.id);
+        if (newAfter && newBefore) {
+          posAfter = toDecimal(newAfter.toString());
+          posBefore = toDecimal(newBefore.toString());
+        }
+      }
+      const midpoint = roundMoney(posAfter.add(posBefore).div(2), 8);
+      return new Prisma.Decimal(midpoint.toFixed(8));
+    }
+
+    if (afterDeal && afterDeal.position) {
+      const posAfter = toDecimal(afterDeal.position.toString());
+      return new Prisma.Decimal(roundMoney(posAfter.add(POSITION_STEP), 8).toFixed(8));
+    }
+
+    if (beforeDeal && beforeDeal.position) {
+      let posBefore = toDecimal(beforeDeal.position.toString());
+      if (posBefore.lte(MIN_POSITION_GAP.mul(2))) {
+        const rebalanced = await this.rebalanceStagePositions(
+          tx,
+          organizationId,
+          toStageId,
+          movingDealId,
+        );
+        const newBefore = rebalanced.get(beforeDeal.id);
+        if (newBefore) {
+          posBefore = toDecimal(newBefore.toString());
+        }
+      }
+      const half = roundMoney(posBefore.div(2), 8);
+      return new Prisma.Decimal(half.toFixed(8));
+    }
+
+    const maxPosition = await tx.deal.findFirst({
+      where: {
+        organizationId,
+        stageId: toStageId,
+        deletedAt: null,
+        id: { not: movingDealId },
+        position: { not: null },
+      },
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+
+    const next = roundMoney(
+      toDecimal((maxPosition?.position ?? new Prisma.Decimal(0)).toString()).add(POSITION_STEP),
+      8,
+    );
+    return new Prisma.Decimal(next.toFixed(8));
   }
 
   async create(
@@ -177,8 +397,8 @@ export class DealService {
   ): Promise<DealDto> {
     assertPermission(actor.role, Permission.DEALS_WRITE);
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        await this.assertStage(tx, actor.organizationId, input.stageId);
+      const created = await this.prisma.$transaction(async (tx) => {
+        const stage = await this.assertStage(tx, actor.organizationId, input.stageId);
         await this.assertOwner(tx, actor.organizationId, input.ownerId);
         await this.assertLinks(tx, actor.organizationId, input.companyId, input.contactId);
         const value = toDecimal(input.value);
@@ -205,6 +425,11 @@ export class DealService {
           roundMoney((maxPosition?.position ?? new Prisma.Decimal(0)).add(1000), 8).toFixed(8),
         );
         const stageEnteredAt = new Date();
+        const derivedStatus = stage.isClosed
+          ? stage.isWon
+            ? "WON"
+            : "LOST"
+          : (input.status ?? "OPEN");
 
         const deal = await tx.deal.create({
           data: {
@@ -215,14 +440,15 @@ export class DealService {
             exchangeRateToBase,
             baseAmount,
             currency,
-            status: input.status ?? "OPEN",
+            status: derivedStatus,
             expectedCloseDate: input.expectedCloseDate ?? null,
             stageId: input.stageId,
             position,
             stageEnteredAt,
+            closedAt: stage.isClosed ? stageEnteredAt : null,
             companyId: input.companyId ?? null,
             contactId: input.contactId ?? null,
-            ownerId: input.ownerId ?? null,
+            ownerId: input.ownerId ?? actor.userId,
           },
         });
 
@@ -250,6 +476,19 @@ export class DealService {
         });
         return dto;
       });
+
+      this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:created", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: created.version,
+        payload: {
+          dealId: created.id,
+          stageId: created.stageId,
+          version: created.version,
+        },
+      });
+
+      return created;
     } catch (error) {
       mapUniqueViolation(error, "A deal with conflicting unique details already exists");
     }
@@ -257,11 +496,18 @@ export class DealService {
 
   async getById(actor: AuthContext, id: string): Promise<DealDto> {
     assertPermission(actor.role, Permission.DEALS_READ);
-    const deal = await this.prisma.deal.findFirst({
-      where: { id, organizationId: actor.organizationId, deletedAt: null },
-    });
-    if (!deal) throw new NotFoundError("Deal not found", { dealId: id });
+    const deal = await this.requireDeal(this.prisma, actor, id);
     return toDto(deal);
+  }
+
+  async getStageHistory(actor: AuthContext, dealId: string): Promise<DealStageHistoryDto[]> {
+    assertPermission(actor.role, Permission.DEALS_READ);
+    await this.requireDeal(this.prisma, actor, dealId);
+    const rows = await this.prisma.dealStageHistory.findMany({
+      where: { organizationId: actor.organizationId, dealId },
+      orderBy: [{ movedAt: "desc" }, { id: "desc" }],
+    });
+    return rows.map(toHistoryDto);
   }
 
   async list(
@@ -270,16 +516,19 @@ export class DealService {
     pagination: DealPagination = { page: 1, pageSize: 25 },
   ): Promise<DealListResult> {
     assertPermission(actor.role, Permission.DEALS_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
     const page = Math.max(1, Math.trunc(pagination.page));
     const pageSize = clampPageSize(pagination.pageSize, this.maxPageSize);
     const where: Prisma.DealWhereInput = {
       organizationId: actor.organizationId,
       deletedAt: null,
+      ...visibilityWhere,
       ...(filters.status ? { status: filters.status } : {}),
       ...(filters.stageId ? { stageId: filters.stageId } : {}),
       ...(filters.companyId ? { companyId: filters.companyId } : {}),
       ...(filters.contactId ? { contactId: filters.contactId } : {}),
       ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
+      ...(typeof filters.isAtRisk === "boolean" ? { isAtRisk: filters.isAtRisk } : {}),
       ...(filters.search ? { title: { contains: filters.search, mode: "insensitive" } } : {}),
     };
     const [totalCount, records] = await Promise.all([
@@ -300,6 +549,408 @@ export class DealService {
     };
   }
 
+  async pipelineBoard(
+    actor: AuthContext,
+    filters: PipelineBoardFilters = {},
+  ): Promise<PipelineBoardResult> {
+    assertPermission(actor.role, Permission.DEALS_READ);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
+    const limitPerStage = clampPageSize(filters.limitPerStage ?? 25, this.maxPageSize);
+
+    const [settings, stages] = await Promise.all([
+      this.prisma.organizationSettings.findUnique({
+        where: { organizationId: actor.organizationId },
+        select: { defaultCurrency: true },
+      }),
+      this.prisma.pipelineStage.findMany({
+        where: { organizationId: actor.organizationId, isActive: true },
+        orderBy: { order: "asc" },
+      }),
+    ]);
+
+    const dealWhereBase: Prisma.DealWhereInput = {
+      organizationId: actor.organizationId,
+      deletedAt: null,
+      ...visibilityWhere,
+      ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
+      ...(typeof filters.isAtRisk === "boolean" ? { isAtRisk: filters.isAtRisk } : {}),
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.search ? { title: { contains: filters.search, mode: "insensitive" } } : {}),
+    };
+
+    const groupedTotals = await this.prisma.deal.groupBy({
+      by: ["stageId"],
+      where: dealWhereBase,
+      _count: { _all: true },
+      _sum: { baseAmount: true, value: true },
+    });
+
+    const totalsByStage = new Map(
+      groupedTotals.map((row) => [
+        row.stageId,
+        {
+          count: row._count._all,
+          totalBase: toDecimal((row._sum.baseAmount ?? row._sum.value ?? 0).toString()),
+        },
+      ]),
+    );
+
+    const stageSlices = await Promise.all(
+      stages.map(async (stage) => {
+        const rows = await this.prisma.deal.findMany({
+          where: { ...dealWhereBase, stageId: stage.id },
+          orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+          take: limitPerStage + 1,
+        });
+
+        const hasNextPage = rows.length > limitPerStage;
+        const items = hasNextPage ? rows.slice(0, limitPerStage) : rows;
+        const last = items.at(-1);
+        const aggregate = totalsByStage.get(stage.id);
+        const dealCount = aggregate?.count ?? 0;
+        const totalAmountBase = roundMoney(aggregate?.totalBase ?? 0);
+        const weightedAmountBase = calcWeightedValue(
+          totalAmountBase,
+          stage.winProbability.toString(),
+        );
+
+        return {
+          stage: toStageDto(stage),
+          dealCount,
+          totalAmountBase: totalAmountBase.toFixed(2),
+          weightedAmountBase: weightedAmountBase.toFixed(2),
+          deals: {
+            items: items.map(toDto),
+            totalCount: dealCount,
+            hasNextPage,
+            endCursor: hasNextPage && last ? encodeDealCursor(last) : null,
+          },
+        };
+      }),
+    );
+
+    return {
+      defaultCurrency: settings?.defaultCurrency ?? "USD",
+      stages: stageSlices,
+    };
+  }
+
+  async stageDeals(
+    actor: AuthContext,
+    stageId: string,
+    filters: PipelineBoardFilters = {},
+    cursor?: string | null,
+    limit = 25,
+  ): Promise<StageDealsPage> {
+    assertPermission(actor.role, Permission.DEALS_READ);
+    await this.assertStage(this.prisma, actor.organizationId, stageId);
+    const visibilityWhere = await getRepVisibilityWhere(this.prisma, actor);
+    const pageSize = clampPageSize(limit, this.maxPageSize);
+
+    const baseWhere: Prisma.DealWhereInput = {
+      organizationId: actor.organizationId,
+      stageId,
+      deletedAt: null,
+      ...visibilityWhere,
+      ...(filters.ownerId ? { ownerId: filters.ownerId } : {}),
+      ...(typeof filters.isAtRisk === "boolean" ? { isAtRisk: filters.isAtRisk } : {}),
+      ...(filters.status ? { status: filters.status } : {}),
+      ...(filters.search ? { title: { contains: filters.search, mode: "insensitive" } } : {}),
+    };
+
+    const decoded = cursor ? decodeDealCursor(cursor) : null;
+    const cursorWhere: Prisma.DealWhereInput = decoded
+      ? {
+          OR: [
+            { position: { gt: decoded.position } },
+            { position: decoded.position, createdAt: { gt: decoded.createdAt } },
+            { position: decoded.position, createdAt: decoded.createdAt, id: { gt: decoded.id } },
+          ],
+        }
+      : {};
+
+    const [totalCount, rows] = await Promise.all([
+      this.prisma.deal.count({ where: baseWhere }),
+      this.prisma.deal.findMany({
+        where: { ...baseWhere, ...cursorWhere },
+        orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+        take: pageSize + 1,
+      }),
+    ]);
+
+    const hasNextPage = rows.length > pageSize;
+    const items = hasNextPage ? rows.slice(0, pageSize) : rows;
+    const last = items.at(-1);
+
+    return {
+      items: items.map(toDto),
+      totalCount,
+      hasNextPage,
+      endCursor: hasNextPage && last ? encodeDealCursor(last) : null,
+    };
+  }
+
+  async moveDealStage(
+    actor: AuthContext,
+    input: MoveDealStageInput,
+    meta: RequestMeta = {},
+  ): Promise<MoveDealStageResult> {
+    assertPermission(actor.role, Permission.DEALS_MOVE);
+
+    const txResult = await this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ id: string }>>`
+        SELECT "id"
+        FROM "Deal"
+        WHERE "id" = ${input.dealId}::uuid
+          AND "organizationId" = ${actor.organizationId}::uuid
+          AND "deletedAt" IS NULL
+        FOR UPDATE
+      `;
+      if (locked.length === 0) {
+        throw new NotFoundError("Deal not found", { dealId: input.dealId });
+      }
+
+      const current = await this.requireDeal(tx, actor, input.dealId);
+      if (current.version !== input.expectedVersion) {
+        throw new VersionConflictError(input.expectedVersion, current.version);
+      }
+
+      const [fromStage, toStage] = await Promise.all([
+        tx.pipelineStage.findFirst({
+          where: { id: current.stageId, organizationId: actor.organizationId },
+        }),
+        this.assertStage(tx, actor.organizationId, input.toStageId),
+      ]);
+
+      const stageChanged = current.stageId !== toStage.id;
+      const isReopening = Boolean(fromStage?.isClosed && !toStage.isClosed);
+
+      if (isReopening) {
+        assertPermission(actor.role, Permission.DEALS_REOPEN);
+      }
+
+      if (toStage.isClosed && (stageChanged || input.winLossReasonId !== undefined)) {
+        if (!input.winLossReasonId) {
+          throw new BadRequestError("Win/Loss reason is required when moving to a closed stage", {
+            toStageId: toStage.id,
+          });
+        }
+        const expectedReasonType = toStage.isWon ? "WON" : "LOST";
+        const reason = await tx.winLossReason.findFirst({
+          where: {
+            id: input.winLossReasonId,
+            organizationId: actor.organizationId,
+            isActive: true,
+          },
+        });
+        if (!reason) {
+          throw new NotFoundError("Active Win/Loss reason not found in organization", {
+            winLossReasonId: input.winLossReasonId,
+          });
+        }
+        if (reason.type !== expectedReasonType) {
+          throw new BadRequestError(
+            `Win/Loss reason type must be ${expectedReasonType} for stage ${toStage.name}`,
+            { winLossReasonId: input.winLossReasonId, expectedReasonType, actualType: reason.type },
+          );
+        }
+      }
+
+      const nextPosition = await this.computeTargetPosition(
+        tx,
+        actor.organizationId,
+        toStage.id,
+        current.id,
+        input.beforeDealId,
+        input.afterDealId,
+      );
+
+      const now = new Date();
+      const nextStatus = toStage.isClosed ? (toStage.isWon ? "WON" : "LOST") : "OPEN";
+
+      const updateCount = await tx.deal.updateMany({
+        where: {
+          id: current.id,
+          organizationId: actor.organizationId,
+          deletedAt: null,
+          version: input.expectedVersion,
+        },
+        data: {
+          stageId: toStage.id,
+          position: nextPosition,
+          status: nextStatus,
+          version: { increment: 1 },
+          lastActivityAt: now,
+          ...(stageChanged
+            ? { stageEnteredAt: now, isAtRisk: false, atRiskReason: null, atRiskSince: null }
+            : {}),
+          ...(toStage.isClosed
+            ? stageChanged || input.winLossReasonId !== undefined
+              ? {
+                  closedAt: stageChanged ? now : (current.closedAt ?? now),
+                  winLossReasonId: input.winLossReasonId!,
+                  winLossNote:
+                    input.winLossNote !== undefined ? input.winLossNote : current.winLossNote,
+                }
+              : {}
+            : {
+                closedAt: null,
+                winLossReasonId: null,
+                winLossNote: null,
+              }),
+        },
+      });
+      if (updateCount.count !== 1) {
+        throw new VersionConflictError(input.expectedVersion, current.version);
+      }
+
+      let stageHistoryDto: DealStageHistoryDto | null = null;
+      const createdNotifications: NotificationDto[] = [];
+
+      if (stageChanged) {
+        const durationInPreviousStageSeconds = current.stageEnteredAt
+          ? Math.max(0, Math.floor((now.getTime() - current.stageEnteredAt.getTime()) / 1000))
+          : null;
+
+        const historyRecord = await tx.dealStageHistory.create({
+          data: {
+            organizationId: actor.organizationId,
+            dealId: current.id,
+            fromStageId: current.stageId,
+            toStageId: toStage.id,
+            movedById: actor.userId,
+            durationInPreviousStageSeconds,
+            note: input.winLossNote ?? null,
+            movedAt: now,
+          },
+        });
+        stageHistoryDto = toHistoryDto(historyRecord);
+
+        await tx.activity.create({
+          data: {
+            organizationId: actor.organizationId,
+            type: "STAGE_CHANGE",
+            subject: `Stage moved from ${fromStage?.name ?? "Unknown"} to ${toStage.name}`,
+            body: input.winLossNote ?? null,
+            occurredAt: now,
+            actorId: actor.userId,
+            authorId: actor.userId,
+            dealId: current.id,
+            companyId: current.companyId,
+            contactId: current.contactId,
+          },
+        });
+
+        if (toStage.isWon && current.companyId) {
+          await tx.company.updateMany({
+            where: {
+              id: current.companyId,
+              organizationId: actor.organizationId,
+              lifecycleStatus: "PROSPECT",
+              deletedAt: null,
+            },
+            data: {
+              lifecycleStatus: "ACTIVE_CUSTOMER",
+              lastActivityAt: now,
+            },
+          });
+        }
+
+        if (toStage.isWon && this.notificationService) {
+          const managersAndAdmins = await tx.user.findMany({
+            where: {
+              organizationId: actor.organizationId,
+              status: "ACTIVE",
+              role: { in: ["ADMIN", "MANAGER"] },
+            },
+            select: { id: true },
+          });
+
+          const recipientIds = new Set<string>();
+          recipientIds.add(current.ownerId ?? actor.userId);
+          for (const member of managersAndAdmins) {
+            recipientIds.add(member.id);
+          }
+
+          for (const recipientId of recipientIds) {
+            const notification = await this.notificationService.create(tx, {
+              organizationId: actor.organizationId,
+              recipientId,
+              actorId: actor.userId,
+              type: "DEAL_WON",
+              title: `Deal Won: ${current.title}`,
+              body: `${current.title} moved to ${toStage.name}.`,
+              entityType: "DEAL",
+              entityId: current.id,
+              actionUrl: `/deals/${current.id}`,
+            });
+            createdNotifications.push(notification);
+          }
+        }
+      }
+
+      const updated = await this.requireDeal(tx, actor, current.id);
+      const updatedDto = toDto(updated);
+
+      if (stageChanged) {
+        await this.auditLog.record(tx, {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: isReopening ? "DEAL_STAGE_ROLLED_BACK" : "DEAL_STAGE_MOVED",
+          entityType: "DEAL",
+          entityId: current.id,
+          beforeJson: auditJson(toDto(current)),
+          afterJson: auditJson(updatedDto),
+          ...meta,
+        });
+      }
+
+      return {
+        deal: updatedDto,
+        stageHistory: stageHistoryDto,
+        fromStageId: current.stageId,
+        previousStatus: current.status,
+        createdNotifications,
+      };
+    });
+
+    this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:moved", {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      version: txResult.deal.version,
+      payload: {
+        dealId: txResult.deal.id,
+        fromStageId: txResult.fromStageId,
+        toStageId: txResult.deal.stageId,
+        position: txResult.deal.position ?? "0",
+        version: txResult.deal.version,
+      },
+    });
+
+    if (txResult.deal.status === "WON" || txResult.previousStatus === "WON") {
+      this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: txResult.deal.version,
+        payload: {
+          organizationId: actor.organizationId,
+          userId: txResult.deal.ownerId,
+          periodStart: (txResult.deal.closedAt ?? new Date()).toISOString(),
+        },
+      });
+    }
+
+    if (this.notificationService && txResult.createdNotifications.length > 0) {
+      await this.notificationService.emitPostCommit(txResult.createdNotifications);
+    }
+
+    return {
+      deal: txResult.deal,
+      stageHistory: txResult.stageHistory,
+    };
+  }
+
   async update(
     actor: AuthContext,
     id: string,
@@ -307,19 +958,30 @@ export class DealService {
     meta: RequestMeta = {},
   ): Promise<DealDto> {
     assertPermission(actor.role, Permission.DEALS_WRITE);
-    if (input.stageId !== undefined) assertPermission(actor.role, Permission.DEALS_MOVE);
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const current = await this.requireDeal(tx, actor.organizationId, id);
-        if (current.version !== input.version)
+      const txResult = await this.prisma.$transaction(async (tx) => {
+        const current = await this.requireDeal(tx, actor, id);
+        if (current.version !== input.version) {
           throw new VersionConflictError(input.version, current.version);
-        if (input.stageId !== undefined)
-          await this.assertStage(tx, actor.organizationId, input.stageId);
+        }
+        if (input.stageId !== undefined && input.stageId !== current.stageId) {
+          throw new BadRequestError("Use moveDealStage to change a deal's pipeline stage", {
+            dealId: id,
+            currentStageId: current.stageId,
+            requestedStageId: input.stageId,
+          });
+        }
+        if (input.status !== undefined && input.status !== current.status) {
+          throw new BadRequestError("Use moveDealStage to change a deal's status", {
+            dealId: id,
+            currentStatus: current.status,
+            requestedStatus: input.status,
+          });
+        }
         await this.assertOwner(tx, actor.organizationId, input.ownerId);
         await this.assertLinks(tx, actor.organizationId, input.companyId, input.contactId);
 
         const data: Prisma.DealUpdateManyMutationInput & {
-          stageId?: string;
           companyId?: string | null;
           contactId?: string | null;
           ownerId?: string | null;
@@ -344,14 +1006,7 @@ export class DealService {
           data.exchangeRateToBase = converted.exchangeRateToBase;
           data.baseAmount = converted.baseAmount;
         }
-        if (input.status !== undefined) data.status = input.status;
         if (input.expectedCloseDate !== undefined) data.expectedCloseDate = input.expectedCloseDate;
-        const stageChanged = input.stageId !== undefined && input.stageId !== current.stageId;
-        const now = new Date();
-        if (input.stageId !== undefined) {
-          data.stageId = input.stageId;
-          if (stageChanged) data.stageEnteredAt = now;
-        }
         if (input.companyId !== undefined) data.companyId = input.companyId;
         if (input.contactId !== undefined) data.contactId = input.contactId;
         if (input.ownerId !== undefined) data.ownerId = input.ownerId;
@@ -367,38 +1022,51 @@ export class DealService {
         });
         if (result.count !== 1) throw new VersionConflictError(input.version, current.version);
 
-        if (stageChanged && input.stageId) {
-          const durationInPreviousStageSeconds = current.stageEnteredAt
-            ? Math.max(0, Math.floor((now.getTime() - current.stageEnteredAt.getTime()) / 1000))
-            : null;
-          await tx.dealStageHistory.create({
-            data: {
-              organizationId: actor.organizationId,
-              dealId: id,
-              fromStageId: current.stageId,
-              toStageId: input.stageId,
-              movedById: actor.userId,
-              durationInPreviousStageSeconds,
-              movedAt: now,
-            },
-          });
-        }
-
-        const updated = await this.requireDeal(tx, actor.organizationId, id);
+        const updated = await this.requireDeal(tx, actor, id);
         const dto = toDto(updated);
+        const valueChanged =
+          (input.value !== undefined && dto.value !== current.value.toString()) ||
+          (input.currency !== undefined && dto.currency !== current.currency);
         await this.auditLog.record(tx, {
           organizationId: actor.organizationId,
           actorId: actor.userId,
           actorRole: actor.role,
-          action: "DEAL_UPDATED",
+          action: valueChanged ? "DEAL_VALUE_UPDATED" : "DEAL_UPDATED",
           entityType: "DEAL",
           entityId: id,
           beforeJson: auditJson(toDto(current)),
           afterJson: auditJson(dto),
           ...meta,
         });
-        return dto;
+        return { dto, previousStatus: current.status };
       });
+
+      const updatedDto = txResult.dto;
+      this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: updatedDto.version,
+        payload: {
+          dealId: updatedDto.id,
+          stageId: updatedDto.stageId,
+          version: updatedDto.version,
+        },
+      });
+
+      if (txResult.previousStatus === "WON" || updatedDto.status === "WON") {
+        this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          version: updatedDto.version,
+          payload: {
+            organizationId: actor.organizationId,
+            userId: updatedDto.ownerId,
+            periodStart: (updatedDto.closedAt ?? new Date()).toISOString(),
+          },
+        });
+      }
+
+      return updatedDto;
     } catch (error) {
       mapUniqueViolation(error, "A deal with conflicting unique details already exists");
     }
@@ -411,8 +1079,8 @@ export class DealService {
     meta: RequestMeta = {},
   ): Promise<DealDeleteResult> {
     assertPermission(actor.role, Permission.DEALS_DELETE);
-    return this.prisma.$transaction(async (tx) => {
-      const current = await this.requireDeal(tx, actor.organizationId, id);
+    const deleted = await this.prisma.$transaction(async (tx) => {
+      const current = await this.requireDeal(tx, actor, id);
       if (current.version !== version) throw new VersionConflictError(version, current.version);
       const deletedAt = new Date();
       const result = await tx.deal.updateMany({
@@ -420,7 +1088,13 @@ export class DealService {
         data: { deletedAt, deletedById: actor.userId, version: { increment: 1 } },
       });
       if (result.count !== 1) throw new VersionConflictError(version, current.version);
-      const deleted = { id, deletedAt, version: version + 1 };
+      const out = {
+        id,
+        deletedAt,
+        version: version + 1,
+        wasWon: current.status === "WON",
+        ownerId: current.ownerId,
+      };
       await this.auditLog.record(tx, {
         organizationId: actor.organizationId,
         actorId: actor.userId,
@@ -429,10 +1103,32 @@ export class DealService {
         entityType: "DEAL",
         entityId: id,
         beforeJson: auditJson(toDto(current)),
-        afterJson: deleted,
+        afterJson: { id, deletedAt: deletedAt.toISOString(), version: version + 1 },
         ...meta,
       });
-      return deleted;
+      return out;
     });
+
+    this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:deleted", {
+      organizationId: actor.organizationId,
+      actorId: actor.userId,
+      version: deleted.version,
+      payload: { dealId: deleted.id },
+    });
+
+    if (deleted.wasWon) {
+      this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: deleted.version,
+        payload: {
+          organizationId: actor.organizationId,
+          userId: deleted.ownerId,
+          periodStart: new Date().toISOString(),
+        },
+      });
+    }
+
+    return { id: deleted.id, deletedAt: deleted.deletedAt, version: deleted.version };
   }
 }

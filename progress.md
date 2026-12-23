@@ -1,22 +1,24 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-3-profiles-search` (pushed at `50a6561`; synced with `origin/main` `eeb8d12`)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3` (+ free-tier production deployment & demo experience on `main`)
-- **PR Compare URL:** <https://github.com/cyphex-0/crm-platform/compare/main...phase-3-profiles-search>
-- **Overall Status:** Phase 3 is merged via PR #7 (`5e2eec8`), synced with `origin/main` deployment configs (`66ed3b0`), hardened with post-audit fixes (`6d19314`, `03f3ce0`, `2a8d49c`, `50a6561`), verified against live local Docker services (`18/18` Turborepo tasks, `0` cached, `8/8` migrations, empty `migrate diff`, `0` format/schema/codegen drift), and pushed to `origin/phase-3-profiles-search`. Pending GitHub PR merge into `main`, Neon migration apply (`2` Phase 3 migrations via Render `startCommand`), and live post-merge smoke tests.
+- **Active Feature Branch:** `phase-4-kanban-notifications/utsho` (branched from `origin/main` `45246d5`)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5` (+ free-tier production deployment & demo experience on `main`)
+- **PR Compare URL:** <https://github.com/cyphex-0/crm-platform/compare/main...phase-4-kanban-notifications/utsho>
+- **Overall Status:** Phase 4 & Phase 5 are 100% implemented, hardened, and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO`, `Mailpit`): **11/11** forward-only migrations (empty `migrate diff` on both fresh and Phase 0–3 upgrade DBs), **13/13** API test files (**58/58** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, zero GraphQL schema/codegen drift). Ready for PR merge into `main` and handoff to Phase 6.
 
 ---
 
 ## Completed Phases & Milestones
 
-| Phase / Milestone     | Scope                                                                               | Status   | Key Artifact / Migration                                                                                                                                                 |
-| :-------------------- | :---------------------------------------------------------------------------------- | :------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase 0A**          | Monorepo foundation, shared primitives, fail-fast env, DB client & extensions       | Complete | `packages/database/prisma/migrations/000000000000_init_extensions/migration.sql`, `docs/adr/0001-monorepo-and-hybrid-api.md`                                             |
-| **Phase 0B**          | Hybrid Express + Apollo GraphQL + Socket.IO scaffold, Next.js shell, CI & E2E smoke | Complete | `apps/api/src/app.ts`, `.github/workflows/ci.yml`, `tests/e2e/smoke.spec.ts`                                                                                             |
-| **Phase 1**           | Multi-Tenant Auth, RBAC, Workspace Bootstrap, Audit Log & Recycle Bin               | Complete | `packages/database/prisma/migrations/20261216152929_phase_1_auth_tenancy_governance/migration.sql`, `docs/adr/0002-phase1-auth-tenancy-and-extension-hooks.md`           |
-| **Phase 2**           | Lead Management, Deduplication, Streaming S3 CSV Import/Export & Atomic Conversion  | Complete | `packages/database/prisma/migrations/20261219132500_phase_2_hardening_and_indexes/migration.sql`, `apps/api/src/modules/leads/`, `apps/web/src/app/(dashboard)/leads/`   |
-| **Production & Demo** | Free-tier Vercel + Render + Neon + B2 deployment, 3-role demo seed & public landing | Complete | `render.yaml`, `apps/web/vercel.json`, `docs/operations/vercel-render-deployment.md`, `packages/database/src/bootstrap/demo-seed.ts` (`origin/main` `eeb8d12`)           |
-| **Phase 3**           | 360° Profiles, Unified Timeline, S3 Attachments, `Ctrl+K` Search & Saved Views      | Complete | `20261220160723_phase_3_attachments_saved_views_search`, `20261221153333_phase_3_saved_view_presets_unique_index`, `docs/adr/0003-phase3-profiles-attachments-search.md` |
+| Phase / Milestone     | Scope                                                                               | Status   | Key Artifact / Migration                                                                                                                                                          |
+| :-------------------- | :---------------------------------------------------------------------------------- | :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 0A**          | Monorepo foundation, shared primitives, fail-fast env, DB client & extensions       | Complete | `packages/database/prisma/migrations/000000000000_init_extensions/migration.sql`, `docs/adr/0001-monorepo-and-hybrid-api.md`                                                      |
+| **Phase 0B**          | Hybrid Express + Apollo GraphQL + Socket.IO scaffold, Next.js shell, CI & E2E smoke | Complete | `apps/api/src/app.ts`, `.github/workflows/ci.yml`, `tests/e2e/smoke.spec.ts`                                                                                                      |
+| **Phase 1**           | Multi-Tenant Auth, RBAC, Workspace Bootstrap, Audit Log & Recycle Bin               | Complete | `packages/database/prisma/migrations/20261216152929_phase_1_auth_tenancy_governance/migration.sql`, `docs/adr/0002-phase1-auth-tenancy-and-extension-hooks.md`                    |
+| **Phase 2**           | Lead Management, Deduplication, Streaming S3 CSV Import/Export & Atomic Conversion  | Complete | `packages/database/prisma/migrations/20261219132500_phase_2_hardening_and_indexes/migration.sql`, `apps/api/src/modules/leads/`, `apps/web/src/app/(dashboard)/leads/`            |
+| **Production & Demo** | Free-tier Vercel + Render + Neon + B2 deployment, 3-role demo seed & public landing | Complete | `render.yaml`, `apps/web/vercel.json`, `docs/operations/vercel-render-deployment.md`, `packages/database/src/bootstrap/demo-seed.ts` (`origin/main` `eeb8d12`)                    |
+| **Phase 3**           | 360° Profiles, Unified Timeline, S3 Attachments, `Ctrl+K` Search & Saved Views      | Complete | `20261220160723_phase_3_attachments_saved_views_search`, `20261221153333_phase_3_saved_view_presets_unique_index`, `docs/adr/0003-phase3-profiles-attachments-search.md`          |
+| **Phase 4**           | Real-Time Kanban Pipeline, Deal Lifecycle, Socket.IO Sync & Notification Center     | Complete | `20261222192624_phase_4_kanban_notifications`, `apps/api/src/modules/deals/`, `apps/api/src/modules/notifications/`, `apps/web/src/app/(dashboard)/pipeline/`                     |
+| **Phase 5**           | Automated Lead Routing, Follow-Up Tasks, `node-cron` Reminders, Outbox & Quotas     | Complete | `20261223063946_phase_5_routing_tasks_quotas`, `20261223075220_phase_5_hardening_quota_unique_outbox_lease`, `apps/api/src/modules/{routing,tasks,quotas}/`, `apps/api/src/jobs/` |
 
 ---
 
@@ -142,22 +144,70 @@
 
 ---
 
+## Phase 4 Deliverables Summary
+
+### Database, Schema & Real-Time Bus (`packages/database`, `apps/api`)
+
+- Added `NotificationType` enum and `Notification` model in `packages/database/prisma/user.prisma` (with `Organization` and `User` relations and composite index `(organizationId, recipientId, isRead, createdAt DESC)`), applied migration `20261222192624_phase_4_kanban_notifications`, and re-exported from `packages/database/src/index.ts`.
+- Upgraded `RealtimeEventBus` (`apps/api/src/realtime/event-bus.ts`) with typed `attach(io)` and `emitToRoom(...)` wired into `apps/api/src/app.ts` and `apps/api/src/index.ts`.
+- Implemented `NotificationService` (`apps/api/src/modules/notifications/notification.service.ts`) for transactional persistence, post-commit `notification:new` + `notification:unread_count` Socket.IO emits, cursor pagination, `markRead`, and `markAllRead`.
+- Extended `DealService` (`apps/api/src/modules/deals/deal.service.ts`) with `pipelineBoard`, `stageDeals`, `getStageHistory`, and transactional `moveDealStage` (`SELECT ... FOR UPDATE`, `VERSION_CONFLICT`, `Decimal` gap positioning & `0.0001` rebalance, mandatory `WON`/`LOST` `WinLossReason`, `DEALS_REOPEN` permission + `DEAL_STAGE_ROLLED_BACK` audit, `DealStageHistory`, `STAGE_CHANGE` `Activity`, `PROSPECT` → `ACTIVE_CUSTOMER` transition, `DEAL_WON` notification, and post-commit `deal:created`/`deal:moved`/`deal:updated`/`deal:deleted` Socket.IO emits).
+- Added `dealStageHistoryByDealLoader` (`apps/api/src/graphql/dataloaders.ts`), `phase4TypeDefs`, and `phase4Resolvers` (with raw `parent.id` passed to `attachmentsByEntityLoader` and `firstTimelinePageByEntityLoader` on `Deal`).
+
+### Frontend & Verification (`apps/web`, `tests/e2e`)
+
+- Added `apps/web/src/graphql/phase4-pipeline.graphql` and regenerated `apps/web/src/graphql/generated.ts`.
+- Built `/pipeline` (`@dnd-kit` Kanban board with sticky totals/weighted headers, per-column cursor pagination, optimistic moves with `VERSION_CONFLICT` rollback, accessible card stage-move menu, and `WinLossModal`), `/deals/[id]` (Deal Workspace with stage bar, metadata, Timeline, Attachments, and Stage History tabs), and `NotificationBell` in `DashboardShell` with live Socket.IO badge, toast alerts, unread filter, and reconnect reconciliation.
+- Verified with `phase4-kanban-notifications.test.ts` (`5/5` passing), full `@bizpilot/api` + `@bizpilot/shared` + `@bizpilot/database` + `@bizpilot/web` lint/typecheck/build/test suites, and 2-browser Playwright E2E `tests/e2e/phase4-pipeline.spec.ts` (`1/1` passing).
+
+---
+
+## Phase 5 Deliverables Summary
+
+### Database, Schema & Background Jobs (`packages/database`, `apps/api`)
+
+- Added `RoutingStrategy`, `QuotaScope`, `QuotaPeriodType`, `TaskType`, `TaskPriority`, `TaskStatus`, `EmailOutboxStatus` enums and `RoutingRule`, `Task`, `EmailOutbox`, `SalesQuota` models across `organization.prisma`, `user.prisma`, `crm.prisma`, and `jobs.prisma`; applied migration `20261223063946_phase_5_routing_tasks_quotas` and re-exported from `packages/database/src/index.ts`.
+- Implemented `RoutingService` (`apps/api/src/modules/routing/routing.service.ts`) with `SELECT ... FOR UPDATE` row-locked `ROUND_ROBIN` and `LEAST_ACTIVE_LOAD` lead assignment, `maxActiveLeads` enforcement, `fallbackManagerId` + `ROUTING_ATTENTION` Manager alerts, `toggleMyAvailability`, and `reassignLeadOwner`, wired into `LeadService.createLead` (`autoAssign`).
+- Implemented `TaskService` (`apps/api/src/modules/tasks/task.service.ts`) with timezone-aware `OVERDUE`/`DUE_TODAY`/`UPCOMING`/`COMPLETED` buckets, optimistic `version` locking, soft-delete Recycle Bin adapter (`recycle-bin.adapters.ts`), offboarding Task reassignment (`phase2-hooks.ts`), and transactional `completeTask` cascade (`TASK_COMPLETED` `Activity`, `lastActivityAt` refresh, and `Deal.isAtRisk` reset).
+- Implemented `EmailOutboxService` (`apps/api/src/infrastructure/email/outbox.service.ts`) with `FOR UPDATE SKIP LOCKED` batch claiming and exponential backoff retries (`2^attempts * 60s` → `DEAD_LETTER`), plus advisory-locked `task-reminders.job.ts` and `email-outbox.job.ts` registered in `apps/api/src/index.ts`.
+- Implemented `QuotaService` (`apps/api/src/modules/quotas/quota.service.ts`) with `Decimal` multi-currency base calculations, `expectedPacePercent`, `attainmentPercent`, `remainingGapBase`, `quotaLeaderboard`, `myQuotaProgress`, and post-commit `quota:updated` Socket.IO emits from `DealService` and `QuotaService`.
+- Added `phase5TypeDefs` and `phase5Resolvers` (`apps/api/src/graphql/`).
+
+### Frontend & Verification (`apps/web`, `apps/api/src/__tests__`)
+
+- Added `apps/web/src/graphql/phase5-operations.graphql` and regenerated `apps/web/src/graphql/generated.ts`.
+- Built `/settings/routing` (rule builder, source match conditions, eligible rep checklist, fallback manager, and personal routing availability toggle), `/tasks` (Overdue/Due Today/Upcoming/Completed tabs, task scheduling modal, completion note modal, and Recycle Bin delete), `/quotas` (target editor, live Socket.IO progress bars, pace badges, and Team Leaderboard), and the `My Sales Quota Progress` card on `/dashboard`.
+- Verified with `phase5-routing-tasks-quotas.test.ts` (`8/8` passing: 50-way concurrent Round-Robin fairness, concurrent advisory-locked reminder deduplication + completion cascade, `EmailOutbox` retry backoff + stuck `PROCESSING` reclaim, live quota attainment + reopen rollback, `openTasksCount` + lead conversion `Task`/`Attachment` carryover, overdue task prioritization + idle log skipping, concurrent `TEAM` quota uniqueness, and missing FX rate rejection) and `@bizpilot/api` + `@bizpilot/web` `lint`/`typecheck`/`build`.
+
+---
+
+### Phase 4 & 5 Hardening Fixes (`phase-4-kanban-notifications/utsho`)
+
+| Commit    | Summary                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| :-------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `3ab361a` | Moved `organizationSettings` + phone normalization outside `createLead`'s `$transaction`, added `{ maxWait: 20_000, timeout: 20_000 }`, and returned full `RoutingRule` from `SELECT * ... FOR UPDATE` to eliminate `P2028` timeouts under 50-way concurrent Round-Robin arrivals.                                                                                                                                                                                                                                                                    |
+| `6186230` | Blocked direct `stageId`/`status` changes in `DealService.update` (enforcing `moveDealStage` invariants), emitted `quota:updated` when editing or leaving `WON`, allowed closed-stage reordering without requiring `winLossReasonId`, linked `/deals` titles to `/deals/[id]`, and memoized `WinLossModal` `reasons` for clean `useEffect` deps.                                                                                                                                                                                                      |
+| `40bf338` | Updated `openTasksCountLoader` to query Phase 5 `Task` (`PENDING`/`IN_PROGRESS`, `deletedAt: null`) and migrated Lead `Task` and `Attachment` rows inside `convertLeadToDeal`.                                                                                                                                                                                                                                                                                                                                                                        |
+| `d12c24d` | Added forward-only migration `20261223075220_phase_5_hardening_quota_unique_outbox_lease` (`EmailOutbox.processingStartedAt` lease column/index + partial unique index `SalesQuota_org_team_period_key` `WHERE "scope" = 'TEAM'`), prioritized overdue/due-soon tasks (`dueAt` bound + `orderBy: asc`), skipped idle `jobExecutionLog` writes, respected `User.notificationPrefsJson`, added stuck `PROCESSING` outbox reclaim, retried concurrent `TEAM` quota `P2002` races, rejected missing FX rates, and sorted leaderboards with `Decimal.cmp`. |
+| `8d54cf9` | Added strict `parseDefaultPhoneCountry` helper for `createLead` pre-transaction phone parsing and aligned the `convertLeadToDeal` test selection set with `contactId`/`companyId`.                                                                                                                                                                                                                                                                                                                                                                    |
+
+---
+
 ## Forward-Compatible Extension Hooks Status
 
 | Hook / Registry                                         | Registration Location                                        | Current Status                                                                                             |
 | :------------------------------------------------------ | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
 | `PortfolioReassignmentRegistry`                         | `apps/api/src/modules/organizations/phase2-hooks.ts`         | Registered (`leads` + `deals` ownership reassignment inside `deactivateUser`'s `$transaction`).            |
 | `StageDealMigrationRegistry` (`StageDealMigrationHook`) | `apps/api/src/modules/organizations/phase2-hooks.ts`         | Registered (active Deal count + stage migration with `DealStageHistory` inside `deactivatePipelineStage`). |
-| `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts` | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL` with `deletedById` & active parent checks).               |
+| `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts` | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK` with `deletedById` & active parent checks).       |
 
-> **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated purging of soft-deleted B2/S3 objects is deferred to Phase 5 `CLEANUP_CRON`.
+> **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated purging of soft-deleted B2/S3 objects via `CLEANUP_CRON` is deferred to **Phase 9** (operational hardening).
 
 ---
 
 ## Latest Verification Results (Local Isolated Docker DB, No Browsers)
 
-- **Verified Commits:** DB, Turbo, codegen, and schema checks ran on `2a8d49c` against isolated local DB `bizpilot_phase3_sync_verify` (dropped after verification); `pnpm format:check` ran clean (exit `0`) on `50a6561` (pushed to `origin/phase-3-profiles-search`).
-- **Prisma Validate, Generate, Deploy & Diff:** **8 / 8** migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff --from-schema-datasource prisma --to-schema-datamodel prisma --script` returned `-- This is an empty migration.`):
+- **Prisma Validate, Generate, Deploy & Diff:** **11 / 11** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `11/11` and Phase 0–3 upgrade `8/8 → 11/11` databases):
   1. `000000000000_init_extensions`
   2. `20261216152929_phase_1_auth_tenancy_governance`
   3. `20261218093931_phase2_crm_indexes`
@@ -166,41 +216,36 @@
   6. `20261219132500_phase_2_hardening_and_indexes`
   7. `20261220160723_phase_3_attachments_saved_views_search`
   8. `20261221153333_phase_3_saved_view_presets_unique_index`
-- **Workspace Pipeline (`pnpm turbo lint typecheck test test:integration build --force --ui=stream`):** **18 / 18** tasks passed (`0 cached`, `1m48.177s`), plus `pnpm format:check` exit `0`, `graphql:schema` exit `0`, and `codegen` exit `0` (`0` schema/codegen drift):
+  9. `20261222192624_phase_4_kanban_notifications`
+  10. `20261223063946_phase_5_routing_tasks_quotas`
+  11. `20261223075220_phase_5_hardening_quota_unique_outbox_lease`
+- **Automated Checks (`NODE_OPTIONS` unset on production build, synthetic `API_PROXY_TARGET` & `NEXT_PUBLIC_SOCKET_URL`, unset `NEXT_PUBLIC_API_URL`):**
+  - `pnpm format:check`: exit `0`
+  - `graphql:schema` & `codegen`: exit `0` (zero drift)
   - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
-  - `@bizpilot/database:test`: **9 / 9** (`1/1` file, includes `origin/main` demo-seed unit tests)
-  - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file, includes demo-seed idempotency test)
-  - `@bizpilot/api:test`: **45 / 45** (`11/11` files):
-    - `health.test.ts`: **8 / 8**
-    - `demo-seed-auth.test.ts`: **1 / 1**
-    - `phase1-auth-security.test.ts`: **5 / 5**
-    - `phase1-offboarding-stages-logo.test.ts`: **4 / 4**
-    - `phase1-tenancy-rbac.test.ts`: **3 / 3**
-    - `phase1-audit-recycle.test.ts`: **2 / 2**
-    - `phase2-recycle-bin-adapters.test.ts`: **6 / 6**
-    - `phase2-verification-gate.test.ts`: **5 / 5**
-    - `phase3-feature2-profiles.test.ts`: **6 / 6**
-    - `phase3-attachments.test.ts`: **2 / 2**
-    - `phase3-search-saved-views.test.ts`: **3 / 3**
+  - `@bizpilot/database:test`: **9 / 9** (`1/1` file)
+  - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file)
+  - `@bizpilot/api:test`: **58 / 58** (`13/13` files, exit `0`, incl. `phase4-kanban-notifications.test.ts` **5/5** and `phase5-routing-tasks-quotas.test.ts` **8/8** with 50-way concurrent Round-Robin passing cleanly)
+  - `@bizpilot/api:typecheck` & `@bizpilot/api:lint`: exit `0`
   - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
-  - `@bizpilot/web:build`: **19** App Router `page.tsx` routes (including `/companies/[id]` and `/contacts/[id]`) + `/apple-icon` + `/icon.svg` + `/_not-found` + Next.js middleware (`35 kB`) compiled cleanly with synthetic `API_PROXY_TARGET` / `NEXT_PUBLIC_SOCKET_URL` and unset `NEXT_PUBLIC_API_URL`.
+  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`1m1.855s`, `apps/web/.next/standalone` absent, **24** App Router page routes + `/apple-icon`, `/icon.svg`, `/_not-found`, Middleware `35 kB`).
 - **Pending / Not Yet Executed:**
-  - Opening and merging the GitHub PR (`phase-3-profiles-search` → `main` via merge commit).
-  - Automatic Render deploy applying the `2` new Phase 3 migrations on live Neon PostgreSQL.
-  - Manual post-merge smoke tests on `https://crm-platform-cyphex.vercel.app` and `https://bizpilot-api-sote.onrender.com` (`Ctrl+K` search, `/contacts/[id]`, `/companies/[id]`, B2 attachment upload/download, and Saved Views).
+  - Reviewing & pushing `phase-4-kanban-notifications/utsho` and opening/merging the PR into `main`.
+  - Automatic Render deploy applying the `3` new Phase 4–5 migrations on live Neon PostgreSQL.
+  - Manual post-merge smoke tests on `https://crm-platform-cyphex.vercel.app` and `https://bizpilot-api-sote.onrender.com` (`/pipeline`, `/deals/[id]`, `/settings/routing`, `/tasks`, `/quotas`, and header `NotificationBell`).
 
 ---
 
 ## Known Deferred Items
 
-- **Soft-Deleted Attachment S3/B2 Purge Lifecycle:** Deferred to Phase 5 `CLEANUP_CRON` (per ADR-0003).
-- **`migration_lock.toml` cleanup & Phase 4 frontend carry-overs:** Intentionally deferred out of the Phase 3 sync/hardening PR.
+- **Soft-Deleted Attachment S3/B2 Purge Lifecycle (`CLEANUP_CRON`):** Deferred to **Phase 9** (operational hardening, per ADR-0003).
+- **`migration_lock.toml` cleanup & minor UI polish:** Tasks Create modal entity-link inputs and `TASK` restore parent/assignee checks are deferred to later hardening passes.
 
 ---
 
-## Phase 4 Readiness Notes
+## Phase 6 Handoff Notes
 
-- Phase 4 (`implementation_plan.md` §8 — `Notification` model, `pipelineBoard` / `stageDeals`, optimistic-concurrency `moveDealStage`, `DealStageHistory`, mandatory `WinLossReason`, Socket.IO multi-user room sync, and persistent notification center) can build directly on `DealService`, `PipelineStage`, `WinLossReason`, `stageLoader`, `winLossReasonLoader`, and `ActivityService` Deal-to-timeline propagation.
-- Single-node in-memory Socket.IO works directly on the existing Render Free instance using `CORS_ALLOWED_ORIGINS` and `JWT_ACCESS_SECRET` (no new required Vercel or Render env vars; direct WSS connects via `NEXT_PUBLIC_SOCKET_URL`).
-- Keep `CRON_ENABLED=false` on Neon Free until Phase 5 cron intervals are tuned to stay within Neon's `100` CU-hour/month free quota.
+- Ready to merge `phase-4-kanban-notifications/utsho` into `main` and begin **Phase 6** (`implementation_plan.md` §10 — Product/Service Catalog, atomic sequential versioned Quotations, SSRF-safe branded PDF builder, and Web-to-Lead capture).
+- Single-node in-memory Socket.IO runs cleanly on the existing Render Free instance using `CORS_ALLOWED_ORIGINS` and `JWT_ACCESS_SECRET` (zero new required Vercel or Render env vars; direct WSS connects via `NEXT_PUBLIC_SOCKET_URL`).
+- Keep `CRON_ENABLED=false` on Neon Free until `OUTBOX_POLL_CRON` / `TASK_REMINDER_CRON` intervals are tuned to stay within Neon's `100` CU-hour/month free quota.
 - Regenerate `apps/api/src/graphql/schema.graphql` (`pnpm --filter @bizpilot/api graphql:schema`) and `apps/web/src/graphql/generated.ts` (`pnpm --filter @bizpilot/web codegen`) after every GraphQL schema change.

@@ -49,6 +49,8 @@ export const leadDedupPolicySchema = z.enum(["SKIP", "MERGE", "ERROR"]);
 
 export const createLeadSchema = leadIdentitySchema.extend({
   dedupPolicy: leadDedupPolicySchema.optional().default("SKIP"),
+  autoAssign: z.boolean().optional().default(false),
+  routingRuleId: uuidSchema.nullish(),
 });
 
 export const checkLeadDuplicateSchema = z.object({

@@ -2,6 +2,7 @@ import type {
   Activity,
   Attachment,
   BizPilotPrismaClient,
+  DealStageHistory,
   Organization,
   PipelineStage,
   Prisma,
@@ -57,6 +58,7 @@ export interface AppDataLoaders {
     string
   >;
   readonly attachmentsByEntityLoader: DataLoader<TenantEntityKey, Attachment[], string>;
+  readonly dealStageHistoryByDealLoader: DataLoader<TenantEntityKey, DealStageHistory[], string>;
   readonly openTasksCountLoader: DataLoader<TenantEntityKey, number, string>;
   readonly firstTimelinePageByEntityLoader: DataLoader<TenantEntityKey, TimelineCursorPage, string>;
 }
@@ -317,12 +319,11 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
       const idSet = new Set(ids);
       const rows =
         ids.length > 0
-          ? await deps.prisma.activity.findMany({
+          ? await deps.prisma.task.findMany({
               where: {
                 organizationId,
                 deletedAt: null,
-                dueAt: { not: null },
-                completedAt: null,
+                status: { in: ["PENDING", "IN_PROGRESS"] },
                 OR: [
                   { companyId: { in: ids } },
                   { contactId: { in: ids } },
@@ -476,6 +477,30 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
     dealsByContactLoader,
     leadOwnershipHistoryByLeadLoader,
     attachmentsByEntityLoader,
+    dealStageHistoryByDealLoader: new DataLoader<TenantEntityKey, DealStageHistory[], string>(
+      async (keys) => {
+        const organizationId = deps.organizationId;
+        if (!organizationId) return keys.map(() => []);
+        const dealIds = Array.from(
+          new Set(keys.filter((key) => key.orgId === organizationId).map((key) => key.id)),
+        );
+        const rows =
+          dealIds.length > 0
+            ? await deps.prisma.dealStageHistory.findMany({
+                where: { organizationId, dealId: { in: dealIds } },
+                orderBy: [{ movedAt: "desc" }, { id: "desc" }],
+              })
+            : [];
+        const grouped = new Map<string, DealStageHistory[]>();
+        for (const row of rows) {
+          const list = grouped.get(row.dealId) ?? [];
+          list.push(row);
+          grouped.set(row.dealId, list);
+        }
+        return keys.map((key) => (key.orgId === organizationId ? (grouped.get(key.id) ?? []) : []));
+      },
+      { cacheKeyFn: (key) => `${key.orgId}:${key.id}` },
+    ),
     openTasksCountLoader,
     firstTimelinePageByEntityLoader,
   };

@@ -404,6 +404,8 @@ export const phase2TypeDefs = /* GraphQL */ `
     tags: [String!]
     ownerId: UUID
     dedupPolicy: LeadDedupPolicy
+    autoAssign: Boolean
+    routingRuleId: UUID
   }
 
   input UpdateLeadInput {

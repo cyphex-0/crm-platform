@@ -2,6 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -158,8 +159,6 @@ export default function DealsPage() {
               title: values.title,
               value: values.value,
               currency: values.currency.toUpperCase(),
-              status: values.status,
-              stageId: values.stageId,
               ...optionalValues,
               version: editing.version,
             },
@@ -302,17 +301,25 @@ export default function DealsPage() {
                   {deals.map((deal) => (
                     <tr key={deal.id}>
                       <td className="px-4 py-3">
-                        <button
-                          type="button"
+                        <Link
+                          href={`/deals/${deal.id}`}
                           className="font-medium text-primary hover:underline"
-                          onClick={() => setDetailId(deal.id)}
                         >
                           {deal.title}
-                        </button>
-                        <div className="text-xs text-muted-foreground">
-                          {deal.expectedCloseDate
-                            ? `Close ${new Date(deal.expectedCloseDate).toLocaleDateString()}`
-                            : "No close date"}
+                        </Link>
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <span>
+                            {deal.expectedCloseDate
+                              ? `Close ${new Date(deal.expectedCloseDate).toLocaleDateString()}`
+                              : "No close date"}
+                          </span>
+                          <button
+                            type="button"
+                            className="underline-offset-2 hover:text-foreground hover:underline"
+                            onClick={() => setDetailId(deal.id)}
+                          >
+                            Quick view
+                          </button>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">
@@ -427,7 +434,11 @@ export default function DealsPage() {
               <label htmlFor="deal-stage" className="text-sm font-medium">
                 Pipeline stage
               </label>
-              <SelectField id="deal-stage" {...form.register("stageId")}>
+              <SelectField
+                id="deal-stage"
+                disabled={Boolean(editing)}
+                {...form.register("stageId")}
+              >
                 <option value="">Select a stage</option>
                 {(stagesData?.pipelineStages ?? []).map((stage) => (
                   <option key={stage.id} value={stage.id}>
@@ -435,6 +446,11 @@ export default function DealsPage() {
                   </option>
                 ))}
               </SelectField>
+              {editing ? (
+                <p className="text-xs text-muted-foreground">
+                  Move stages from the Pipeline board or deal workspace to enforce Win/Loss rules.
+                </p>
+              ) : null}
               {form.formState.errors.stageId ? (
                 <p className="text-xs text-destructive">{form.formState.errors.stageId.message}</p>
               ) : null}
@@ -443,7 +459,11 @@ export default function DealsPage() {
               <label htmlFor="deal-status" className="text-sm font-medium">
                 Status
               </label>
-              <SelectField id="deal-status" {...form.register("status")}>
+              <SelectField
+                id="deal-status"
+                disabled={Boolean(editing)}
+                {...form.register("status")}
+              >
                 {Object.values(DealStatus).map((status) => (
                   <option key={status} value={status}>
                     {status}

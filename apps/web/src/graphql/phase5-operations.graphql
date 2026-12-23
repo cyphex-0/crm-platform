@@ -1,0 +1,196 @@
+fragment Phase5RoutingRuleFields on RoutingRule {
+  id
+  organizationId
+  name
+  isActive
+  priority
+  strategy
+  matchConditionsJson {
+    sources
+  }
+  eligibleUserIdsJson
+  lastAssignedIndex
+  lastAssignedUserId
+  lastAssignedUser {
+    id
+    fullName
+  }
+  respectMaxActiveLeads
+  fallbackManagerId
+  fallbackManager {
+    id
+    fullName
+  }
+  createdAt
+  updatedAt
+}
+
+fragment Phase5TaskFields on Task {
+  id
+  organizationId
+  title
+  description
+  type
+  priority
+  status
+  dueAt
+  reminderMinutesBefore
+  reminderSentAt
+  overdueAlertSentAt
+  assigneeId
+  assignee {
+    id
+    fullName
+  }
+  createdById
+  createdBy {
+    id
+    fullName
+  }
+  leadId
+  lead {
+    id
+    firstName
+    lastName
+  }
+  contactId
+  contact {
+    id
+    firstName
+    lastName
+  }
+  companyId
+  company {
+    id
+    name
+  }
+  dealId
+  deal {
+    id
+    title
+  }
+  completedAt
+  version
+  createdAt
+  updatedAt
+}
+
+fragment Phase5QuotaProgressFields on QuotaProgress {
+  quota {
+    id
+    organizationId
+    userId
+    user {
+      id
+      fullName
+      role
+    }
+    scope
+    periodType
+    periodStart
+    periodEnd
+    targetAmount
+    currency
+    createdAt
+    updatedAt
+  }
+  achievedAmountBase
+  targetAmountBase
+  remainingGapBase
+  attainmentPercent
+  expectedPacePercent
+  wonDealsCount
+}
+
+query RoutingRules {
+  routingRules {
+    ...Phase5RoutingRuleFields
+  }
+}
+
+mutation UpsertRoutingRule($input: UpsertRoutingRuleInput!) {
+  upsertRoutingRule(input: $input) {
+    ...Phase5RoutingRuleFields
+  }
+}
+
+mutation ToggleMyRoutingAvailability($isAvailable: Boolean!) {
+  toggleMyRoutingAvailability(isAvailable: $isAvailable) {
+    id
+    isAvailableForRouting
+  }
+}
+
+mutation ReassignLeadOwner($leadId: UUID!, $newOwnerId: UUID!, $reason: String) {
+  reassignLeadOwner(leadId: $leadId, newOwnerId: $newOwnerId, reason: $reason) {
+    id
+    ownerId
+  }
+}
+
+query Tasks($filter: TaskFilterInput, $pagination: OffsetPaginationInput) {
+  tasks(filter: $filter, pagination: $pagination) {
+    items {
+      ...Phase5TaskFields
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+mutation CreateTask($input: CreateTaskInput!) {
+  createTask(input: $input) {
+    ...Phase5TaskFields
+  }
+}
+
+mutation UpdateTask($id: UUID!, $input: UpdateTaskInput!) {
+  updateTask(id: $id, input: $input) {
+    ...Phase5TaskFields
+  }
+}
+
+mutation CompleteTask($id: UUID!, $completionNote: String) {
+  completeTask(id: $id, completionNote: $completionNote) {
+    ...Phase5TaskFields
+  }
+}
+
+mutation SoftDeleteTask($id: UUID!, $version: Int!) {
+  softDeleteTask(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+
+query MyQuotaProgress($periodType: QuotaPeriodType) {
+  myQuotaProgress(periodType: $periodType) {
+    ...Phase5QuotaProgressFields
+  }
+}
+
+query QuotaLeaderboard($periodType: QuotaPeriodType, $periodStart: Date) {
+  quotaLeaderboard(periodType: $periodType, periodStart: $periodStart) {
+    ...Phase5QuotaProgressFields
+  }
+}
+
+mutation UpsertSalesQuota($input: UpsertSalesQuotaInput!) {
+  upsertSalesQuota(input: $input) {
+    id
+    userId
+    scope
+    periodType
+    periodStart
+    periodEnd
+    targetAmount
+    currency
+  }
+}
+
+mutation DeleteSalesQuota($id: UUID!) {
+  deleteSalesQuota(id: $id)
+}

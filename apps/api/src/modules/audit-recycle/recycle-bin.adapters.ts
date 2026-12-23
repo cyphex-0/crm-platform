@@ -199,6 +199,20 @@ const dealSelect = {
 } satisfies Prisma.DealSelect;
 type DealRecord = Prisma.DealGetPayload<{ select: typeof dealSelect }>;
 
+const taskSelect = {
+  id: true,
+  title: true,
+  type: true,
+  priority: true,
+  status: true,
+  dueAt: true,
+  assigneeId: true,
+  deletedAt: true,
+  deletedById: true,
+  version: true,
+} satisfies Prisma.TaskSelect;
+type TaskRecord = Prisma.TaskGetPayload<{ select: typeof taskSelect }>;
+
 export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): void {
   const adapters: RecycleBinAdapter[] = [
     createAdapter<LeadRecord>({
@@ -427,6 +441,52 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
           companyId: record.companyId,
           contactId: record.contactId,
           ownerId: record.ownerId,
+        },
+      }),
+    }),
+    createAdapter<TaskRecord>({
+      entityType: "TASK",
+      countDeleted: (prisma, organizationId) =>
+        prisma.task.count({ where: { organizationId, deletedAt: { not: null } } }),
+      findDeleted: (prisma, organizationId, skip, take) =>
+        prisma.task.findMany({
+          where: { organizationId, deletedAt: { not: null } },
+          select: taskSelect,
+          orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+          skip,
+          take,
+        }),
+      findDeletedById: (tx, organizationId, id) =>
+        tx.task.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+          select: taskSelect,
+        }),
+      restore: async (tx, organizationId, id, version) =>
+        (
+          await tx.task.updateMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+            data: { deletedAt: null, deletedById: null, version: { increment: 1 } },
+          })
+        ).count,
+      purge: async (tx, organizationId, id, version) =>
+        (
+          await tx.task.deleteMany({
+            where: { id, organizationId, deletedAt: { not: null }, version },
+          })
+        ).count,
+      displayName: (record) => record.title,
+      toItem: (record) => ({
+        id: record.id,
+        displayName: record.title,
+        subtitle: `${record.type} | ${record.priority} | ${record.status}`,
+        deletedAt: requireDeletedAt("Task", record.deletedAt),
+        deletedById: record.deletedById,
+        metadataJson: {
+          type: record.type,
+          priority: record.priority,
+          status: record.status,
+          dueAt: record.dueAt.toISOString(),
+          assigneeId: record.assigneeId,
         },
       }),
     }),

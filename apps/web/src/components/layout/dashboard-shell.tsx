@@ -3,13 +3,17 @@
 import {
   Building2,
   BriefcaseBusiness,
+  CheckSquare,
   ContactRound,
   GitBranch,
   History,
+  Kanban,
   LayoutDashboard,
   LogOut,
   Menu,
+  Route,
   Settings,
+  Target,
   Trash2,
   UserRoundPlus,
   Users,
@@ -24,6 +28,7 @@ import { useAuth } from "../../providers/auth-provider";
 import { useSocket } from "../../providers/socket-provider";
 import { Badge, Button, SkeletonTable } from "../ui";
 import { GlobalSearchTrigger } from "../crm/global-search-modal";
+import { NotificationBell } from "./notification-bell";
 import { OrgLogoImage } from "./org-logo-image";
 
 interface NavItem {
@@ -55,10 +60,28 @@ const NAV_ITEMS: readonly NavItem[] = [
     requiredPermission: Permission.COMPANIES_READ,
   },
   {
+    href: "/pipeline",
+    label: "Pipeline",
+    icon: Kanban,
+    requiredPermission: Permission.DEALS_READ,
+  },
+  {
     href: "/deals",
     label: "Deals",
     icon: BriefcaseBusiness,
     requiredPermission: Permission.DEALS_READ,
+  },
+  {
+    href: "/tasks",
+    label: "Tasks",
+    icon: CheckSquare,
+    requiredPermission: Permission.TASKS_READ,
+  },
+  {
+    href: "/quotas",
+    label: "Quotas",
+    icon: Target,
+    requiredPermission: Permission.QUOTAS_READ,
   },
   {
     href: "/settings",
@@ -78,6 +101,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Pipeline & Reasons",
     icon: GitBranch,
     requiredPermission: Permission.ORG_SETTINGS_READ,
+  },
+  {
+    href: "/settings/routing",
+    label: "Lead Routing",
+    icon: Route,
+    requiredPermission: Permission.ROUTING_READ,
   },
   {
     href: "/audit-log",
@@ -280,6 +309,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
 
             <div className="flex min-w-0 items-center gap-3">
               <GlobalSearchTrigger />
+              <NotificationBell />
               <div className="hidden min-w-0 text-right sm:block">
                 <p className="truncate text-sm font-medium text-foreground">
                   {activeUser.fullName}
