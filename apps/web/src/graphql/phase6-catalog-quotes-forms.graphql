@@ -1,0 +1,220 @@
+query CatalogItems($filter: CatalogItemFilterInput, $pagination: OffsetPaginationInput) {
+  catalogItems(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      organizationId
+      sku
+      name
+      description
+      category
+      unit
+      unitPrice
+      currency
+      defaultTaxRate
+      maxDiscountPercent
+      isActive
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+
+mutation CreateCatalogItem($input: CreateCatalogItemInput!) {
+  createCatalogItem(input: $input) {
+    id
+    sku
+    name
+    unitPrice
+    currency
+    defaultTaxRate
+    maxDiscountPercent
+    isActive
+    version
+  }
+}
+
+mutation UpdateCatalogItem($id: UUID!, $input: UpdateCatalogItemInput!) {
+  updateCatalogItem(id: $id, input: $input) {
+    id
+    sku
+    name
+    unitPrice
+    currency
+    defaultTaxRate
+    maxDiscountPercent
+    isActive
+    version
+  }
+}
+
+mutation SoftDeleteCatalogItem($id: UUID!, $version: Int!) {
+  softDeleteCatalogItem(id: $id, version: $version) {
+    id
+    deletedAt
+  }
+}
+
+query QuotationsByDeal($dealId: UUID!) {
+  quotationsByDeal(dealId: $dealId) {
+    id
+    quoteGroupId
+    quoteNumber
+    version
+    publicShareToken
+    dealId
+    companyId
+    contactId
+    status
+    currency
+    exchangeRateToBase
+    subtotal
+    discountTotal
+    taxTotal
+    grandTotal
+    grandTotalBase
+    validUntil
+    paymentTerms
+    notes
+    syncDealAmount
+    createdAt
+    updatedAt
+    createdBy {
+      id
+      fullName
+    }
+    lineItems {
+      id
+      catalogItemId
+      sortOrder
+      skuSnapshot
+      nameSnapshot
+      descriptionSnapshot
+      unitSnapshot
+      quantity
+      unitPrice
+      discountPercent
+      taxRate
+      lineSubtotal
+      lineDiscount
+      lineTax
+      lineTotal
+    }
+  }
+}
+
+mutation CreateQuotation($input: CreateQuotationInput!) {
+  createQuotation(input: $input) {
+    id
+    quoteNumber
+    version
+    status
+    grandTotal
+    currency
+  }
+}
+
+mutation ReviseQuotation($input: ReviseQuotationInput!) {
+  reviseQuotation(input: $input) {
+    id
+    quoteNumber
+    version
+    status
+    grandTotal
+    currency
+  }
+}
+
+mutation UpdateQuotationStatus($id: UUID!, $status: QuotationStatus!) {
+  updateQuotationStatus(id: $id, status: $status) {
+    id
+    status
+  }
+}
+
+mutation GenerateQuotationShareToken($id: UUID!) {
+  generateQuotationShareToken(id: $id) {
+    id
+    publicShareToken
+  }
+}
+
+mutation SoftDeleteQuotation($id: UUID!) {
+  softDeleteQuotation(id: $id) {
+    id
+    deletedAt
+  }
+}
+
+query WebLeadForms {
+  webLeadForms {
+    id
+    name
+    publicKey
+    webhookSecretPreview
+    fieldsSchemaJson {
+      key
+      label
+      type
+      required
+      placeholder
+      enabled
+    }
+    stylingJson {
+      heading
+      subheading
+      buttonLabel
+      accentColor
+      thankYouMessage
+    }
+    allowedOriginsJson
+    defaultSource
+    routingRuleId
+    autoAssign
+    duplicatePolicy
+    honeypotFieldName
+    isActive
+    createdAt
+    updatedAt
+  }
+}
+
+mutation CreateWebLeadForm($input: CreateWebLeadFormInput!) {
+  createWebLeadForm(input: $input) {
+    form {
+      id
+      name
+      publicKey
+      webhookSecretPreview
+      isActive
+    }
+    webhookSecretOnce
+  }
+}
+
+mutation UpdateWebLeadForm($id: UUID!, $input: UpdateWebLeadFormInput!) {
+  updateWebLeadForm(id: $id, input: $input) {
+    id
+    name
+    isActive
+    updatedAt
+  }
+}
+
+mutation RotateWebLeadFormSecret($id: UUID!) {
+  rotateWebLeadFormSecret(id: $id) {
+    form {
+      id
+      webhookSecretPreview
+    }
+    webhookSecretOnce
+  }
+}
+
+mutation DeleteWebLeadForm($id: UUID!) {
+  deleteWebLeadForm(id: $id)
+}

@@ -11,12 +11,14 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Package,
   Route,
   Settings,
   Target,
   Trash2,
   UserRoundPlus,
   Users,
+  Webhook,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -78,6 +80,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     requiredPermission: Permission.TASKS_READ,
   },
   {
+    href: "/catalog",
+    label: "Catalog",
+    icon: Package,
+    requiredPermission: Permission.CATALOG_READ,
+  },
+  {
     href: "/quotas",
     label: "Quotas",
     icon: Target,
@@ -107,6 +115,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Lead Routing",
     icon: Route,
     requiredPermission: Permission.ROUTING_READ,
+  },
+  {
+    href: "/settings/web-forms",
+    label: "Web Forms",
+    icon: Webhook,
+    requiredPermission: Permission.WEBFORMS_READ,
   },
   {
     href: "/audit-log",
