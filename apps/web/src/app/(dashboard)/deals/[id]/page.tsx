@@ -16,6 +16,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   ActivityEntityType,
+  AiSummaryEntityType,
   useDealWorkspaceQuery,
   useMoveDealStageMutation,
   usePipelineStagesQuery,
@@ -26,6 +27,8 @@ import { Permission, hasPermission } from "../../../../lib/permissions";
 import { useAuth } from "../../../../providers/auth-provider";
 import { useSocket } from "../../../../providers/socket-provider";
 import { useToast } from "../../../../providers/toast-provider";
+import { DraftEmailModal, DraftWithAiButton } from "../../../../components/ai/draft-email-modal";
+import { InteractionSummaryCard } from "../../../../components/ai/interaction-summary-card";
 import { ActivityTimelinePane } from "../../../../components/crm/activity-timeline-pane";
 import { AttachmentsPane } from "../../../../components/crm/attachments-pane";
 import { WinLossModal } from "../../../../components/pipeline/win-loss-modal";
@@ -67,6 +70,7 @@ export default function DealWorkspacePage() {
   const [tab, setTab] = useState<WorkspaceTab>("timeline");
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [aiEmailOpen, setAiEmailOpen] = useState(false);
   const [pendingClosedStage, setPendingClosedStage] = useState<{
     id: string;
     name: string;
@@ -100,6 +104,8 @@ export default function DealWorkspacePage() {
   const canDelete = Boolean(user && hasPermission(user.role, Permission.DEALS_DELETE));
   const canAttachWrite = Boolean(user && hasPermission(user.role, Permission.ATTACHMENTS_WRITE));
   const canAttachDelete = Boolean(user && hasPermission(user.role, Permission.ATTACHMENTS_DELETE));
+  const canUseAi = Boolean(user && hasPermission(user.role, Permission.AI_USE));
+  const canWriteTasks = Boolean(user && hasPermission(user.role, Permission.TASKS_WRITE));
 
   useEffect(() => {
     if (lastReconnectedAt) {
@@ -116,9 +122,11 @@ export default function DealWorkspacePage() {
     };
     socket.on("deal:moved", handleEvent);
     socket.on("deal:updated", handleEvent);
+    socket.on("deal:risk_updated", handleEvent);
     return () => {
       socket.off("deal:moved", handleEvent);
       socket.off("deal:updated", handleEvent);
+      socket.off("deal:risk_updated", handleEvent);
     };
   }, [socket, dealId, refetch]);
 
@@ -271,7 +279,8 @@ export default function DealWorkspacePage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canUseAi ? <DraftWithAiButton onClick={() => setAiEmailOpen(true)} /> : null}
           {canWrite ? (
             <Button variant="secondary" size="sm" onClick={openEditModal}>
               <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
@@ -430,15 +439,24 @@ export default function DealWorkspacePage() {
           </div>
 
           {tab === "timeline" ? (
-            <ActivityTimelinePane
-              entityType={ActivityEntityType.Deal}
-              entityId={deal.id}
-              initialItems={deal.timeline.items}
-              initialTotalCount={deal.timeline.totalCount}
-              initialHasNextPage={deal.timeline.pageInfo.hasNextPage}
-              initialEndCursor={deal.timeline.pageInfo.endCursor ?? null}
-              onMutated={() => void refetch()}
-            />
+            <div className="space-y-6">
+              {canUseAi ? (
+                <InteractionSummaryCard
+                  entityType={AiSummaryEntityType.Deal}
+                  entityId={deal.id}
+                  canCreateTask={canWriteTasks}
+                />
+              ) : null}
+              <ActivityTimelinePane
+                entityType={ActivityEntityType.Deal}
+                entityId={deal.id}
+                initialItems={deal.timeline.items}
+                initialTotalCount={deal.timeline.totalCount}
+                initialHasNextPage={deal.timeline.pageInfo.hasNextPage}
+                initialEndCursor={deal.timeline.pageInfo.endCursor ?? null}
+                onMutated={() => void refetch()}
+              />
+            </div>
           ) : null}
 
           {tab === "attachments" ? (
@@ -559,6 +577,15 @@ export default function DealWorkspacePage() {
         destructive
         loading={deleting}
         onConfirm={() => void handleDelete()}
+      />
+
+      <DraftEmailModal
+        open={aiEmailOpen}
+        onOpenChange={setAiEmailOpen}
+        entityType={AiSummaryEntityType.Deal}
+        entityId={deal.id}
+        defaultToEmail={deal.contact?.email ?? null}
+        onSent={() => void refetch()}
       />
     </div>
   );

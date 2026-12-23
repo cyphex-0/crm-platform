@@ -28,6 +28,7 @@ fragment Phase4DealCardFields on Deal {
     id
     firstName
     lastName
+    email
   }
   ownerId
   owner {

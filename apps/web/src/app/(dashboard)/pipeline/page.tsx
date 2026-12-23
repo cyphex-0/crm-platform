@@ -16,6 +16,7 @@ import { AlertTriangle, List, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  SavedViewEntityType,
   useCreateDealMutation,
   useMoveDealStageMutation,
   useOrganizationUsersQuery,
@@ -23,6 +24,7 @@ import {
   useStageDealsLazyQuery,
   type Phase4DealCardFieldsFragment,
 } from "../../../graphql/generated";
+import { SavedViewsBar, type SavedViewItem } from "../../../components/crm/saved-views-bar";
 import { Permission, hasPermission } from "../../../lib/permissions";
 import { useAuth } from "../../../providers/auth-provider";
 import { useSocket } from "../../../providers/socket-provider";
@@ -154,11 +156,13 @@ export default function PipelinePage() {
     socket.on("deal:moved", handleSync);
     socket.on("deal:updated", handleSync);
     socket.on("deal:deleted", handleSync);
+    socket.on("deal:risk_updated", handleSync);
     return () => {
       socket.off("deal:created", handleSync);
       socket.off("deal:moved", handleSync);
       socket.off("deal:updated", handleSync);
       socket.off("deal:deleted", handleSync);
+      socket.off("deal:risk_updated", handleSync);
     };
   }, [socket, refetch]);
 
@@ -507,6 +511,26 @@ export default function PipelinePage() {
           <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
           <span>At Risk Only</span>
         </button>
+
+        <SavedViewsBar
+          entityType={SavedViewEntityType.Deal}
+          currentSearch={search}
+          onApplyView={(view: SavedViewItem | null) => {
+            if (!view) {
+              setSearch("");
+              setOwnerFilter("");
+              setAtRiskOnly(false);
+              return;
+            }
+            const filters =
+              view.filtersJson && typeof view.filtersJson === "object"
+                ? (view.filtersJson as Record<string, unknown>)
+                : {};
+            setSearch(typeof filters.search === "string" ? filters.search : "");
+            setOwnerFilter(typeof filters.ownerId === "string" ? filters.ownerId : "");
+            setAtRiskOnly(Boolean(filters.isAtRisk));
+          }}
+        />
       </div>
 
       {loading && columns.length === 0 ? (
