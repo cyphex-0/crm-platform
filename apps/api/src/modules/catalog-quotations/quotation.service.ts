@@ -237,9 +237,7 @@ export class QuotationService {
           : toDecimal("100");
 
     const catalogIds = Array.from(
-      new Set(
-        rawLines.map((line) => line.catalogItemId).filter((id): id is string => Boolean(id)),
-      ),
+      new Set(rawLines.map((line) => line.catalogItemId).filter((id): id is string => Boolean(id))),
     );
     const catalogItems =
       catalogIds.length > 0
@@ -276,8 +274,7 @@ export class QuotationService {
         );
       }
 
-      const taxRateStr =
-        line.taxRate ?? catalogItem?.defaultTaxRate.toFixed(2) ?? defaultTaxRate;
+      const taxRateStr = line.taxRate ?? catalogItem?.defaultTaxRate.toFixed(2) ?? defaultTaxRate;
       const discountPercentStr = line.discountPercent ?? "0.00";
       const requestedDiscount = toDecimal(discountPercentStr);
 
@@ -289,7 +286,11 @@ export class QuotationService {
         if (exceedsCatalogCap) {
           throw new ForbiddenError(
             `Discount ${requestedDiscount.toFixed(2)}% on "${name}" exceeds catalog limit of ${catalogCap!.toFixed(2)}%`,
-            { lineIndex: i, catalogItemId: catalogItem?.id, maxDiscountPercent: catalogCap!.toFixed(2) },
+            {
+              lineIndex: i,
+              catalogItemId: catalogItem?.id,
+              maxDiscountPercent: catalogCap!.toFixed(2),
+            },
           );
         }
         if (exceedsRoleCap) {
@@ -315,7 +316,11 @@ export class QuotationService {
             roleCapPercent: roleCap.toFixed(2),
           });
         }
-      } else if (actor.role === "ADMIN" && (exceedsCatalogCap || requestedDiscount.greaterThan(toDecimal(parsedPolicies.managerMaxDiscountPercent)))) {
+      } else if (
+        actor.role === "ADMIN" &&
+        (exceedsCatalogCap ||
+          requestedDiscount.greaterThan(toDecimal(parsedPolicies.managerMaxDiscountPercent)))
+      ) {
         overrides.push({
           lineIndex: i,
           name,

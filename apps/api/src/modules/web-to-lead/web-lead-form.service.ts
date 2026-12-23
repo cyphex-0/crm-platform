@@ -6,7 +6,7 @@ import {
   type DuplicatePolicy,
   type LeadSource,
 } from "@bizpilot/shared";
-import { Prisma, type BizPilotPrismaClient, type WebLeadForm } from "@bizpilot/database";
+import type { Prisma, BizPilotPrismaClient, WebLeadForm } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type { RequestMeta } from "../common/request-meta.js";
@@ -49,7 +49,9 @@ function toDto(record: WebLeadForm): WebLeadFormDto {
     ? (record.fieldsSchemaJson as unknown as WebFormFieldConfig[])
     : [];
   const styling =
-    record.stylingJson && typeof record.stylingJson === "object" && !Array.isArray(record.stylingJson)
+    record.stylingJson &&
+    typeof record.stylingJson === "object" &&
+    !Array.isArray(record.stylingJson)
       ? webFormStylingSchema.parse(record.stylingJson)
       : webFormStylingSchema.parse({});
   const allowedOrigins = Array.isArray(record.allowedOriginsJson)
@@ -212,7 +214,9 @@ export class WebLeadFormService {
           ...(input.defaultSource !== undefined ? { defaultSource: input.defaultSource } : {}),
           ...(input.routingRuleId !== undefined ? { routingRuleId: input.routingRuleId } : {}),
           ...(input.autoAssign !== undefined ? { autoAssign: input.autoAssign } : {}),
-          ...(input.duplicatePolicy !== undefined ? { duplicatePolicy: input.duplicatePolicy } : {}),
+          ...(input.duplicatePolicy !== undefined
+            ? { duplicatePolicy: input.duplicatePolicy }
+            : {}),
           ...(input.honeypotFieldName !== undefined
             ? { honeypotFieldName: input.honeypotFieldName }
             : {}),

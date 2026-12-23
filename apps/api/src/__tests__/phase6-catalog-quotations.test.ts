@@ -276,7 +276,13 @@ describe("Phase 6: Catalog, Atomic Quotations & Bounded PDF Engine", () => {
       input: {
         dealId: deal.id,
         lineItems: [
-          { name: "Custom Service", unit: "hr", quantity: "1", unitPrice: "100", discountPercent: "12.00" },
+          {
+            name: "Custom Service",
+            unit: "hr",
+            quantity: "1",
+            unitPrice: "100",
+            discountPercent: "12.00",
+          },
         ],
       },
     });
@@ -348,7 +354,9 @@ describe("Phase 6: Catalog, Atomic Quotations & Bounded PDF Engine", () => {
       },
     );
     expect(revised.errors).toBeUndefined();
-    expect(revised.data?.reviseQuotation.quoteNumber).toBe(mgrOverride.data!.createQuotation.quoteNumber);
+    expect(revised.data?.reviseQuotation.quoteNumber).toBe(
+      mgrOverride.data!.createQuotation.quoteNumber,
+    );
     expect(revised.data?.reviseQuotation.version).toBe(2);
     // 3 * 1000 = 3000; 10% disc = 300; taxable = 2700; 15% tax = 405; total = 3105.00
     expect(Number(revised.data?.reviseQuotation.grandTotal)).toBe(3105);
@@ -470,7 +478,9 @@ describe("Phase 6: Catalog, Atomic Quotations & Bounded PDF Engine", () => {
 
   it("returns 503 with Retry-After when PDF Semaphore is saturated", async () => {
     const busyEngine = new PdfEngineService({ maxConcurrent: 1, renderTimeoutMs: 5000 });
-    const busyHarness = await createLiveTestHarness({ envOverrides: { PDF_MAX_CONCURRENT_RENDERS: "1" } });
+    const busyHarness = await createLiveTestHarness({
+      envOverrides: { PDF_MAX_CONCURRENT_RENDERS: "1" },
+    });
     try {
       const org = await registerOrganization(busyHarness, "SemaphoreOrg");
       const stage = await busyHarness.prisma.pipelineStage.findFirstOrThrow({

@@ -20,7 +20,10 @@ import { QuotationBuilderModal } from "./quotation-builder-modal";
 
 type QuotationRow = QuotationsByDealQuery["quotationsByDeal"][number];
 
-const STATUS_BADGE: Record<QuotationStatus, "neutral" | "primary" | "success" | "destructive" | "warning"> = {
+const STATUS_BADGE: Record<
+  QuotationStatus,
+  "neutral" | "primary" | "success" | "destructive" | "warning"
+> = {
   [QuotationStatus.Draft]: "neutral",
   [QuotationStatus.Sent]: "primary",
   [QuotationStatus.Viewed]: "warning",
@@ -197,7 +200,11 @@ export function DealQuotationsTab({
                   <Badge variant={STATUS_BADGE[q.status]}>{q.status}</Badge>
                 </div>
                 <p className="text-sm font-semibold tabular-nums text-foreground">
-                  {q.currency} {Number(q.grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  {q.currency}{" "}
+                  {Number(q.grandTotal).toLocaleString(undefined, {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {q.lineItems.length} item(s) • By {q.createdBy?.fullName ?? "Team Member"} •{" "}

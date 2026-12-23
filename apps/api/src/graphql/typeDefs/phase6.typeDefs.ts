@@ -254,7 +254,10 @@ export const phase6TypeDefs = /* GraphQL */ `
   }
 
   extend type Query {
-    catalogItems(filter: CatalogItemFilterInput, pagination: OffsetPaginationInput): CatalogItemPage!
+    catalogItems(
+      filter: CatalogItemFilterInput
+      pagination: OffsetPaginationInput
+    ): CatalogItemPage!
     quotationsByDeal(dealId: UUID!): [Quotation!]!
     quotation(id: UUID!): Quotation!
     webLeadForms: [WebLeadForm!]!

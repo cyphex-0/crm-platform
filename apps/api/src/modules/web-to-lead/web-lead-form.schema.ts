@@ -16,7 +16,10 @@ export const webFormFieldSchema = z.object({
     .trim()
     .min(1)
     .max(64)
-    .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/, "Field key must start with a letter and use alphanumeric/underscore"),
+    .regex(
+      /^[a-zA-Z][a-zA-Z0-9_]*$/,
+      "Field key must start with a letter and use alphanumeric/underscore",
+    ),
   label: nonEmptyStringSchema.max(120),
   type: z.enum(WEB_FORM_FIELD_TYPES),
   required: z.boolean().default(false),
@@ -26,7 +29,11 @@ export const webFormFieldSchema = z.object({
 
 export const webFormStylingSchema = z.object({
   heading: z.string().trim().max(160).default("Get in touch"),
-  subheading: z.string().trim().max(400).default("Share your details and our team will reach out shortly."),
+  subheading: z
+    .string()
+    .trim()
+    .max(400)
+    .default("Share your details and our team will reach out shortly."),
   buttonLabel: z.string().trim().min(1).max(60).default("Submit Inquiry"),
   accentColor: hexColorSchema.default("#2563EB"),
   thankYouMessage: z

@@ -25,7 +25,11 @@ import {
  * Clean extension seam for Phase 7 `LeadScoringService` without coupling Phase 6 to Phase 7.
  */
 export interface LeadScoringHook {
-  scoreLeadInTransaction(tx: Prisma.TransactionClient, leadId: string, organizationId: string): Promise<void>;
+  scoreLeadInTransaction(
+    tx: Prisma.TransactionClient,
+    leadId: string,
+    organizationId: string,
+  ): Promise<void>;
 }
 
 export interface PublicWebFormSchemaDto {
@@ -176,9 +180,11 @@ export class WebLeadIngestionService {
       (typeof rawPayload["fullName"] === "string" ? stripHtml(rawPayload["fullName"]) : "");
 
     const rawEmail =
-      sanitized["email"] ?? (typeof rawPayload["email"] === "string" ? stripHtml(rawPayload["email"]) : "");
+      sanitized["email"] ??
+      (typeof rawPayload["email"] === "string" ? stripHtml(rawPayload["email"]) : "");
     const rawPhone =
-      sanitized["phone"] ?? (typeof rawPayload["phone"] === "string" ? stripHtml(rawPayload["phone"]) : "");
+      sanitized["phone"] ??
+      (typeof rawPayload["phone"] === "string" ? stripHtml(rawPayload["phone"]) : "");
     const rawCompany =
       sanitized["companyName"] ??
       sanitized["company"] ??
@@ -207,12 +213,16 @@ export class WebLeadIngestionService {
     }
 
     const defaultPhoneCountry = parseDefaultPhoneCountry(settings.defaultPhoneCountry);
-    const normalizedPhone = rawPhone ? normalizeOrganizationPhone(rawPhone, defaultPhoneCountry) : null;
+    const normalizedPhone = rawPhone
+      ? normalizeOrganizationPhone(rawPhone, defaultPhoneCountry)
+      : null;
     if (rawPhone && !normalizedPhone) {
       throw new BadRequestError("Please provide a valid phone number", { field: "phone" });
     }
 
-    const { firstName, lastName } = splitName(rawName || normalizedEmail || normalizedPhone || "Lead");
+    const { firstName, lastName } = splitName(
+      rawName || normalizedEmail || normalizedPhone || "Lead",
+    );
     const fullName = `${firstName} ${lastName}`.trim();
 
     const customFields: Record<string, string> = {};

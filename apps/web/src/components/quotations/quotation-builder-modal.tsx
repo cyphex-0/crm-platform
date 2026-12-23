@@ -256,11 +256,7 @@ function QuotationBuilderBody({
         </label>
         <label className="block space-y-1">
           <span className="text-xs font-medium text-foreground">Valid Until</span>
-          <Input
-            type="date"
-            value={validUntil}
-            onChange={(e) => setValidUntil(e.target.value)}
-          />
+          <Input type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
         </label>
         <div className="flex items-end">
           <label className="flex items-center gap-2 pb-2 text-xs font-medium text-foreground">
@@ -380,7 +376,9 @@ function QuotationBuilderBody({
               />
             </label>
           ) : (
-            <span>One or more line items exceed the catalog discount cap. Manager approval required.</span>
+            <span>
+              One or more line items exceed the catalog discount cap. Manager approval required.
+            </span>
           )}
         </div>
       ) : null}
@@ -504,7 +502,9 @@ export function QuotationBuilderModal({
           initialLines={initialLines}
           initialCurrency={reviseSource?.currency ?? dealCurrency}
           initialValidUntil={
-            reviseSource?.validUntil ? new Date(reviseSource.validUntil).toISOString().slice(0, 10) : ""
+            reviseSource?.validUntil
+              ? new Date(reviseSource.validUntil).toISOString().slice(0, 10)
+              : ""
           }
           initialPaymentTerms={reviseSource?.paymentTerms ?? ""}
           initialNotes={reviseSource?.notes ?? ""}

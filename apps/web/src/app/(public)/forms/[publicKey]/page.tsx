@@ -49,7 +49,9 @@ export default function HostedWebLeadFormPage() {
     fetch(url)
       .then(async (res) => {
         if (!res.ok) {
-          throw new Error(res.status === 404 ? "This form is unavailable or inactive." : "Unable to load form.");
+          throw new Error(
+            res.status === 404 ? "This form is unavailable or inactive." : "Unable to load form.",
+          );
         }
         return (await res.json()) as PublicFormSchema;
       })
@@ -117,7 +119,9 @@ export default function HostedWebLeadFormPage() {
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
         <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm">
           <h1 className="text-lg font-semibold text-slate-900">Form Unavailable</h1>
-          <p className="mt-2 text-sm text-slate-600">{loadError ?? "This form could not be found."}</p>
+          <p className="mt-2 text-sm text-slate-600">
+            {loadError ?? "This form could not be found."}
+          </p>
         </div>
       </main>
     );
@@ -127,10 +131,7 @@ export default function HostedWebLeadFormPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
         <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <CheckCircle2
-            className="mx-auto h-10 w-10 text-emerald-600"
-            aria-hidden="true"
-          />
+          <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" aria-hidden="true" />
           <h1 className="mt-4 text-xl font-semibold text-slate-900">Inquiry Received</h1>
           <p className="mt-2 text-sm text-slate-600">{thankYou}</p>
           <p className="mt-6 text-xs text-slate-400">{schema.organizationName}</p>
@@ -187,7 +188,9 @@ export default function HostedWebLeadFormPage() {
                     rows={4}
                     placeholder={field.placeholder ?? undefined}
                     value={val}
-                    onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    onChange={(e) =>
+                      setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                    }
                     className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/20"
                   />
                 ) : (
@@ -198,7 +201,9 @@ export default function HostedWebLeadFormPage() {
                     required={field.required}
                     placeholder={field.placeholder ?? undefined}
                     value={val}
-                    onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    onChange={(e) =>
+                      setValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                    }
                     className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 shadow-sm focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/20"
                   />
                 )}

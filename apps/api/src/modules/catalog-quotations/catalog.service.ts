@@ -225,7 +225,12 @@ export class CatalogService {
         if (input.isActive !== undefined) data.isActive = input.isActive;
 
         const updatedCount = await tx.catalogItem.updateMany({
-          where: { id, organizationId: actor.organizationId, deletedAt: null, version: input.version },
+          where: {
+            id,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+            version: input.version,
+          },
           data,
         });
         if (updatedCount.count !== 1) {

@@ -156,7 +156,9 @@ describe("Phase 6: Web-to-Lead Capture & HMAC Webhook", () => {
     expect(honeyRes.status).toBe(201);
     expect(honeyRes.body.leadId).toBeNull();
     expect(
-      await harness.prisma.lead.count({ where: { organizationId: org.id, normalizedEmail: "bot@spam.example.com" } }),
+      await harness.prisma.lead.count({
+        where: { organizationId: org.id, normalizedEmail: "bot@spam.example.com" },
+      }),
     ).toBe(0);
 
     // Valid public POST creates lead, strips HTML, routes to rep, creates notification
@@ -172,7 +174,9 @@ describe("Phase 6: Web-to-Lead Capture & HMAC Webhook", () => {
     expect(validRes.body.accepted).toBe(true);
     expect(validRes.body.deduplicated).toBe(false);
 
-    const lead = await harness.prisma.lead.findUniqueOrThrow({ where: { id: validRes.body.leadId } });
+    const lead = await harness.prisma.lead.findUniqueOrThrow({
+      where: { id: validRes.body.leadId },
+    });
     expect(lead.fullName).toBe("Jane Prospect");
     expect(lead.notes).toBe("Interested in ERP");
     expect(lead.ownerId).toBe(rep.id);
@@ -267,7 +271,9 @@ describe("Phase 6: Web-to-Lead Capture & HMAC Webhook", () => {
         {
           input: {
             name: "Burst Form",
-            fieldsSchemaJson: [{ key: "email", label: "Email", type: "email", required: true, enabled: true }],
+            fieldsSchemaJson: [
+              { key: "email", label: "Email", type: "email", required: true, enabled: true },
+            ],
           },
         },
       );

@@ -26,11 +26,46 @@ interface FieldDraft {
 }
 
 const DEFAULT_FIELDS: FieldDraft[] = [
-  { key: "name", label: "Full Name", type: WebFormFieldType.Text, required: true, enabled: true, placeholder: "Jane Doe" },
-  { key: "email", label: "Work Email", type: WebFormFieldType.Email, required: true, enabled: true, placeholder: "jane@company.com" },
-  { key: "phone", label: "Phone Number", type: WebFormFieldType.Phone, required: false, enabled: true, placeholder: "+1 555 000 0000" },
-  { key: "companyName", label: "Company", type: WebFormFieldType.Text, required: false, enabled: true, placeholder: "Acme Corp" },
-  { key: "message", label: "How can we help?", type: WebFormFieldType.Textarea, required: false, enabled: true, placeholder: "Tell us about your project…" },
+  {
+    key: "name",
+    label: "Full Name",
+    type: WebFormFieldType.Text,
+    required: true,
+    enabled: true,
+    placeholder: "Jane Doe",
+  },
+  {
+    key: "email",
+    label: "Work Email",
+    type: WebFormFieldType.Email,
+    required: true,
+    enabled: true,
+    placeholder: "jane@company.com",
+  },
+  {
+    key: "phone",
+    label: "Phone Number",
+    type: WebFormFieldType.Phone,
+    required: false,
+    enabled: true,
+    placeholder: "+1 555 000 0000",
+  },
+  {
+    key: "companyName",
+    label: "Company",
+    type: WebFormFieldType.Text,
+    required: false,
+    enabled: true,
+    placeholder: "Acme Corp",
+  },
+  {
+    key: "message",
+    label: "How can we help?",
+    type: WebFormFieldType.Textarea,
+    required: false,
+    enabled: true,
+    placeholder: "Tell us about your project…",
+  },
 ];
 
 export function WebFormBuilderModal({
@@ -53,7 +88,9 @@ export function WebFormBuilderModal({
 
   const [name, setName] = useState("");
   const [heading, setHeading] = useState("Get in touch");
-  const [subheading, setSubheading] = useState("Share your details and our team will respond promptly.");
+  const [subheading, setSubheading] = useState(
+    "Share your details and our team will respond promptly.",
+  );
   const [buttonLabel, setButtonLabel] = useState("Submit Inquiry");
   const [accentColor, setAccentColor] = useState("#2563EB");
   const [thankYouMessage, setThankYouMessage] = useState(
@@ -104,7 +141,9 @@ export function WebFormBuilderModal({
       setSubheading("Share your details and our team will respond promptly.");
       setButtonLabel("Submit Inquiry");
       setAccentColor("#2563EB");
-      setThankYouMessage("Thank you! Your inquiry has been received and our team will reach out shortly.");
+      setThankYouMessage(
+        "Thank you! Your inquiry has been received and our team will reach out shortly.",
+      );
       setAllowedOriginsText("");
       setDefaultSource(LeadSource.Website);
       setRoutingRuleId("");
@@ -202,7 +241,10 @@ export function WebFormBuilderModal({
       title={form ? "Edit Web-to-Lead Form" : "Create Web-to-Lead Form"}
       description="Configure fields, routing, duplicate handling, and allowed website origins."
     >
-      <form onSubmit={(e) => void handleSubmit(e)} className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+      <form
+        onSubmit={(e) => void handleSubmit(e)}
+        className="max-h-[75vh] space-y-4 overflow-y-auto pr-1"
+      >
         {error ? (
           <div
             role="alert"
@@ -246,7 +288,9 @@ export function WebFormBuilderModal({
               onChange={(e) => setDuplicatePolicy(e.target.value as DuplicatePolicy)}
               className="h-9 w-full rounded-md border border-border bg-background px-2.5 text-sm text-foreground"
             >
-              <option value={DuplicatePolicy.AttachNoteAndNotify}>Attach Note & Notify Owner</option>
+              <option value={DuplicatePolicy.AttachNoteAndNotify}>
+                Attach Note & Notify Owner
+              </option>
               <option value={DuplicatePolicy.CreateNewLead}>Always Create New Lead</option>
             </select>
           </label>

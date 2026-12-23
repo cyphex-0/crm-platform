@@ -1,4 +1,10 @@
-import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  createHmac,
+  randomBytes,
+  timingSafeEqual,
+} from "node:crypto";
 
 export interface EncryptedSecretPayload {
   encrypted: string;
@@ -24,7 +30,10 @@ function parseMasterKey(hexKey: string): Buffer {
   return key;
 }
 
-export function encryptWebhookSecret(plaintext: string, masterKeyHex: string): EncryptedSecretPayload {
+export function encryptWebhookSecret(
+  plaintext: string,
+  masterKeyHex: string,
+): EncryptedSecretPayload {
   const key = parseMasterKey(masterKeyHex);
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);

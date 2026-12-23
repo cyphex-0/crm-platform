@@ -1,11 +1,18 @@
 import { createRequire } from "node:module";
 import { ServiceUnavailableError } from "@bizpilot/shared";
-import type { TDocumentDefinitions, TFontDictionary, Content, TableCell } from "pdfmake/interfaces.js";
+import type {
+  TDocumentDefinitions,
+  TFontDictionary,
+  Content,
+  TableCell,
+} from "pdfmake/interfaces.js";
 
 const require = createRequire(import.meta.url);
 // pdfmake 0.2.x ships CommonJS PdfPrinter; loading via createRequire avoids ESM interop issues.
 const PdfPrinter = require("pdfmake") as new (fonts: TFontDictionary) => {
-  createPdfKitDocument(docDefinition: TDocumentDefinitions): NodeJS.ReadableStream & { end(): void };
+  createPdfKitDocument(
+    docDefinition: TDocumentDefinitions,
+  ): NodeJS.ReadableStream & { end(): void };
 };
 
 const STANDARD_FONTS: TFontDictionary = {
@@ -192,9 +199,7 @@ function buildQuotationDocDefinition(payload: QuotationPdfPayload): TDocumentDef
       margin: [0, 0, 0, 20],
     },
     {
-      canvas: [
-        { type: "line", x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, lineColor: "#E2E8F0" },
-      ],
+      canvas: [{ type: "line", x1: 0, y1: 0, x2: 515, y2: 0, lineWidth: 1, lineColor: "#E2E8F0" }],
       margin: [0, 0, 0, 14],
     },
     {
@@ -204,7 +209,9 @@ function buildQuotationDocDefinition(payload: QuotationPdfPayload): TDocumentDef
           stack: [
             { text: "PREPARED FOR", style: "sectionLabel" },
             {
-              text: sanitizePdfText(payload.companyName ?? payload.contactName ?? payload.dealTitle),
+              text: sanitizePdfText(
+                payload.companyName ?? payload.contactName ?? payload.dealTitle,
+              ),
               fontSize: 10.5,
               bold: true,
               color: "#0F172A",
@@ -221,7 +228,11 @@ function buildQuotationDocDefinition(payload: QuotationPdfPayload): TDocumentDef
           width: "auto",
           stack: [
             { text: "QUOTE DETAILS", style: "sectionLabel" },
-            { text: `Deal: ${sanitizePdfText(payload.dealTitle)}`, fontSize: 8.5, color: "#334155" },
+            {
+              text: `Deal: ${sanitizePdfText(payload.dealTitle)}`,
+              fontSize: 8.5,
+              color: "#334155",
+            },
             {
               text: `Issued: ${sanitizePdfText(payload.issuedAt)}`,
               fontSize: 8.5,

@@ -136,7 +136,11 @@ export const phase6Resolvers = {
       const input = updateWebLeadFormSchema.parse(args.input);
       return ctx.services.webLeadFormService.update(auth, id, input, ctx.requestMeta);
     },
-    rotateWebLeadFormSecret: async (_parent: unknown, args: { id: string }, ctx: GraphQLContext) => {
+    rotateWebLeadFormSecret: async (
+      _parent: unknown,
+      args: { id: string },
+      ctx: GraphQLContext,
+    ) => {
       const auth = await requireGqlPermission(ctx, Permission.WEBFORMS_MANAGE);
       const { id } = webLeadFormIdSchema.parse(args);
       return ctx.services.webLeadFormService.rotateSecret(auth, id, ctx.requestMeta);
@@ -159,8 +163,11 @@ export const phase6Resolvers = {
       });
       return rows.map(toLineItemDto);
     },
-    deal: (parent: { dealId: string; organizationId: string }, _args: unknown, ctx: GraphQLContext) =>
-      ctx.loaders.dealLoader.load({ orgId: parent.organizationId, id: parent.dealId }),
+    deal: (
+      parent: { dealId: string; organizationId: string },
+      _args: unknown,
+      ctx: GraphQLContext,
+    ) => ctx.loaders.dealLoader.load({ orgId: parent.organizationId, id: parent.dealId }),
     company: (
       parent: { companyId: string | null; organizationId: string },
       _args: unknown,

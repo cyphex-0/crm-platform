@@ -99,66 +99,58 @@ export function createWebLeadRouter(deps: WebLeadRouterDeps): Router {
     },
   );
 
-  router.post(
-    "/public/web-to-lead/:publicKey",
-    deps.publicRateLimiter,
-    async (req, res, next) => {
-      try {
-        const publicKey = String(req.params.publicKey ?? "");
-        const form = await deps.ingestionService.findActiveFormByPublicKey(publicKey);
-        const allowed = applyPublicCors(
-          res,
-          req.header("origin"),
-          resolveAllowedOrigins(form.allowedOriginsJson),
-        );
-        if (!allowed) {
-          next(new ForbiddenError("Origin is not permitted for this form"));
-          return;
-        }
-        const payload =
-          req.body && typeof req.body === "object" && !Array.isArray(req.body)
-            ? (req.body as Record<string, unknown>)
-            : {};
-        const result = await deps.ingestionService.ingestLead(form, payload, {
-          ipAddress: req.ip ?? null,
-          userAgent: req.header("user-agent") ?? null,
-          requestId: req.requestId,
-        });
-        res.status(201).json(result);
-      } catch (err) {
-        next(err);
+  router.post("/public/web-to-lead/:publicKey", deps.publicRateLimiter, async (req, res, next) => {
+    try {
+      const publicKey = String(req.params.publicKey ?? "");
+      const form = await deps.ingestionService.findActiveFormByPublicKey(publicKey);
+      const allowed = applyPublicCors(
+        res,
+        req.header("origin"),
+        resolveAllowedOrigins(form.allowedOriginsJson),
+      );
+      if (!allowed) {
+        next(new ForbiddenError("Origin is not permitted for this form"));
+        return;
       }
-    },
-  );
+      const payload =
+        req.body && typeof req.body === "object" && !Array.isArray(req.body)
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await deps.ingestionService.ingestLead(form, payload, {
+        ipAddress: req.ip ?? null,
+        userAgent: req.header("user-agent") ?? null,
+        requestId: req.requestId,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
-  router.post(
-    "/webhooks/leads/:publicKey",
-    deps.publicRateLimiter,
-    async (req, res, next) => {
-      try {
-        const publicKey = String(req.params.publicKey ?? "");
-        const form = await deps.ingestionService.findActiveFormByPublicKey(publicKey);
-        deps.ingestionService.verifyWebhookRequest({
-          form,
-          rawBody: req.rawBody,
-          timestampHeader: req.header("x-bizpilot-timestamp"),
-          signatureHeader: req.header("x-bizpilot-signature"),
-        });
-        const payload =
-          req.body && typeof req.body === "object" && !Array.isArray(req.body)
-            ? (req.body as Record<string, unknown>)
-            : {};
-        const result = await deps.ingestionService.ingestLead(form, payload, {
-          ipAddress: req.ip ?? null,
-          userAgent: req.header("user-agent") ?? null,
-          requestId: req.requestId,
-        });
-        res.status(201).json(result);
-      } catch (err) {
-        next(err);
-      }
-    },
-  );
+  router.post("/webhooks/leads/:publicKey", deps.publicRateLimiter, async (req, res, next) => {
+    try {
+      const publicKey = String(req.params.publicKey ?? "");
+      const form = await deps.ingestionService.findActiveFormByPublicKey(publicKey);
+      deps.ingestionService.verifyWebhookRequest({
+        form,
+        rawBody: req.rawBody,
+        timestampHeader: req.header("x-bizpilot-timestamp"),
+        signatureHeader: req.header("x-bizpilot-signature"),
+      });
+      const payload =
+        req.body && typeof req.body === "object" && !Array.isArray(req.body)
+          ? (req.body as Record<string, unknown>)
+          : {};
+      const result = await deps.ingestionService.ingestLead(form, payload, {
+        ipAddress: req.ip ?? null,
+        userAgent: req.header("user-agent") ?? null,
+        requestId: req.requestId,
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
 
   return router;
 }
