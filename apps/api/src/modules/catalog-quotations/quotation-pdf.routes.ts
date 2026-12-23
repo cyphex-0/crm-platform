@@ -10,6 +10,10 @@ export interface QuotationPdfRouterDeps {
   publicRateLimiter: RequestHandler;
 }
 
+function sanitizeHeaderFilename(filename: string): string {
+  return filename.replace(/[\r\n"\\]/g, "_").slice(0, 180) || "quotation.pdf";
+}
+
 export function createQuotationPdfRouter(deps: QuotationPdfRouterDeps): Router {
   const router = Router();
   const requireAuth = createRequireAuth(deps.prisma);
@@ -22,7 +26,10 @@ export function createQuotationPdfRouter(deps: QuotationPdfRouterDeps): Router {
         id,
       );
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${sanitizeHeaderFilename(filename)}"`,
+      );
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "private, no-store");
       res.status(200).send(buffer);
@@ -39,7 +46,10 @@ export function createQuotationPdfRouter(deps: QuotationPdfRouterDeps): Router {
         const shareToken = String(req.params.shareToken ?? "").trim();
         const { buffer, filename } = await deps.quotationService.generatePublicPdf(shareToken);
         res.setHeader("Content-Type", "application/pdf");
-        res.setHeader("Content-Disposition", `inline; filename="${filename}"`);
+        res.setHeader(
+          "Content-Disposition",
+          `inline; filename="${sanitizeHeaderFilename(filename)}"`,
+        );
         res.setHeader("X-Content-Type-Options", "nosniff");
         res.setHeader("Cache-Control", "no-store");
         res.status(200).send(buffer);

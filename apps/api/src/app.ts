@@ -16,6 +16,7 @@ import type { GraphQLContext, GraphQLServices } from "./graphql/context.js";
 import { createDataLoaders } from "./graphql/dataloaders.js";
 import { createDepthComplexityValidationRule } from "./graphql/plugins/complexity.plugin.js";
 import { createGraphQLErrorFormatter } from "./graphql/plugins/error-formatter.js";
+import { createGraphQLMetricsPlugin } from "./graphql/plugins/metrics.plugin.js";
 import { buildGraphQLSchema } from "./graphql/schema.js";
 import {
   AiGatewayService,
@@ -98,6 +99,7 @@ export interface AppDependencies {
   emailProvider?: EmailProviderAdapter;
   llmProvider?: LlmProviderAdapter | null;
   disconnectUserSockets?: (organizationId: string, userId: string) => Promise<void>;
+  getSocketCounts?: () => { connections: number; rooms: number };
   eventBus?: RealtimeEventBus;
   pdfEngineService?: PdfEngineService;
   portfolioReassignmentRegistry?: PortfolioReassignmentRegistry;
@@ -187,6 +189,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
         : env.AI_PROVIDER === "openai"
           ? env.OPENAI_MODEL
           : "none",
+    metrics,
   });
   const emailTemplateService = new EmailTemplateService(prisma, auditLogService);
   const emailTrackingService = new EmailTrackingService(
@@ -326,10 +329,19 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const app = express();
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
-  // 1. Security headers
+  // 1. Security headers (strict API CSP in production; cross-origin CORP for logos/pixels)
   app.use(
     helmet({
-      contentSecurityPolicy: isProduction ? undefined : false,
+      contentSecurityPolicy: isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+              baseUri: ["'none'"],
+              formAction: ["'none'"],
+            },
+          }
+        : false,
       crossOriginResourcePolicy: { policy: "cross-origin" },
     }),
   );
@@ -413,6 +425,8 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       checkPostgres,
       redis,
       metrics,
+      prisma,
+      getSocketCounts: deps.getSocketCounts,
     }),
   );
 
@@ -512,7 +526,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   );
 
   // 8. Apollo Server v4 mounted at /graphql
-  const plugins = [];
+  const plugins = [createGraphQLMetricsPlugin(metrics)];
   if (deps.httpServer) {
     plugins.push(ApolloServerPluginDrainHttpServer({ httpServer: deps.httpServer }));
   }

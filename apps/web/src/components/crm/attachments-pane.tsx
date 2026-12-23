@@ -201,7 +201,10 @@ export function AttachmentsPane({
         {uploading ? (
           <div className="space-y-1" aria-live="polite">
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-              <div className="h-full bg-primary transition-all" style={{ width: `${progress}%` }} />
+              <div
+                className="h-full bg-primary transition-[width]"
+                style={{ width: `${progress}%` }}
+              />
             </div>
             <p className="text-xs text-muted-foreground">Uploading... {progress}%</p>
           </div>

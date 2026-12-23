@@ -1,8 +1,8 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-8b-deal-collab-analytics` (branched from `origin/main` `33e06c2` after PR #12 merged Phase 8A)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6`, `Phase 7`, `Phase 8A`, `Phase 8B` (+ free-tier production deployment & demo experience on `main`)
-- **Overall Status:** **Phase 8 (8A + 8B) is 100% complete** and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO` `bizpilot-assets`, `Mailpit`): **15/15** forward-only migrations (empty `migrate diff`), **21/21** API test files (**82/82** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, **30** routes compiled including `/analytics`, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`, then **Phase 9** hardening.
+- **Active Feature Branch:** `phase-9-hardening-e2e-release` (branched from `origin/main` `77bcb07` after PR #13 merged Phase 8B)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6`, `Phase 7`, `Phase 8A`, `Phase 8B`, `Phase 9` (+ free-tier production deployment & demo experience on `main`)
+- **Overall Status:** **BizPilot CRM is 100% Complete (Phase 0A–Phase 9)** and hardened for production release against live local Docker services (`PostgreSQL`, `Redis`, `MinIO` `bizpilot-assets`, `Mailpit`): **15/15** forward-only migrations (zero schema changes in Phase 9), **CLEANUP_CRON** S3-first purge job, full **Prometheus `/metrics`** + **SIGTERM** graceful shutdown drill, **OWASP / Multi-Tenant / WCAG AA** hardening, **3-Role Playwright E2E** + **`k6` load/stress** suites, verified **`pg_dump`/`pg_restore` drill**, **`DEPLOYMENT.md`**, and **CI multi-stage Docker builds**.
 
 ---
 
@@ -22,6 +22,7 @@
 | **Phase 7**           | Weighted Lead Scoring, Stale Deal Risk Detection & AI Copilot                       | Complete | `20261223083936_phase_7_intelligence_ai_copilot`, `docs/adr/0004-phase7-scoring-risk-ai-gateway.md`, `apps/api/src/modules/{scoring-risk,ai-copilot}/`, `apps/api/src/infrastructure/ai/`, `/settings/scoring` |
 | **Phase 8A**          | Email Templates & Open/Click Tracking (F13) + Post-Sale Renewals & Lifecycle (F14)  | Complete | `20261223092103_phase_8a_email_templates_tracking`, `apps/api/src/modules/{email-engagement,renewals}/`, `apps/api/src/jobs/renewal-alerts.job.ts`, `/email-templates`, Company 360° Contract & Renewal widget |
 | **Phase 8B**          | Live Deal Presence & `@mentions` (F15) + CTE Analytics & CSV/PDF Exports (F11)      | Complete | `20261223094053_phase_8b_deal_mentions_analytics`, `apps/api/src/realtime/`, `apps/api/src/modules/analytics/`, `/analytics`, `/deals/[id]` Presence & `@mentions`, `/leads` `SavedViewsBar`                   |
+| **Phase 9**           | Hardening, `CLEANUP_CRON`, `/metrics`, OWASP/A11y, E2E/k6, DR Runbook & CI          | Complete | `apps/api/src/jobs/cleanup.job.ts`, `apps/api/src/graphql/plugins/metrics.plugin.ts`, `tests/e2e/*-journey.spec.ts`, `tests/load/*.k6.js`, `docs/operations/DEPLOYMENT.md`, `.github/workflows/ci.yml`         |
 
 ---
 
@@ -294,7 +295,7 @@
 | `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts`     | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK`, `CATALOG_ITEM`, `QUOTATION`, `EMAIL_TEMPLATE`).  |
 | `LeadScoringHook`                                       | `apps/api/src/modules/web-to-lead/web-lead-ingestion.service.ts` | **Wired** to `LeadScoringService` in `apps/api/src/app.ts` for atomic inbound web-to-lead scoring.         |
 
-> **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated purging of soft-deleted B2/S3 objects via `CLEANUP_CRON` is deferred to **Phase 9** (operational hardening).
+> **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated S3-first purging of aged soft-deleted `Attachment` objects (30-day default retention) and expired `CsvImportJob` artifacts via `CLEANUP_CRON` (`'job:cleanup'`) is now **implemented and tested in Phase 9** (`apps/api/src/jobs/cleanup.job.ts`).
 
 ---
 
@@ -332,14 +333,20 @@
 
 ## Known Deferred Items
 
-- **Soft-Deleted Attachment S3/B2 Purge Lifecycle (`CLEANUP_CRON`):** Deferred to **Phase 9** (operational hardening, per ADR-0003).
-- **`migration_lock.toml` cleanup & minor UI polish:** Tasks Create modal entity-link inputs and `TASK` restore parent/assignee checks are deferred to later hardening passes.
+- **`CLEANUP_CRON` S3/B2 Purge Lifecycle:** **Completed in Phase 9** (`apps/api/src/jobs/cleanup.job.ts`, S3-first purge for expired `CsvImportJob` artifacts and aged soft-deleted `Attachment` objects, plus expired auth tokens).
+- **`migration_lock.toml` cleanup & minor non-blocking UI polish:** Tasks Create modal entity-link inputs and `TASK` restore parent/assignee checks remain optional future enhancements.
 
 ---
 
-## Phase 9 Handoff Notes
+## Phase 9 Completion & Release Sign-Off
 
-- **Phase 8 (8A + 8B) is 100% complete** and ready to merge into `main` before beginning **Phase 9** (`implementation_plan.md` §13 — 3-Role E2E Journeys, `k6` load/stress tests, OWASP & tenant-isolation audit, Prometheus metrics, soft-deleted `Attachment` `CLEANUP_CRON` S3/B2 purge lifecycle, backup/DR drill, and deployment sign-off).
-- Zero new mandatory Render or Vercel environment variables were introduced in Phase 8B (`REDIS_URL`, `REDIS_REQUIRED`, `REDIS_KEY_PREFIX`, and `PDF_MAX_CONCURRENT_RENDERS` already existed in `env.ts` and `turbo.json`).
-- `RedisPresenceService` uses a practical 1-hour TTL (`DEFAULT_PRESENCE_ROOM_TTL_SECONDS = 3600`) refreshed on join/leave to prevent premature eviction while guaranteeing crash cleanup.
-- Regenerate `apps/api/src/graphql/schema.graphql` (`pnpm --filter @bizpilot/api graphql:schema`) and `apps/web/src/graphql/generated.ts` (`pnpm --filter @bizpilot/web codegen`) after every GraphQL schema change.
+- **Phase 9 Deliverables Implemented:**
+  - `apps/api/src/jobs/cleanup.job.ts` registered in `apps/api/src/index.ts` (`CLEANUP_CRON`, pinned advisory lock `'job:cleanup'`, idle log skipping, S3-first purge for `CsvImportJob` and `Attachment`).
+  - Full Prometheus metrics (`apps/api/src/infrastructure/metrics.ts`, `apps/api/src/graphql/plugins/metrics.plugin.ts`, Socket.IO gauges, `EmailOutbox` gauges, `JobScheduler` counters, AI latency/token counters) gated by `METRICS_BEARER_TOKEN`.
+  - Graceful `SIGTERM` shutdown drill & OWASP/multi-tenant/CSP/CSRF/open-redirect regression suites (`phase9-cleanup-job.test.ts`, `phase9-observability-shutdown.test.ts`, `phase9-security-owasp.test.ts`).
+  - WCAG AA & Web Interface Guidelines polish (strict API CSP in production, `Content-Disposition` filename sanitization, mobile nav focus rings, `global-search-modal` `focus-within` + `overscroll-contain`, `prefers-reduced-motion` guard, `touch-action: manipulation`, explicit `transition-[width]`).
+  - 3-role Playwright E2E suites (`tests/e2e/admin-journey.spec.ts`, `manager-journey.spec.ts`, `rep-collaboration-journey.spec.ts`, `helpers/e2e-utils.ts`) and `k6` load/stress benchmark suite (`tests/load/*.k6.js`, `tests/load/README.md`).
+  - Operations & Disaster Recovery runbook (`docs/operations/DEPLOYMENT.md`) with verified Docker `pg_dump -Fc` (`189.3K`) → `pg_restore` drill (exact match: `15` migrations, `41` base tables, `7` orgs, `7` users, `2` leads; temp DB & dump removed).
+  - Hardened `.github/workflows/ci.yml` (`prisma validate`, GraphQL schema/codegen drift gate, multi-stage `docker-builds` job for `apps/api/Dockerfile` and `apps/web/Dockerfile`).
+- **Protected Production Files:** Verified zero diff on `render.yaml`, `.gitignore`, `apps/web/next.config.ts`, `apps/web/vercel.json`, and `apps/api/src/infrastructure/storage/s3-storage.service.ts`.
+- **Database Schema:** Maintained cleanly at **15/15** forward-only migrations (zero schema changes in Phase 9).

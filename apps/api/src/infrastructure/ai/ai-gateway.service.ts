@@ -3,6 +3,7 @@ import type { BizPilotPrismaClient } from "@bizpilot/database";
 import type { Logger } from "pino";
 import type { z } from "zod";
 import type { AppEnv } from "../../config/env.js";
+import type { AppMetrics } from "../metrics.js";
 import type { RedisClient } from "../redis.js";
 import { GeminiAdapter } from "./gemini.adapter.js";
 import { OpenAIAdapter } from "./openai.adapter.js";
@@ -227,6 +228,7 @@ export class AiGatewayService {
       circuitBreakerCooldownMs: number;
       configuredProviderLabel?: AiProviderName | "disabled";
       configuredModelLabel?: string;
+      metrics?: AppMetrics;
     },
   ) {
     this.circuitBreaker = new AiCircuitBreaker(
@@ -295,6 +297,7 @@ export class AiGatewayService {
       this.deps.maxCallsPerUserHour,
     );
     if (!rateResult.allowed) {
+      this.deps.metrics?.aiRequestsTotal.labels(input.feature, providerLabel, "RATE_LIMITED").inc();
       await this.logUsage({
         organizationId: input.organizationId,
         userId: input.userId,
@@ -314,6 +317,7 @@ export class AiGatewayService {
 
     const breakerCheck = this.circuitBreaker.canExecute();
     if (!breakerCheck.allowed) {
+      this.deps.metrics?.aiRequestsTotal.labels(input.feature, providerLabel, "CIRCUIT_OPEN").inc();
       await this.logUsage({
         organizationId: input.organizationId,
         userId: input.userId,
@@ -342,6 +346,20 @@ export class AiGatewayService {
 
       this.circuitBreaker.recordSuccess();
       const latencyMs = Math.max(0, Date.now() - startedAt);
+      this.deps.metrics?.aiRequestsTotal.labels(input.feature, result.provider, "SUCCEEDED").inc();
+      this.deps.metrics?.aiRequestDurationSeconds
+        .labels(input.feature, result.provider, "SUCCEEDED")
+        .observe(latencyMs / 1000);
+      if (typeof result.promptTokens === "number" && result.promptTokens > 0) {
+        this.deps.metrics?.aiTokensTotal
+          .labels(input.feature, result.provider, "prompt")
+          .inc(result.promptTokens);
+      }
+      if (typeof result.completionTokens === "number" && result.completionTokens > 0) {
+        this.deps.metrics?.aiTokensTotal
+          .labels(input.feature, result.provider, "completion")
+          .inc(result.completionTokens);
+      }
       await this.logUsage({
         organizationId: input.organizationId,
         userId: input.userId,
@@ -357,6 +375,10 @@ export class AiGatewayService {
       return result;
     } catch (error) {
       const latencyMs = Math.max(0, Date.now() - startedAt);
+      this.deps.metrics?.aiRequestsTotal.labels(input.feature, providerLabel, "FAILED").inc();
+      this.deps.metrics?.aiRequestDurationSeconds
+        .labels(input.feature, providerLabel, "FAILED")
+        .observe(latencyMs / 1000);
       const errCode =
         error instanceof ExternalServiceError && typeof error.details?.errorCode === "string"
           ? error.details.errorCode

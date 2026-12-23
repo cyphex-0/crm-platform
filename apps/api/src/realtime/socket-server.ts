@@ -14,6 +14,7 @@ import { createAdapter } from "@socket.io/redis-adapter";
 import type { Logger } from "pino";
 import { Server as SocketIOServer } from "socket.io";
 import type { AppEnv } from "../config/env.js";
+import type { AppMetrics } from "../infrastructure/metrics.js";
 import type { RedisClient } from "../infrastructure/redis.js";
 import { verifyAccessToken } from "../middleware/auth-context.js";
 import { resolveActiveAuthContext } from "../middleware/rbac-guard.js";
@@ -24,6 +25,7 @@ import { authorizeDealRoomJoin } from "./room-authorizer.js";
 export interface SocketRuntime {
   io: SocketIOServer<ClientToServerEvents, ServerToClientEvents>;
   presence: PresenceService;
+  getCounts: () => { connections: number; rooms: number };
   disconnectUserSockets: (organizationId: string, userId: string) => Promise<void>;
   close: () => Promise<void>;
 }
@@ -52,6 +54,7 @@ export function createSocketServer(deps: {
   prisma: BizPilotPrismaClient;
   redis: RedisClient | null;
   logger: Logger;
+  metrics?: AppMetrics;
   presenceService?: PresenceService;
 }): SocketRuntime {
   const io = new SocketIOServer<ClientToServerEvents, ServerToClientEvents>(deps.httpServer, {
@@ -65,6 +68,26 @@ export function createSocketServer(deps: {
   const presence =
     deps.presenceService ??
     createPresenceService(deps.redis, deps.logger, deps.env.REDIS_KEY_PREFIX);
+
+  const getCounts = (): { connections: number; rooms: number } => {
+    const sockets = io.sockets.sockets;
+    let activeRooms = 0;
+    for (const [roomName] of io.sockets.adapter.rooms) {
+      if (!sockets.has(roomName)) {
+        activeRooms += 1;
+      }
+    }
+    return { connections: sockets.size, rooms: activeRooms };
+  };
+
+  const syncSocketMetrics = (): void => {
+    if (!deps.metrics) {
+      return;
+    }
+    const counts = getCounts();
+    deps.metrics.socketioActiveConnections.set(counts.connections);
+    deps.metrics.socketioActiveRooms.set(counts.rooms);
+  };
 
   let pubClient: RedisClient | null = null;
   let subClient: RedisClient | null = null;
@@ -155,6 +178,7 @@ export function createSocketServer(deps: {
 
     await socket.join(orgPipelineRoom(auth.organizationId));
     await socket.join(orgUserRoom(auth.organizationId, auth.userId));
+    syncSocketMetrics();
 
     socket.on("auth:refresh", async (payload) => {
       if (!payload || typeof payload.accessToken !== "string") {
@@ -195,6 +219,7 @@ export function createSocketServer(deps: {
         }
         await socket.join(decision.roomName);
         const userIds = await presence.join(decision.roomName, currentAuth.userId, socket.id);
+        syncSocketMetrics();
         await broadcastDealPresence(
           currentAuth.organizationId,
           decision.dealId,
@@ -219,6 +244,7 @@ export function createSocketServer(deps: {
         const roomName = orgDealRoom(currentAuth.organizationId, parsed.data);
         await socket.leave(roomName);
         const userIds = await presence.leave(roomName, currentAuth.userId, socket.id);
+        syncSocketMetrics();
         await broadcastDealPresence(
           currentAuth.organizationId,
           parsed.data,
@@ -248,6 +274,8 @@ export function createSocketServer(deps: {
         }
       } catch (err) {
         deps.logger.warn({ err, socketId: socket.id }, "Socket disconnect presence cleanup failed");
+      } finally {
+        syncSocketMetrics();
       }
     });
   });
@@ -255,6 +283,7 @@ export function createSocketServer(deps: {
   return {
     io,
     presence,
+    getCounts,
     disconnectUserSockets: async (organizationId: string, userId: string): Promise<void> => {
       io.in(orgUserRoom(organizationId, userId)).disconnectSockets(true);
     },
