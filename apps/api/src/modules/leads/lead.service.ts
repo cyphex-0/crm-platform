@@ -424,51 +424,188 @@ export class LeadService {
     }
 
     try {
+      const settings = await this.prisma.organizationSettings.findUnique({
+        where: { organizationId: actor.organizationId },
+        select: {
+          defaultPhoneCountry: true,
+          repVisibilityScope: true,
+          leadScoreHotThreshold: true,
+          leadScoreWarmThreshold: true,
+        },
+      });
+      if (!settings) {
+        throw new NotFoundError("Organization settings not found");
+      }
+      const normalizedPhone = normalizeOrganizationPhone(
+        input.phone,
+        input.phone ? settings.defaultPhoneCountry : undefined,
+      );
+      if (input.phone && !normalizedPhone) {
+        throw new BadRequestError("Phone must be a valid E.164 number");
+      }
+
       const pendingNotifications: NotificationDto[] = [];
-      const result = await this.prisma.$transaction(async (tx) => {
-        const settings = await tx.organizationSettings.findUnique({
-          where: { organizationId: actor.organizationId },
-          select: {
-            defaultPhoneCountry: true,
-            repVisibilityScope: true,
-            leadScoreHotThreshold: true,
-            leadScoreWarmThreshold: true,
-          },
-        });
-        if (!settings) {
-          throw new NotFoundError("Organization settings not found");
-        }
-        const defaultPhoneCountry = input.phone
-          ? await getDefaultPhoneCountry(tx, actor.organizationId)
-          : undefined;
-        const normalizedPhone = normalizeOrganizationPhone(input.phone, defaultPhoneCountry);
-        if (input.phone && !normalizedPhone) {
-          throw new BadRequestError("Phone must be a valid E.164 number");
-        }
-        // Check duplicates org-wide so OWN_ASSIGNED reps never create hidden cross-rep duplicates.
-        const duplicate = await this.findDuplicate(
-          tx,
-          actor.organizationId,
-          normalizedEmail,
-          normalizedPhone,
-        );
-        if (duplicate) {
-          if (duplicate.entityType === "CONTACT") {
-            throw new ConflictError(
-              "A contact already matches this email or phone in the organization",
-            );
-          }
-          const policy: LeadDedupPolicy = input.dedupPolicy ?? "SKIP";
-          if (policy === "ERROR") {
-            throw new ConflictError("A lead already matches this email or phone", {
-              duplicateMatch: duplicate.match,
+      const result = await this.prisma.$transaction(
+        async (tx) => {
+          // Check duplicates org-wide so OWN_ASSIGNED reps never create hidden cross-rep duplicates.
+          const duplicate = await this.findDuplicate(
+            tx,
+            actor.organizationId,
+            normalizedEmail,
+            normalizedPhone,
+          );
+          if (duplicate) {
+            if (duplicate.entityType === "CONTACT") {
+              throw new ConflictError(
+                "A contact already matches this email or phone in the organization",
+              );
+            }
+            const policy: LeadDedupPolicy = input.dedupPolicy ?? "SKIP";
+            if (policy === "ERROR") {
+              throw new ConflictError("A lead already matches this email or phone", {
+                duplicateMatch: duplicate.match,
+              });
+            }
+            if (policy === "SKIP") {
+              const lead = toLeadDto(duplicate.lead);
+              const dedup = {
+                action: "SKIPPED" as const,
+                matchedLeadId: duplicate.lead.id,
+                match: duplicate.match,
+                lead,
+              };
+              return {
+                lead,
+                dedupAction: dedup.action,
+                matchedLeadId: dedup.matchedLeadId,
+                duplicateMatch: dedup.match,
+                dedup,
+              };
+            }
+
+            const existing = duplicate.lead;
+            const data: Prisma.LeadUpdateManyMutationInput & {
+              email?: string | null;
+              normalizedEmail?: string | null;
+              phone?: string | null;
+              normalizedPhone?: string | null;
+              jobTitle?: string | null;
+              companyName?: string | null;
+              customSourceLabel?: string | null;
+              estimatedValue?: Prisma.Decimal | null;
+              notesSummary?: string | null;
+              ownerId?: string | null;
+            } = { version: { increment: 1 } };
+
+            const nextFirstName =
+              !existing.firstName.trim() && input.firstName.trim()
+                ? input.firstName
+                : existing.firstName;
+            const nextLastName =
+              !existing.lastName.trim() && input.lastName.trim()
+                ? input.lastName
+                : existing.lastName;
+            if (nextFirstName !== existing.firstName) data.firstName = nextFirstName;
+            if (nextLastName !== existing.lastName) data.lastName = nextLastName;
+            if (
+              !existing.fullName?.trim() ||
+              nextFirstName !== existing.firstName ||
+              nextLastName !== existing.lastName
+            ) {
+              data.fullName = buildFullName(nextFirstName, nextLastName);
+            }
+            if (!existing.jobTitle?.trim() && input.jobTitle?.trim()) {
+              data.jobTitle = input.jobTitle.trim();
+            }
+            if (!existing.companyName?.trim() && input.companyName?.trim()) {
+              data.companyName = input.companyName.trim();
+            }
+            if (!existing.customSourceLabel?.trim() && input.customSourceLabel?.trim()) {
+              data.customSourceLabel = input.customSourceLabel.trim();
+            }
+            if (!existing.email && input.email) {
+              data.email = input.email.trim();
+              data.normalizedEmail = normalizedEmail;
+            }
+            if (!existing.phone && normalizedPhone) {
+              data.phone = input.phone?.trim() ?? normalizedPhone;
+              data.normalizedPhone = normalizedPhone;
+            }
+            if (existing.score === 0 && input.score && input.score > 0) {
+              data.score = input.score;
+              data.scoreTier = computeScoreTier(
+                input.score,
+                settings.leadScoreHotThreshold,
+                settings.leadScoreWarmThreshold,
+              );
+            }
+            if (existing.estimatedValue === null && input.estimatedValue) {
+              data.estimatedValue = toDecimal(input.estimatedValue);
+            }
+            if (!existing.notes?.trim() && input.notes?.trim()) data.notes = input.notes.trim();
+            if (!existing.notesSummary?.trim() && input.notesSummary?.trim()) {
+              data.notesSummary = input.notesSummary.trim();
+            }
+            if (input.tags?.length) {
+              const mergedTags = Array.from(new Set([...existing.tags, ...input.tags]));
+              if (mergedTags.length !== existing.tags.length) data.tags = mergedTags;
+            }
+            const assignedNewOwner = !existing.ownerId && Boolean(input.ownerId);
+            if (assignedNewOwner && input.ownerId) {
+              await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
+              data.ownerId = input.ownerId;
+            }
+
+            const mergedCount = await tx.lead.updateMany({
+              where: {
+                id: existing.id,
+                organizationId: actor.organizationId,
+                deletedAt: null,
+                version: existing.version,
+              },
+              data,
             });
-          }
-          if (policy === "SKIP") {
-            const lead = toLeadDto(duplicate.lead);
+            if (mergedCount.count !== 1) {
+              throw new ConflictError("Lead changed while duplicate information was being merged");
+            }
+
+            if (assignedNewOwner && input.ownerId) {
+              await tx.leadOwnershipHistory.create({
+                data: {
+                  organizationId: actor.organizationId,
+                  leadId: existing.id,
+                  previousOwnerId: null,
+                  newOwnerId: input.ownerId,
+                  changedById: actor.userId,
+                  assignmentMode: "MANUAL",
+                  reason: "Assigned during duplicate lead merge",
+                },
+              });
+            }
+
+            const merged = await tx.lead.findFirst({
+              where: { id: existing.id, organizationId: actor.organizationId, deletedAt: null },
+            });
+            if (!merged) {
+              throw new ConflictError("Lead changed while duplicate information was being merged");
+            }
+
+            await this.auditLog.record(tx, {
+              organizationId: actor.organizationId,
+              actorId: actor.userId,
+              actorRole: actor.role,
+              action: "LEAD_DUPLICATE_MERGED",
+              entityType: "LEAD",
+              entityId: existing.id,
+              beforeJson: leadDtoToAuditJson(toLeadDto(existing)),
+              afterJson: leadDtoToAuditJson(toLeadDto(merged)),
+              ...meta,
+            });
+
+            const lead = toLeadDto(merged);
             const dedup = {
-              action: "SKIPPED" as const,
-              matchedLeadId: duplicate.lead.id,
+              action: "MERGED" as const,
+              matchedLeadId: existing.id,
               match: duplicate.match,
               lead,
             };
@@ -481,236 +618,105 @@ export class LeadService {
             };
           }
 
-          const existing = duplicate.lead;
-          const data: Prisma.LeadUpdateManyMutationInput & {
-            email?: string | null;
-            normalizedEmail?: string | null;
-            phone?: string | null;
-            normalizedPhone?: string | null;
-            jobTitle?: string | null;
-            companyName?: string | null;
-            customSourceLabel?: string | null;
-            estimatedValue?: Prisma.Decimal | null;
-            notesSummary?: string | null;
-            ownerId?: string | null;
-          } = { version: { increment: 1 } };
+          const effectiveOwnerId =
+            input.autoAssign && !input.ownerId && this.routingService
+              ? null
+              : input.ownerId === undefined &&
+                  actor.role === "REP" &&
+                  settings.repVisibilityScope === "OWN_ASSIGNED"
+                ? actor.userId
+                : (input.ownerId ?? null);
+          await this.assertOwnerInOrganization(tx, actor.organizationId, effectiveOwnerId);
 
-          const nextFirstName =
-            !existing.firstName.trim() && input.firstName.trim()
-              ? input.firstName
-              : existing.firstName;
-          const nextLastName =
-            !existing.lastName.trim() && input.lastName.trim() ? input.lastName : existing.lastName;
-          if (nextFirstName !== existing.firstName) data.firstName = nextFirstName;
-          if (nextLastName !== existing.lastName) data.lastName = nextLastName;
-          if (
-            !existing.fullName?.trim() ||
-            nextFirstName !== existing.firstName ||
-            nextLastName !== existing.lastName
-          ) {
-            data.fullName = buildFullName(nextFirstName, nextLastName);
-          }
-          if (!existing.jobTitle?.trim() && input.jobTitle?.trim()) {
-            data.jobTitle = input.jobTitle.trim();
-          }
-          if (!existing.companyName?.trim() && input.companyName?.trim()) {
-            data.companyName = input.companyName.trim();
-          }
-          if (!existing.customSourceLabel?.trim() && input.customSourceLabel?.trim()) {
-            data.customSourceLabel = input.customSourceLabel.trim();
-          }
-          if (!existing.email && input.email) {
-            data.email = input.email.trim();
-            data.normalizedEmail = normalizedEmail;
-          }
-          if (!existing.phone && normalizedPhone) {
-            data.phone = input.phone?.trim() ?? normalizedPhone;
-            data.normalizedPhone = normalizedPhone;
-          }
-          if (existing.score === 0 && input.score && input.score > 0) {
-            data.score = input.score;
-            data.scoreTier = computeScoreTier(
-              input.score,
-              settings.leadScoreHotThreshold,
-              settings.leadScoreWarmThreshold,
-            );
-          }
-          if (existing.estimatedValue === null && input.estimatedValue) {
-            data.estimatedValue = toDecimal(input.estimatedValue);
-          }
-          if (!existing.notes?.trim() && input.notes?.trim()) data.notes = input.notes.trim();
-          if (!existing.notesSummary?.trim() && input.notesSummary?.trim()) {
-            data.notesSummary = input.notesSummary.trim();
-          }
-          if (input.tags?.length) {
-            const mergedTags = Array.from(new Set([...existing.tags, ...input.tags]));
-            if (mergedTags.length !== existing.tags.length) data.tags = mergedTags;
-          }
-          const assignedNewOwner = !existing.ownerId && Boolean(input.ownerId);
-          if (assignedNewOwner && input.ownerId) {
-            await this.assertOwnerInOrganization(tx, actor.organizationId, input.ownerId);
-            data.ownerId = input.ownerId;
-          }
-
-          const mergedCount = await tx.lead.updateMany({
-            where: {
-              id: existing.id,
+          const score = input.score ?? 0;
+          let lead = await tx.lead.create({
+            data: {
               organizationId: actor.organizationId,
-              deletedAt: null,
-              version: existing.version,
+              firstName: input.firstName,
+              lastName: input.lastName,
+              fullName: buildFullName(input.firstName, input.lastName),
+              jobTitle: input.jobTitle ?? null,
+              companyName: input.companyName ?? null,
+              customSourceLabel: input.customSourceLabel ?? null,
+              email: input.email ?? null,
+              normalizedEmail,
+              phone: input.phone ?? null,
+              normalizedPhone,
+              status: input.status,
+              source: input.source,
+              score,
+              scoreTier: computeScoreTier(
+                score,
+                settings.leadScoreHotThreshold,
+                settings.leadScoreWarmThreshold,
+              ),
+              estimatedValue:
+                input.estimatedValue !== undefined && input.estimatedValue !== null
+                  ? toDecimal(input.estimatedValue)
+                  : null,
+              notes: input.notes ?? null,
+              notesSummary: input.notesSummary ?? null,
+              tags: input.tags ?? [],
+              ownerId: effectiveOwnerId,
             },
-            data,
           });
-          if (mergedCount.count !== 1) {
-            throw new ConflictError("Lead changed while duplicate information was being merged");
-          }
 
-          if (assignedNewOwner && input.ownerId) {
+          if (effectiveOwnerId) {
             await tx.leadOwnershipHistory.create({
               data: {
                 organizationId: actor.organizationId,
-                leadId: existing.id,
+                leadId: lead.id,
                 previousOwnerId: null,
-                newOwnerId: input.ownerId,
+                newOwnerId: effectiveOwnerId,
                 changedById: actor.userId,
                 assignmentMode: "MANUAL",
-                reason: "Assigned during duplicate lead merge",
+                reason: "Initial lead owner assigned on creation",
               },
             });
-          }
-
-          const merged = await tx.lead.findFirst({
-            where: { id: existing.id, organizationId: actor.organizationId, deletedAt: null },
-          });
-          if (!merged) {
-            throw new ConflictError("Lead changed while duplicate information was being merged");
+          } else if (input.autoAssign && this.routingService) {
+            const routed = await this.routingService.assignLeadInTransaction(tx, {
+              organizationId: actor.organizationId,
+              leadId: lead.id,
+              leadName: buildFullName(lead.firstName, lead.lastName),
+              source: lead.source,
+              actorId: actor.userId,
+              preferredRuleId: input.routingRuleId,
+            });
+            if (routed.assignment.assignedUserId) {
+              lead = { ...lead, ownerId: routed.assignment.assignedUserId };
+            }
+            pendingNotifications.push(...routed.notifications);
           }
 
           await this.auditLog.record(tx, {
             organizationId: actor.organizationId,
             actorId: actor.userId,
             actorRole: actor.role,
-            action: "LEAD_DUPLICATE_MERGED",
+            action: "LEAD_CREATED",
             entityType: "LEAD",
-            entityId: existing.id,
-            beforeJson: leadDtoToAuditJson(toLeadDto(existing)),
-            afterJson: leadDtoToAuditJson(toLeadDto(merged)),
+            entityId: lead.id,
+            beforeJson: null,
+            afterJson: leadDtoToAuditJson(toLeadDto(lead)),
             ...meta,
           });
 
-          const lead = toLeadDto(merged);
+          const leadDto = toLeadDto(lead);
           const dedup = {
-            action: "MERGED" as const,
-            matchedLeadId: existing.id,
-            match: duplicate.match,
-            lead,
+            action: "CREATED" as const,
+            matchedLeadId: null,
+            match: null,
+            lead: leadDto,
           };
           return {
-            lead,
+            lead: leadDto,
             dedupAction: dedup.action,
-            matchedLeadId: dedup.matchedLeadId,
-            duplicateMatch: dedup.match,
+            matchedLeadId: null,
+            duplicateMatch: null,
             dedup,
           };
-        }
-
-        const effectiveOwnerId =
-          input.autoAssign && !input.ownerId && this.routingService
-            ? null
-            : input.ownerId === undefined &&
-                actor.role === "REP" &&
-                settings.repVisibilityScope === "OWN_ASSIGNED"
-              ? actor.userId
-              : (input.ownerId ?? null);
-        await this.assertOwnerInOrganization(tx, actor.organizationId, effectiveOwnerId);
-
-        const score = input.score ?? 0;
-        let lead = await tx.lead.create({
-          data: {
-            organizationId: actor.organizationId,
-            firstName: input.firstName,
-            lastName: input.lastName,
-            fullName: buildFullName(input.firstName, input.lastName),
-            jobTitle: input.jobTitle ?? null,
-            companyName: input.companyName ?? null,
-            customSourceLabel: input.customSourceLabel ?? null,
-            email: input.email ?? null,
-            normalizedEmail,
-            phone: input.phone ?? null,
-            normalizedPhone,
-            status: input.status,
-            source: input.source,
-            score,
-            scoreTier: computeScoreTier(
-              score,
-              settings.leadScoreHotThreshold,
-              settings.leadScoreWarmThreshold,
-            ),
-            estimatedValue:
-              input.estimatedValue !== undefined && input.estimatedValue !== null
-                ? toDecimal(input.estimatedValue)
-                : null,
-            notes: input.notes ?? null,
-            notesSummary: input.notesSummary ?? null,
-            tags: input.tags ?? [],
-            ownerId: effectiveOwnerId,
-          },
-        });
-
-        if (effectiveOwnerId) {
-          await tx.leadOwnershipHistory.create({
-            data: {
-              organizationId: actor.organizationId,
-              leadId: lead.id,
-              previousOwnerId: null,
-              newOwnerId: effectiveOwnerId,
-              changedById: actor.userId,
-              assignmentMode: "MANUAL",
-              reason: "Initial lead owner assigned on creation",
-            },
-          });
-        } else if (input.autoAssign && this.routingService) {
-          const routed = await this.routingService.assignLeadInTransaction(tx, {
-            organizationId: actor.organizationId,
-            leadId: lead.id,
-            leadName: buildFullName(lead.firstName, lead.lastName),
-            source: lead.source,
-            actorId: actor.userId,
-            preferredRuleId: input.routingRuleId,
-          });
-          if (routed.assignment.assignedUserId) {
-            lead = { ...lead, ownerId: routed.assignment.assignedUserId };
-          }
-          pendingNotifications.push(...routed.notifications);
-        }
-
-        await this.auditLog.record(tx, {
-          organizationId: actor.organizationId,
-          actorId: actor.userId,
-          actorRole: actor.role,
-          action: "LEAD_CREATED",
-          entityType: "LEAD",
-          entityId: lead.id,
-          beforeJson: null,
-          afterJson: leadDtoToAuditJson(toLeadDto(lead)),
-          ...meta,
-        });
-
-        const leadDto = toLeadDto(lead);
-        const dedup = {
-          action: "CREATED" as const,
-          matchedLeadId: null,
-          match: null,
-          lead: leadDto,
-        };
-        return {
-          lead: leadDto,
-          dedupAction: dedup.action,
-          matchedLeadId: null,
-          duplicateMatch: null,
-          dedup,
-        };
-      });
+        },
+        { maxWait: 20_000, timeout: 20_000 },
+      );
 
       if (this.notificationService && pendingNotifications.length > 0) {
         await this.notificationService.emitPostCommit(pendingNotifications);

@@ -328,16 +328,16 @@ export class RoutingService {
     }
 
     // Lock the routing rule row to serialize pointer rotation across concurrent arrivals.
-    await tx.$queryRaw`
-      SELECT "id" FROM "RoutingRule"
+    const lockedRows = await tx.$queryRaw<RoutingRule[]>`
+      SELECT * FROM "RoutingRule"
       WHERE "id" = ${matchedRule.id}::uuid
         AND "organizationId" = ${params.organizationId}::uuid
       FOR UPDATE
     `;
-
-    const lockedRule = await tx.routingRule.findUniqueOrThrow({
-      where: { id: matchedRule.id },
-    });
+    const lockedRule = lockedRows[0];
+    if (!lockedRule) {
+      throw new NotFoundError("Routing rule not found", { id: matchedRule.id });
+    }
     const orderedUserIds = Array.isArray(lockedRule.eligibleUserIdsJson)
       ? lockedRule.eligibleUserIdsJson.map((entry) => String(entry))
       : [];
