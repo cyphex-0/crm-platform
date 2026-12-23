@@ -41,8 +41,8 @@ test.describe("Phase 0B smoke verification", () => {
         name: "Your sales command center, from first lead to closed deal.",
       }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: "Try Live Demo" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Create Workspace" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Try Live Demo", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create Workspace", exact: true })).toBeVisible();
 
     await page.goto("/status");
     await expect(
