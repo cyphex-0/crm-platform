@@ -6,12 +6,7 @@ import {
   type LeadScoreTier,
   type LeadScoringRuleType,
 } from "@bizpilot/shared";
-import {
-  Prisma,
-  type BizPilotPrismaClient,
-  type Lead,
-  type LeadScoringRule,
-} from "@bizpilot/database";
+import type { Prisma, BizPilotPrismaClient, Lead, LeadScoringRule } from "@bizpilot/database";
 import type { AuthContext } from "../../types/express.d.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type { RequestMeta } from "../common/request-meta.js";

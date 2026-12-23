@@ -186,7 +186,9 @@ describe("Phase 7: AI Gateway & Copilot Features", () => {
 
     // 2. Upstream errors trip circuit breaker after threshold (2)
     localMock.nextRawResponse = null;
-    localMock.nextError = new ExternalServiceError("upstream down", { errorCode: "PROVIDER_ERROR" });
+    localMock.nextError = new ExternalServiceError("upstream down", {
+      errorCode: "PROVIDER_ERROR",
+    });
     await expect(
       gateway.generateStructured({
         organizationId: org.id,
@@ -398,7 +400,9 @@ describe("Phase 7: AI Gateway & Copilot Features", () => {
     const sum1 = await graphqlRequest<{
       summarizeInteractions: {
         cacheHit: boolean;
-        summary: { recommendedNextActions: Array<{ title: string; taskType: string; priority: string }> };
+        summary: {
+          recommendedNextActions: Array<{ title: string; taskType: string; priority: string }>;
+        };
       };
     }>(
       harness,
@@ -467,7 +471,9 @@ describe("Phase 7: AI Gateway & Copilot Features", () => {
 
     // Convert AI action to Task
     const action = sum1.data!.summarizeInteractions.summary.recommendedNextActions[0]!;
-    const taskRes = await graphqlRequest<{ createTaskFromAiAction: { id: string; dealId: string } }>(
+    const taskRes = await graphqlRequest<{
+      createTaskFromAiAction: { id: string; dealId: string };
+    }>(
       harness,
       org.token,
       `mutation Convert($input: CreateTaskFromAiActionInput!) {

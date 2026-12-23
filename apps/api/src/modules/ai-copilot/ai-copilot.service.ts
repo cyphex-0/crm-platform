@@ -6,7 +6,7 @@ import {
   orgPipelineRoom,
   type AiSummaryEntityType,
 } from "@bizpilot/shared";
-import { Prisma, type BizPilotPrismaClient } from "@bizpilot/database";
+import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
 import sanitizeHtml from "sanitize-html";
 import type { EmailOutboxService } from "../../infrastructure/email/outbox.service.js";
 import {
@@ -177,7 +177,13 @@ export class AiCopilotService {
           where: { deletedAt: null },
           orderBy: [{ createdAt: "desc" }],
           take: 1,
-          select: { quoteNumber: true, version: true, grandTotal: true, currency: true, status: true },
+          select: {
+            quoteNumber: true,
+            version: true,
+            grandTotal: true,
+            currency: true,
+            status: true,
+          },
         },
       },
     });
@@ -469,10 +475,7 @@ export class AiCopilotService {
           },
         },
       });
-      if (
-        cached &&
-        cached.sourceLastActivityAt.getTime() >= effectiveLastActivityAt.getTime()
-      ) {
+      if (cached && cached.sourceLastActivityAt.getTime() >= effectiveLastActivityAt.getTime()) {
         const parsed = interactionSummaryOutputSchema.safeParse(cached.summaryJson);
         if (parsed.success) {
           return {
@@ -524,7 +527,9 @@ export class AiCopilotService {
     ];
 
     const historyPayload =
-      historyLines.length > 0 ? historyLines.join("\n") : "No activities or transitions logged yet.";
+      historyLines.length > 0
+        ? historyLines.join("\n")
+        : "No activities or transitions logged yet.";
 
     const systemPrompt = [
       "You are BizPilot's executive CRM summarization assistant.",
@@ -593,8 +598,7 @@ export class AiCopilotService {
     const context = await this.resolveEntityContext(actor, input.entityType, input.entityId);
 
     const dueAt =
-      input.dueAt ??
-      new Date(Date.now() + (input.suggestedDueInDays ?? 2) * 24 * 60 * 60 * 1000);
+      input.dueAt ?? new Date(Date.now() + (input.suggestedDueInDays ?? 2) * 24 * 60 * 60 * 1000);
 
     return this.taskService.create(
       actor,

@@ -63,11 +63,7 @@ mutation SummarizeInteractions(
   $entityId: UUID!
   $forceRefresh: Boolean
 ) {
-  summarizeInteractions(
-    entityType: $entityType
-    entityId: $entityId
-    forceRefresh: $forceRefresh
-  ) {
+  summarizeInteractions(entityType: $entityType, entityId: $entityId, forceRefresh: $forceRefresh) {
     entityType
     entityId
     cacheHit

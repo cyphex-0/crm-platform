@@ -719,11 +719,7 @@ export class LeadService {
           }
 
           if (input.score === undefined && this.leadScoringService) {
-            await this.leadScoringService.scoreLeadInTransaction(
-              tx,
-              lead.id,
-              actor.organizationId,
-            );
+            await this.leadScoringService.scoreLeadInTransaction(tx, lead.id, actor.organizationId);
             const scored = await tx.lead.findUnique({ where: { id: lead.id } });
             if (scored) {
               lead = scored;

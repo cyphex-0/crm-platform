@@ -402,7 +402,9 @@ describe("Phase 7: Weighted Lead Scoring & Stale Deal Risk Detection", () => {
     });
     expect(sweep1.flaggedCount).toBeGreaterThanOrEqual(2);
 
-    const flagged1 = await harness.prisma.deal.findUniqueOrThrow({ where: { id: inactiveDeal.id } });
+    const flagged1 = await harness.prisma.deal.findUniqueOrThrow({
+      where: { id: inactiveDeal.id },
+    });
     const flagged2 = await harness.prisma.deal.findUniqueOrThrow({
       where: { id: stageOverrideDeal.id },
     });
@@ -518,7 +520,9 @@ describe("Phase 7: Weighted Lead Scoring & Stale Deal Risk Detection", () => {
     );
     expect(completeRes.errors).toBeUndefined();
 
-    const afterTask = await harness.prisma.deal.findUniqueOrThrow({ where: { id: inactiveDeal.id } });
+    const afterTask = await harness.prisma.deal.findUniqueOrThrow({
+      where: { id: inactiveDeal.id },
+    });
     expect(afterTask.isAtRisk).toBe(false);
     expect(afterTask.riskAlertSentAt).toBeNull();
 

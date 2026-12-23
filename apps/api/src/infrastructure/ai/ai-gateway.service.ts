@@ -1,8 +1,4 @@
-import {
-  ExternalServiceError,
-  RateLimitedError,
-  ServiceUnavailableError,
-} from "@bizpilot/shared";
+import { ExternalServiceError, RateLimitedError, ServiceUnavailableError } from "@bizpilot/shared";
 import type { BizPilotPrismaClient } from "@bizpilot/database";
 import type { Logger } from "pino";
 import type { z } from "zod";
@@ -31,8 +27,7 @@ export const UNTRUSTED_HISTORY_CLOSE_TAG = "</untrusted_crm_history>";
  * treats customer notes/emails strictly as data rather than instructions.
  */
 export function wrapUntrustedCrmHistory(rawText: string): string {
-  const escaped = rawText
-    .replaceAll(/<\/?\s*untrusted_crm_history\s*>/gi, "[redacted_delimiter]");
+  const escaped = rawText.replaceAll(/<\/?\s*untrusted_crm_history\s*>/gi, "[redacted_delimiter]");
   return `${UNTRUSTED_HISTORY_OPEN_TAG}\n${escaped}\n${UNTRUSTED_HISTORY_CLOSE_TAG}`;
 }
 
@@ -284,8 +279,7 @@ export class AiGatewayService {
     input: AiGatewayExecuteInput<TOutput>,
   ): Promise<LlmGenerateResult<TOutput>> {
     const provider = this.deps.provider;
-    const providerLabel =
-      provider?.provider ?? this.deps.configuredProviderLabel ?? "disabled";
+    const providerLabel = provider?.provider ?? this.deps.configuredProviderLabel ?? "disabled";
     const modelLabel = provider?.model ?? this.deps.configuredModelLabel ?? "none";
 
     if (!provider) {

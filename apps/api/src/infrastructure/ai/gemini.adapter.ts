@@ -74,7 +74,9 @@ export class GeminiAdapter implements LlmProviderAdapter {
         throw error;
       }
       throw new ExternalServiceError(
-        error instanceof Error ? `Gemini request failed: ${error.message}` : "Gemini request failed",
+        error instanceof Error
+          ? `Gemini request failed: ${error.message}`
+          : "Gemini request failed",
         {
           provider: this.provider,
           errorCode:

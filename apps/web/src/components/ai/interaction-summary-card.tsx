@@ -134,7 +134,10 @@ export function InteractionSummaryCard({
               disabled={loading}
               onClick={() => void runSummary(true)}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
               <span>Refresh</span>
             </Button>
           ) : (
@@ -168,8 +171,9 @@ export function InteractionSummaryCard({
 
         {!summaryData && !errorState ? (
           <p className="text-xs text-muted-foreground">
-            Click <strong>Summarize History</strong> to synthesize recent communications into status,
-            objections, and actionable follow-ups. Cached automatically until new activity is logged.
+            Click <strong>Summarize History</strong> to synthesize recent communications into
+            status, objections, and actionable follow-ups. Cached automatically until new activity
+            is logged.
           </p>
         ) : null}
 
@@ -235,7 +239,10 @@ export function InteractionSummaryCard({
                         >
                           {created ? (
                             <>
-                              <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                              <CheckCircle2
+                                className="h-3.5 w-3.5 text-success"
+                                aria-hidden="true"
+                              />
                               <span>Task Created</span>
                             </>
                           ) : (

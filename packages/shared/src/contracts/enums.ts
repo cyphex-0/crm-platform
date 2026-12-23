@@ -138,12 +138,7 @@ export type AiSummaryEntityType = (typeof AI_SUMMARY_ENTITY_TYPES)[number];
 export const AI_FEATURES = ["EMAIL_DRAFT", "INTERACTION_SUMMARY"] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
 
-export const AI_USAGE_STATUSES = [
-  "SUCCEEDED",
-  "FAILED",
-  "RATE_LIMITED",
-  "CIRCUIT_OPEN",
-] as const;
+export const AI_USAGE_STATUSES = ["SUCCEEDED", "FAILED", "RATE_LIMITED", "CIRCUIT_OPEN"] as const;
 export type AiUsageStatus = (typeof AI_USAGE_STATUSES)[number];
 
 export const EMAIL_DRAFT_INTENTS = [

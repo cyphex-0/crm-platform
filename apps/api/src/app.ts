@@ -166,8 +166,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   );
   const aiGatewayService = new AiGatewayService({
     prisma,
-    provider:
-      deps.llmProvider !== undefined ? deps.llmProvider : createLlmProviderAdapter(env),
+    provider: deps.llmProvider !== undefined ? deps.llmProvider : createLlmProviderAdapter(env),
     rateLimiter: createAiUserRateLimiter(redis),
     logger,
     requestTimeoutMs: env.AI_REQUEST_TIMEOUT_MS,

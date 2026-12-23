@@ -54,7 +54,8 @@ function mapAiError(error: unknown): { title: string; message: string } {
     if (httpStatus === 429 || code === "RATE_LIMITED") {
       return {
         title: "Hourly AI limit reached",
-        message: error.message || "You have reached your hourly AI drafting limit. Try again later.",
+        message:
+          error.message || "You have reached your hourly AI drafting limit. Try again later.",
       };
     }
     if (httpStatus === 503 || code === "SERVICE_UNAVAILABLE") {

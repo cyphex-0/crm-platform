@@ -79,10 +79,7 @@ export class StaleDealRiskService {
       atRiskReason: string;
     }> = [];
 
-    const managersByOrg = new Map<
-      string,
-      Array<{ id: string; notificationPrefsJson: unknown }>
-    >();
+    const managersByOrg = new Map<string, Array<{ id: string; notificationPrefsJson: unknown }>>();
 
     for (const deal of openDeals) {
       if (deal.organization.status !== "ACTIVE" || !deal.organization.settings) {
