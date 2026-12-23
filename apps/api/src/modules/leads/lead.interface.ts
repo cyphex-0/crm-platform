@@ -50,6 +50,8 @@ export interface CreateLeadInput {
   tags?: string[];
   ownerId?: string | null;
   dedupPolicy?: LeadDedupPolicy;
+  autoAssign?: boolean;
+  routingRuleId?: string | null;
 }
 
 export type LeadDedupPolicy = "SKIP" | "MERGE" | "ERROR";

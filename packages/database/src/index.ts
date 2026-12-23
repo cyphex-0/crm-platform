@@ -32,7 +32,18 @@ export {
   type Attachment,
   type SavedView,
   type Notification,
+  type RoutingRule,
+  type Task,
+  type EmailOutbox,
+  type SalesQuota,
   SavedViewEntityType,
   NotificationType,
+  RoutingStrategy,
+  TaskType,
+  TaskPriority,
+  TaskStatus,
+  EmailOutboxStatus,
+  QuotaScope,
+  QuotaPeriodType,
 } from "@prisma/client";
 export { Pool, type PoolClient } from "pg";

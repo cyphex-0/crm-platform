@@ -854,19 +854,35 @@ export class DealService {
         }
 
         if (toStage.isWon && this.notificationService) {
-          const recipientId = current.ownerId ?? actor.userId;
-          const notification = await this.notificationService.create(tx, {
-            organizationId: actor.organizationId,
-            recipientId,
-            actorId: actor.userId,
-            type: "DEAL_WON",
-            title: `Deal Won: ${current.title}`,
-            body: `${current.title} moved to ${toStage.name}.`,
-            entityType: "DEAL",
-            entityId: current.id,
-            actionUrl: `/deals/${current.id}`,
+          const managersAndAdmins = await tx.user.findMany({
+            where: {
+              organizationId: actor.organizationId,
+              status: "ACTIVE",
+              role: { in: ["ADMIN", "MANAGER"] },
+            },
+            select: { id: true },
           });
-          createdNotifications.push(notification);
+
+          const recipientIds = new Set<string>();
+          recipientIds.add(current.ownerId ?? actor.userId);
+          for (const member of managersAndAdmins) {
+            recipientIds.add(member.id);
+          }
+
+          for (const recipientId of recipientIds) {
+            const notification = await this.notificationService.create(tx, {
+              organizationId: actor.organizationId,
+              recipientId,
+              actorId: actor.userId,
+              type: "DEAL_WON",
+              title: `Deal Won: ${current.title}`,
+              body: `${current.title} moved to ${toStage.name}.`,
+              entityType: "DEAL",
+              entityId: current.id,
+              actionUrl: `/deals/${current.id}`,
+            });
+            createdNotifications.push(notification);
+          }
         }
       }
 
@@ -891,6 +907,7 @@ export class DealService {
         deal: updatedDto,
         stageHistory: stageHistoryDto,
         fromStageId: current.stageId,
+        previousStatus: current.status,
         createdNotifications,
       };
     });
@@ -907,6 +924,19 @@ export class DealService {
         version: txResult.deal.version,
       },
     });
+
+    if (txResult.deal.status === "WON" || txResult.previousStatus === "WON") {
+      this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: txResult.deal.version,
+        payload: {
+          organizationId: actor.organizationId,
+          userId: txResult.deal.ownerId,
+          periodStart: (txResult.deal.closedAt ?? new Date()).toISOString(),
+        },
+      });
+    }
 
     if (this.notificationService && txResult.createdNotifications.length > 0) {
       await this.notificationService.emitPostCommit(txResult.createdNotifications);
@@ -1034,6 +1064,19 @@ export class DealService {
         },
       });
 
+      if (updatedDto.status === "WON") {
+        this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          version: updatedDto.version,
+          payload: {
+            organizationId: actor.organizationId,
+            userId: updatedDto.ownerId,
+            periodStart: (updatedDto.closedAt ?? new Date()).toISOString(),
+          },
+        });
+      }
+
       return updatedDto;
     } catch (error) {
       mapUniqueViolation(error, "A deal with conflicting unique details already exists");
@@ -1056,7 +1099,13 @@ export class DealService {
         data: { deletedAt, deletedById: actor.userId, version: { increment: 1 } },
       });
       if (result.count !== 1) throw new VersionConflictError(version, current.version);
-      const out = { id, deletedAt, version: version + 1 };
+      const out = {
+        id,
+        deletedAt,
+        version: version + 1,
+        wasWon: current.status === "WON",
+        ownerId: current.ownerId,
+      };
       await this.auditLog.record(tx, {
         organizationId: actor.organizationId,
         actorId: actor.userId,
@@ -1065,7 +1114,7 @@ export class DealService {
         entityType: "DEAL",
         entityId: id,
         beforeJson: auditJson(toDto(current)),
-        afterJson: out,
+        afterJson: { id, deletedAt: deletedAt.toISOString(), version: version + 1 },
         ...meta,
       });
       return out;
@@ -1078,6 +1127,19 @@ export class DealService {
       payload: { dealId: deleted.id },
     });
 
-    return deleted;
+    if (deleted.wasWon) {
+      this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: deleted.version,
+        payload: {
+          organizationId: actor.organizationId,
+          userId: deleted.ownerId,
+          periodStart: new Date().toISOString(),
+        },
+      });
+    }
+
+    return { id: deleted.id, deletedAt: deleted.deletedAt, version: deleted.version };
   }
 }

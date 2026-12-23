@@ -3,6 +3,7 @@
 import {
   Building2,
   BriefcaseBusiness,
+  CheckSquare,
   ContactRound,
   GitBranch,
   History,
@@ -10,7 +11,9 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Route,
   Settings,
+  Target,
   Trash2,
   UserRoundPlus,
   Users,
@@ -69,6 +72,18 @@ const NAV_ITEMS: readonly NavItem[] = [
     requiredPermission: Permission.DEALS_READ,
   },
   {
+    href: "/tasks",
+    label: "Tasks",
+    icon: CheckSquare,
+    requiredPermission: Permission.TASKS_READ,
+  },
+  {
+    href: "/quotas",
+    label: "Quotas",
+    icon: Target,
+    requiredPermission: Permission.QUOTAS_READ,
+  },
+  {
     href: "/settings",
     label: "Settings",
     icon: Settings,
@@ -86,6 +101,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Pipeline & Reasons",
     icon: GitBranch,
     requiredPermission: Permission.ORG_SETTINGS_READ,
+  },
+  {
+    href: "/settings/routing",
+    label: "Lead Routing",
+    icon: Route,
+    requiredPermission: Permission.ROUTING_READ,
   },
   {
     href: "/audit-log",

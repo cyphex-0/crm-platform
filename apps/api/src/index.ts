@@ -7,8 +7,14 @@ import { createApp } from "./app.js";
 import { parseEnv } from "./config/env.js";
 import { createLogger } from "./infrastructure/logger.js";
 import { createMetrics } from "./infrastructure/metrics.js";
+import { createEmailProvider } from "./infrastructure/email/email.factory.js";
+import { EmailOutboxService } from "./infrastructure/email/outbox.service.js";
 import { closeRedisClient, createRedisClient } from "./infrastructure/redis.js";
+import { runEmailOutboxSweep } from "./jobs/email-outbox.job.js";
 import { JobScheduler } from "./jobs/scheduler.js";
+import { runTaskReminderSweep } from "./jobs/task-reminders.job.js";
+import { NotificationService } from "./modules/notifications/notification.service.js";
+import { RealtimeEventBus } from "./realtime/event-bus.js";
 import { createSocketServer, type SocketRuntime } from "./realtime/socket-server.js";
 
 function loadRootEnvIfUnset(): void {
@@ -58,11 +64,52 @@ async function bootstrap(): Promise<void> {
     await redis.connect();
   }
 
+  const emailProvider = createEmailProvider(env);
+  const eventBus = new RealtimeEventBus(null);
+  const notificationService = new NotificationService(prisma, eventBus, env.GRAPHQL_MAX_PAGE_SIZE);
+  const outboxService = new EmailOutboxService(
+    prisma,
+    emailProvider,
+    logger,
+    env.EMAIL_FROM_NAME,
+    env.EMAIL_FROM_ADDRESS,
+    env.OUTBOX_MAX_ATTEMPTS,
+    env.OUTBOX_BATCH_SIZE,
+  );
+
   const scheduler = new JobScheduler({
     env,
     pgPool,
     logger,
-    jobs: [],
+    jobs: [
+      {
+        name: "task-reminders",
+        lockKey: "job:task-reminders",
+        cronExpression: env.TASK_REMINDER_CRON,
+        handler: async () => {
+          await runTaskReminderSweep({
+            prisma,
+            notificationService,
+            outboxService,
+            webPublicUrl: env.WEB_PUBLIC_URL,
+            logger,
+          });
+        },
+      },
+      {
+        name: "email-outbox",
+        lockKey: "job:email-outbox",
+        cronExpression: env.OUTBOX_POLL_CRON,
+        handler: async () => {
+          await runEmailOutboxSweep({
+            prisma,
+            outboxService,
+            batchSize: env.OUTBOX_BATCH_SIZE,
+            logger,
+          });
+        },
+      },
+    ],
   });
 
   const httpServer = createServer();
@@ -77,6 +124,8 @@ async function bootstrap(): Promise<void> {
       prisma,
       redis,
       httpServer,
+      eventBus,
+      emailProvider,
       disconnectUserSockets: async (organizationId, userId) => {
         if (socketRuntime) {
           await socketRuntime.disconnectUserSockets(organizationId, userId);

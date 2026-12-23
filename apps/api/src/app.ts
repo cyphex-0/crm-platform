@@ -56,6 +56,9 @@ import { UserManagementService } from "./modules/organizations/user-management.s
 import { WorkspaceBootstrapService } from "./modules/organizations/workspace-bootstrap.service.js";
 import { SavedViewService } from "./modules/saved-views/saved-view.service.js";
 import { GlobalSearchService } from "./modules/search/global-search.service.js";
+import { QuotaService } from "./modules/quotas/quota.service.js";
+import { RoutingService } from "./modules/routing/routing.service.js";
+import { TaskService } from "./modules/tasks/task.service.js";
 import { createAuthRouter } from "./rest/auth.routes.js";
 import { createHealthRouter } from "./rest/health.routes.js";
 import { createOrganizationsRouter } from "./rest/organizations.routes.js";
@@ -118,7 +121,16 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     eventBus,
     notificationService,
   );
-  const leadService = new LeadService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const routingService = new RoutingService(prisma, auditLogService, notificationService);
+  const taskService = new TaskService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
+  const quotaService = new QuotaService(prisma, auditLogService, eventBus);
+  const leadService = new LeadService(
+    prisma,
+    auditLogService,
+    env.GRAPHQL_MAX_PAGE_SIZE,
+    routingService,
+    notificationService,
+  );
   const workspaceBootstrapService = new WorkspaceBootstrapService();
   const authService = new AuthService(
     prisma,
@@ -174,6 +186,9 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     recycleBinService,
     globalSearchService,
     savedViewService,
+    routingService,
+    taskService,
+    quotaService,
   };
 
   const app = express();

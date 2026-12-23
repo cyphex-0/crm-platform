@@ -87,6 +87,38 @@ export function registerPhase2PortfolioHandlers(registry: PortfolioReassignmentR
 
     return { reassignedCount: updated.count };
   });
+
+  registry.registerHandler("tasks", async ({ tx, organizationId, fromUserId, toUserId }) => {
+    const tasks = await tx.task.findMany({
+      where: {
+        organizationId,
+        assigneeId: fromUserId,
+        deletedAt: null,
+        status: { in: ["PENDING", "IN_PROGRESS"] },
+      },
+      orderBy: { id: "asc" },
+      select: { id: true },
+    });
+    if (tasks.length === 0) {
+      return { reassignedCount: 0 };
+    }
+
+    const updated = await tx.task.updateMany({
+      where: {
+        id: { in: tasks.map((task) => task.id) },
+        organizationId,
+        assigneeId: fromUserId,
+        deletedAt: null,
+        status: { in: ["PENDING", "IN_PROGRESS"] },
+      },
+      data: {
+        assigneeId: toUserId,
+        version: { increment: 1 },
+      },
+    });
+
+    return { reassignedCount: updated.count };
+  });
 }
 
 /**

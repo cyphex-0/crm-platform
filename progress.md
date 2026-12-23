@@ -1,9 +1,9 @@
 # BizPilot CRM — Engineering Progress Tracker
 
 - **Active Feature Branch:** `phase-4-kanban-notifications/utsho` (branched from `origin/main` `45246d5`)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4` (+ free-tier production deployment & demo experience on `main`)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5` (+ free-tier production deployment & demo experience on `main`)
 - **PR Compare URL:** <https://github.com/cyphex-0/crm-platform/compare/main...phase-4-kanban-notifications/utsho>
-- **Overall Status:** Phase 4 is implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO`, `Mailpit`), `phase4-kanban-notifications.test.ts` (`4/4` passing, including `DealWorkspace` `stageHistory`/`attachments`/`timeline`), full workspace `lint`/`typecheck`/`build`/`test`, and 2-browser Playwright E2E `tests/e2e/phase4-pipeline.spec.ts` (`1/1` passing). Ready for PR merge into `main`.
+- **Overall Status:** Phase 4 & Phase 5 are implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO`, `Mailpit`), `phase4-kanban-notifications.test.ts` + `phase5-routing-tasks-quotas.test.ts` (`8/8` passing), plus API & Web `lint`/`typecheck`/`build`. Ready for PR merge into `main`.
 
 ---
 
@@ -18,6 +18,7 @@
 | **Production & Demo** | Free-tier Vercel + Render + Neon + B2 deployment, 3-role demo seed & public landing | Complete | `render.yaml`, `apps/web/vercel.json`, `docs/operations/vercel-render-deployment.md`, `packages/database/src/bootstrap/demo-seed.ts` (`origin/main` `eeb8d12`)           |
 | **Phase 3**           | 360° Profiles, Unified Timeline, S3 Attachments, `Ctrl+K` Search & Saved Views      | Complete | `20261220160723_phase_3_attachments_saved_views_search`, `20261221153333_phase_3_saved_view_presets_unique_index`, `docs/adr/0003-phase3-profiles-attachments-search.md` |
 | **Phase 4**           | Real-Time Kanban Pipeline, Deal Lifecycle, Socket.IO Sync & Notification Center     | Complete | `20261222192624_phase_4_kanban_notifications`, `apps/api/src/modules/deals/`, `apps/api/src/modules/notifications/`, `apps/web/src/app/(dashboard)/pipeline/`            |
+| **Phase 5**           | Automated Lead Routing, Follow-Up Tasks, `node-cron` Reminders, Outbox & Quotas     | Complete | `20261223063946_phase_5_routing_tasks_quotas`, `apps/api/src/modules/routing/`, `apps/api/src/modules/tasks/`, `apps/api/src/modules/quotas/`, `apps/api/src/jobs/`      |
 
 ---
 
@@ -158,6 +159,25 @@
 - Added `apps/web/src/graphql/phase4-pipeline.graphql` and regenerated `apps/web/src/graphql/generated.ts`.
 - Built `/pipeline` (`@dnd-kit` Kanban board with sticky totals/weighted headers, per-column cursor pagination, optimistic moves with `VERSION_CONFLICT` rollback, accessible card stage-move menu, and `WinLossModal`), `/deals/[id]` (Deal Workspace with stage bar, metadata, Timeline, Attachments, and Stage History tabs), and `NotificationBell` in `DashboardShell` with live Socket.IO badge, toast alerts, unread filter, and reconnect reconciliation.
 - Verified with `phase4-kanban-notifications.test.ts` (`4/4` passing), full `@bizpilot/api` + `@bizpilot/shared` + `@bizpilot/database` + `@bizpilot/web` lint/typecheck/build/test suites, and 2-browser Playwright E2E `tests/e2e/phase4-pipeline.spec.ts` (`1/1` passing).
+
+---
+
+## Phase 5 Deliverables Summary
+
+### Database, Schema & Background Jobs (`packages/database`, `apps/api`)
+
+- Added `RoutingStrategy`, `QuotaScope`, `QuotaPeriodType`, `TaskType`, `TaskPriority`, `TaskStatus`, `EmailOutboxStatus` enums and `RoutingRule`, `Task`, `EmailOutbox`, `SalesQuota` models across `organization.prisma`, `user.prisma`, `crm.prisma`, and `jobs.prisma`; applied migration `20261223063946_phase_5_routing_tasks_quotas` and re-exported from `packages/database/src/index.ts`.
+- Implemented `RoutingService` (`apps/api/src/modules/routing/routing.service.ts`) with `SELECT ... FOR UPDATE` row-locked `ROUND_ROBIN` and `LEAST_ACTIVE_LOAD` lead assignment, `maxActiveLeads` enforcement, `fallbackManagerId` + `ROUTING_ATTENTION` Manager alerts, `toggleMyAvailability`, and `reassignLeadOwner`, wired into `LeadService.createLead` (`autoAssign`).
+- Implemented `TaskService` (`apps/api/src/modules/tasks/task.service.ts`) with timezone-aware `OVERDUE`/`DUE_TODAY`/`UPCOMING`/`COMPLETED` buckets, optimistic `version` locking, soft-delete Recycle Bin adapter (`recycle-bin.adapters.ts`), offboarding Task reassignment (`phase2-hooks.ts`), and transactional `completeTask` cascade (`TASK_COMPLETED` `Activity`, `lastActivityAt` refresh, and `Deal.isAtRisk` reset).
+- Implemented `EmailOutboxService` (`apps/api/src/infrastructure/email/outbox.service.ts`) with `FOR UPDATE SKIP LOCKED` batch claiming and exponential backoff retries (`2^attempts * 60s` → `DEAD_LETTER`), plus advisory-locked `task-reminders.job.ts` and `email-outbox.job.ts` registered in `apps/api/src/index.ts`.
+- Implemented `QuotaService` (`apps/api/src/modules/quotas/quota.service.ts`) with `Decimal` multi-currency base calculations, `expectedPacePercent`, `attainmentPercent`, `remainingGapBase`, `quotaLeaderboard`, `myQuotaProgress`, and post-commit `quota:updated` Socket.IO emits from `DealService` and `QuotaService`.
+- Added `phase5TypeDefs` and `phase5Resolvers` (`apps/api/src/graphql/`).
+
+### Frontend & Verification (`apps/web`, `apps/api/src/__tests__`)
+
+- Added `apps/web/src/graphql/phase5-operations.graphql` and regenerated `apps/web/src/graphql/generated.ts`.
+- Built `/settings/routing` (rule builder, source match conditions, eligible rep checklist, fallback manager, and personal routing availability toggle), `/tasks` (Overdue/Due Today/Upcoming/Completed tabs, task scheduling modal, completion note modal, and Recycle Bin delete), `/quotas` (target editor, live Socket.IO progress bars, pace badges, and Team Leaderboard), and the `My Sales Quota Progress` card on `/dashboard`.
+- Verified with `phase5-routing-tasks-quotas.test.ts` (`4/4` passing: 50-way concurrent Round-Robin fairness, concurrent advisory-locked reminder deduplication + completion cascade, `EmailOutbox` retry backoff, and live quota attainment + reopen rollback) and `@bizpilot/api` + `@bizpilot/web` `lint`/`typecheck`/`build`.
 
 ---
 

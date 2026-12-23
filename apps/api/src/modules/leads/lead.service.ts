@@ -27,6 +27,9 @@ import {
   normalizeOrganizationPhone,
 } from "../common/phone-normalization.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
+import type { NotificationDto } from "../notifications/notification.interface.js";
+import type { NotificationService } from "../notifications/notification.service.js";
+import type { RoutingService } from "../routing/routing.service.js";
 import type {
   CreateLeadInput,
   LeadCreateResult,
@@ -139,6 +142,8 @@ export class LeadService {
     private readonly prisma: BizPilotPrismaClient,
     private readonly auditLog: AuditLogService,
     private readonly maxPageSize: number,
+    private readonly routingService?: RoutingService,
+    private readonly notificationService?: NotificationService,
   ) {}
 
   private buildWhere(organizationId: string, filters: LeadListFilters): Prisma.LeadWhereInput {
@@ -419,7 +424,8 @@ export class LeadService {
     }
 
     try {
-      return await this.prisma.$transaction(async (tx) => {
+      const pendingNotifications: NotificationDto[] = [];
+      const result = await this.prisma.$transaction(async (tx) => {
         const settings = await tx.organizationSettings.findUnique({
           where: { organizationId: actor.organizationId },
           select: {
@@ -609,15 +615,17 @@ export class LeadService {
         }
 
         const effectiveOwnerId =
-          input.ownerId === undefined &&
-          actor.role === "REP" &&
-          settings.repVisibilityScope === "OWN_ASSIGNED"
-            ? actor.userId
-            : (input.ownerId ?? null);
+          input.autoAssign && !input.ownerId && this.routingService
+            ? null
+            : input.ownerId === undefined &&
+                actor.role === "REP" &&
+                settings.repVisibilityScope === "OWN_ASSIGNED"
+              ? actor.userId
+              : (input.ownerId ?? null);
         await this.assertOwnerInOrganization(tx, actor.organizationId, effectiveOwnerId);
 
         const score = input.score ?? 0;
-        const lead = await tx.lead.create({
+        let lead = await tx.lead.create({
           data: {
             organizationId: actor.organizationId,
             firstName: input.firstName,
@@ -661,6 +669,19 @@ export class LeadService {
               reason: "Initial lead owner assigned on creation",
             },
           });
+        } else if (input.autoAssign && this.routingService) {
+          const routed = await this.routingService.assignLeadInTransaction(tx, {
+            organizationId: actor.organizationId,
+            leadId: lead.id,
+            leadName: buildFullName(lead.firstName, lead.lastName),
+            source: lead.source,
+            actorId: actor.userId,
+            preferredRuleId: input.routingRuleId,
+          });
+          if (routed.assignment.assignedUserId) {
+            lead = { ...lead, ownerId: routed.assignment.assignedUserId };
+          }
+          pendingNotifications.push(...routed.notifications);
         }
 
         await this.auditLog.record(tx, {
@@ -690,6 +711,12 @@ export class LeadService {
           dedup,
         };
       });
+
+      if (this.notificationService && pendingNotifications.length > 0) {
+        await this.notificationService.emitPostCommit(pendingNotifications);
+      }
+
+      return result;
     } catch (error) {
       if (!isPrismaUniqueViolation(error)) throw error;
       if (uniqueRaceRetry) {

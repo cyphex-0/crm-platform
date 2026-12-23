@@ -25,6 +25,21 @@ enum SequenceType {
   QUOTATION
 }
 
+enum RoutingStrategy {
+  ROUND_ROBIN
+  LEAST_ACTIVE_LOAD
+}
+
+enum QuotaScope {
+  INDIVIDUAL
+  TEAM
+}
+
+enum QuotaPeriodType {
+  MONTHLY
+  QUARTERLY
+}
+
 model Organization {
   id             String             @id @default(uuid()) @db.Uuid
   name           String             @db.VarChar(160)
@@ -55,6 +70,10 @@ model Organization {
   attachments      Attachment[]
   savedViews       SavedView[]
   notifications    Notification[]
+  routingRules     RoutingRule[]
+  tasks            Task[]
+  emailOutbox      EmailOutbox[]
+  salesQuotas      SalesQuota[]
 }
 
 model OrganizationSequence {
@@ -180,4 +199,49 @@ model AuditLog {
 
   @@index([organizationId, createdAt(sort: Desc)])
   @@index([organizationId, entityType, entityId, createdAt(sort: Desc)])
+}
+
+model RoutingRule {
+  id                    String          @id @default(uuid()) @db.Uuid
+  organizationId        String          @db.Uuid
+  name                  String          @db.VarChar(160)
+  isActive              Boolean         @default(true)
+  priority              Int             @default(100)
+  strategy              RoutingStrategy @default(ROUND_ROBIN)
+  matchConditionsJson   Json?           @db.JsonB
+  eligibleUserIdsJson   Json            @db.JsonB
+  lastAssignedIndex     Int             @default(-1)
+  lastAssignedUserId    String?         @db.Uuid
+  respectMaxActiveLeads Boolean         @default(true)
+  fallbackManagerId     String?         @db.Uuid
+  createdAt             DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime        @updatedAt @db.Timestamptz(6)
+
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  lastAssignedUser User?        @relation("RoutingRuleLastAssigned", fields: [lastAssignedUserId], references: [id], onDelete: SetNull)
+  fallbackManager  User?        @relation("RoutingRuleFallbackManager", fields: [fallbackManagerId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, isActive, priority])
+}
+
+model SalesQuota {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @db.Uuid
+  userId         String?         @db.Uuid
+  scope          QuotaScope
+  periodType     QuotaPeriodType
+  periodStart    DateTime        @db.Date
+  periodEnd      DateTime        @db.Date
+  targetAmount   Decimal         @db.Decimal(14, 2)
+  currency       String          @db.VarChar(3)
+  createdById    String          @db.Uuid
+  createdAt      DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation("SalesQuotaUser", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy    User         @relation("SalesQuotaCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@unique([organizationId, scope, userId, periodType, periodStart])
+  @@index([organizationId, periodType, periodStart])
 }

@@ -346,6 +346,7 @@ export type CreateDealInput = {
 };
 
 export type CreateLeadInput = {
+  autoAssign?: InputMaybe<Scalars['Boolean']['input']>;
   companyName?: InputMaybe<Scalars['String']['input']>;
   customSourceLabel?: InputMaybe<Scalars['String']['input']>;
   dedupPolicy?: InputMaybe<LeadDedupPolicy>;
@@ -358,6 +359,7 @@ export type CreateLeadInput = {
   notesSummary?: InputMaybe<Scalars['String']['input']>;
   ownerId?: InputMaybe<Scalars['UUID']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
+  routingRuleId?: InputMaybe<Scalars['UUID']['input']>;
   score?: InputMaybe<Scalars['Int']['input']>;
   source: LeadSource;
   status: LeadStatus;
@@ -382,6 +384,20 @@ export type CreateSavedViewInput = {
   isShared?: InputMaybe<Scalars['Boolean']['input']>;
   name: Scalars['String']['input'];
   sortJson: Scalars['JSONObject']['input'];
+};
+
+export type CreateTaskInput = {
+  assigneeId?: InputMaybe<Scalars['UUID']['input']>;
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  dealId?: InputMaybe<Scalars['UUID']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  dueAt: Scalars['DateTime']['input'];
+  leadId?: InputMaybe<Scalars['UUID']['input']>;
+  priority?: InputMaybe<TaskPriority>;
+  reminderMinutesBefore?: InputMaybe<Scalars['Int']['input']>;
+  title: Scalars['String']['input'];
+  type: TaskType;
 };
 
 export type CrossEntityLeadDuplicateMatch = {
@@ -786,6 +802,7 @@ export type Mutation = {
   bulkSoftDeleteLeads: BulkLeadOperationResult;
   bulkTagLeads: BulkLeadOperationResult;
   checkLeadDuplicate?: Maybe<LeadDuplicateMatch>;
+  completeTask: Task;
   convertLeadToDeal: LeadConversionResult;
   createActivity: Activity;
   createCompany: Company;
@@ -794,6 +811,7 @@ export type Mutation = {
   createLead: LeadCreateResult;
   createPipelineStage: PipelineStage;
   createSavedView: SavedView;
+  createTask: Task;
   deactivatePipelineStage: DeactivateStageResult;
   deactivateUser: DeactivateUserResult;
   deleteActivity: SoftDeleteResult;
@@ -801,6 +819,7 @@ export type Mutation = {
   deleteContact: SoftDeleteResult;
   deleteDeal: SoftDeleteResult;
   deleteLead: SoftDeleteResult;
+  deleteSalesQuota: Scalars['Boolean']['output'];
   deleteSavedView: DeleteSavedViewResult;
   inviteUser: Invitation;
   linkContactCompany: Contact;
@@ -812,6 +831,7 @@ export type Mutation = {
   markNotificationRead: Notification;
   moveDealStage: MoveDealStagePayload;
   purgeSoftDeletedRecord: RecycleBinActionResult;
+  reassignLeadOwner: Lead;
   reorderPipelineStages: Array<PipelineStage>;
   restoreSoftDeletedRecord: RecycleBinActionResult;
   revokeInvitation: Invitation;
@@ -820,6 +840,8 @@ export type Mutation = {
   softDeleteCompany: SoftDeleteResult;
   softDeleteContact: SoftDeleteResult;
   softDeleteDeal: SoftDeleteResult;
+  softDeleteTask: SoftDeleteResult;
+  toggleMyRoutingAvailability: User;
   updateActivity: Activity;
   updateActivityNote: Activity;
   updateCompany: Company;
@@ -831,8 +853,11 @@ export type Mutation = {
   updateOrganizationSettings: OrganizationSettings;
   updatePipelineStage: PipelineStage;
   updateSavedView: SavedView;
+  updateTask: Task;
   updateUserRole: User;
   upsertCurrencyRate: OrganizationCurrencyRate;
+  upsertRoutingRule: RoutingRule;
+  upsertSalesQuota: SalesQuota;
   upsertWinLossReason: WinLossReason;
 };
 
@@ -855,6 +880,12 @@ export type MutationBulkTagLeadsArgs = {
 export type MutationCheckLeadDuplicateArgs = {
   email?: InputMaybe<Scalars['String']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
+};
+
+
+export type MutationCompleteTaskArgs = {
+  completionNote?: InputMaybe<Scalars['String']['input']>;
+  id: Scalars['UUID']['input'];
 };
 
 
@@ -899,6 +930,11 @@ export type MutationCreateSavedViewArgs = {
 };
 
 
+export type MutationCreateTaskArgs = {
+  input: CreateTaskInput;
+};
+
+
 export type MutationDeactivatePipelineStageArgs = {
   migrateDealsToStageId?: InputMaybe<Scalars['UUID']['input']>;
   stageId: Scalars['UUID']['input'];
@@ -937,6 +973,11 @@ export type MutationDeleteDealArgs = {
 export type MutationDeleteLeadArgs = {
   id: Scalars['UUID']['input'];
   version: Scalars['Int']['input'];
+};
+
+
+export type MutationDeleteSalesQuotaArgs = {
+  id: Scalars['UUID']['input'];
 };
 
 
@@ -996,6 +1037,13 @@ export type MutationPurgeSoftDeletedRecordArgs = {
 };
 
 
+export type MutationReassignLeadOwnerArgs = {
+  leadId: Scalars['UUID']['input'];
+  newOwnerId: Scalars['UUID']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type MutationReorderPipelineStagesArgs = {
   stageIds: Array<Scalars['UUID']['input']>;
 };
@@ -1037,6 +1085,17 @@ export type MutationSoftDeleteContactArgs = {
 export type MutationSoftDeleteDealArgs = {
   id: Scalars['UUID']['input'];
   version: Scalars['Int']['input'];
+};
+
+
+export type MutationSoftDeleteTaskArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+};
+
+
+export type MutationToggleMyRoutingAvailabilityArgs = {
+  isAvailable: Scalars['Boolean']['input'];
 };
 
 
@@ -1103,6 +1162,12 @@ export type MutationUpdateSavedViewArgs = {
 };
 
 
+export type MutationUpdateTaskArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateTaskInput;
+};
+
+
 export type MutationUpdateUserRoleArgs = {
   role: UserRole;
   userId: Scalars['UUID']['input'];
@@ -1111,6 +1176,16 @@ export type MutationUpdateUserRoleArgs = {
 
 export type MutationUpsertCurrencyRateArgs = {
   input: UpsertCurrencyRateInput;
+};
+
+
+export type MutationUpsertRoutingRuleArgs = {
+  input: UpsertRoutingRuleInput;
+};
+
+
+export type MutationUpsertSalesQuotaArgs = {
+  input: UpsertSalesQuotaInput;
 };
 
 
@@ -1295,6 +1370,7 @@ export type Query = {
   lead?: Maybe<Lead>;
   leads: LeadPage;
   me: User;
+  myQuotaProgress: Array<QuotaProgress>;
   notifications: NotificationPage;
   organizationProfile: Organization;
   organizationSettings: OrganizationSettings;
@@ -1302,10 +1378,15 @@ export type Query = {
   pendingInvitations: Array<Invitation>;
   pipelineBoard: PipelineBoard;
   pipelineStages: Array<PipelineStage>;
+  quotaLeaderboard: Array<QuotaProgress>;
   recycleBinItems: RecycleBinPage;
+  routingRules: Array<RoutingRule>;
+  salesQuotas: Array<SalesQuota>;
   savedViews: Array<SavedView>;
   serverTime: Scalars['DateTime']['output'];
   stageDeals: StageDealsPage;
+  task: Task;
+  tasks: TaskPage;
   unreadNotificationCount: Scalars['Int']['output'];
   winLossReasons: Array<WinLossReason>;
 };
@@ -1407,6 +1488,11 @@ export type QueryLeadsArgs = {
 };
 
 
+export type QueryMyQuotaProgressArgs = {
+  periodType?: InputMaybe<QuotaPeriodType>;
+};
+
+
 export type QueryNotificationsArgs = {
   cursor?: InputMaybe<Scalars['String']['input']>;
   limit?: InputMaybe<Scalars['Int']['input']>;
@@ -1430,9 +1516,20 @@ export type QueryPipelineStagesArgs = {
 };
 
 
+export type QueryQuotaLeaderboardArgs = {
+  periodStart?: InputMaybe<Scalars['Date']['input']>;
+  periodType?: InputMaybe<QuotaPeriodType>;
+};
+
+
 export type QueryRecycleBinItemsArgs = {
   entityType: RecycleBinEntityType;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QuerySalesQuotasArgs = {
+  filter?: InputMaybe<SalesQuotaFilterInput>;
 };
 
 
@@ -1449,10 +1546,42 @@ export type QueryStageDealsArgs = {
 };
 
 
+export type QueryTaskArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryTasksArgs = {
+  filter?: InputMaybe<TaskFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
 export type QueryWinLossReasonsArgs = {
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
   type?: InputMaybe<WinLossType>;
 };
+
+export enum QuotaPeriodType {
+  Monthly = 'MONTHLY',
+  Quarterly = 'QUARTERLY'
+}
+
+export type QuotaProgress = {
+  __typename?: 'QuotaProgress';
+  achievedAmountBase: Scalars['Decimal']['output'];
+  attainmentPercent: Scalars['Decimal']['output'];
+  expectedPacePercent: Scalars['Decimal']['output'];
+  quota: SalesQuota;
+  remainingGapBase: Scalars['Decimal']['output'];
+  targetAmountBase: Scalars['Decimal']['output'];
+  wonDealsCount: Scalars['Int']['output'];
+};
+
+export enum QuotaScope {
+  Individual = 'INDIVIDUAL',
+  Team = 'TEAM'
+}
 
 export type RecycleBinActionResult = {
   __typename?: 'RecycleBinActionResult';
@@ -1512,6 +1641,63 @@ export type RolePoliciesInput = {
   repMaxDiscountPercent: Scalars['Decimal']['input'];
 };
 
+export type RoutingMatchConditions = {
+  __typename?: 'RoutingMatchConditions';
+  sources?: Maybe<Array<LeadSource>>;
+};
+
+export type RoutingMatchConditionsInput = {
+  sources?: InputMaybe<Array<LeadSource>>;
+};
+
+export type RoutingRule = {
+  __typename?: 'RoutingRule';
+  createdAt: Scalars['DateTime']['output'];
+  eligibleUserIdsJson: Array<Scalars['UUID']['output']>;
+  fallbackManager?: Maybe<User>;
+  fallbackManagerId?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  lastAssignedIndex: Scalars['Int']['output'];
+  lastAssignedUser?: Maybe<User>;
+  lastAssignedUserId?: Maybe<Scalars['UUID']['output']>;
+  matchConditionsJson?: Maybe<RoutingMatchConditions>;
+  name: Scalars['String']['output'];
+  organizationId: Scalars['UUID']['output'];
+  priority: Scalars['Int']['output'];
+  respectMaxActiveLeads: Scalars['Boolean']['output'];
+  strategy: RoutingStrategy;
+  updatedAt: Scalars['DateTime']['output'];
+};
+
+export enum RoutingStrategy {
+  LeastActiveLoad = 'LEAST_ACTIVE_LOAD',
+  RoundRobin = 'ROUND_ROBIN'
+}
+
+export type SalesQuota = {
+  __typename?: 'SalesQuota';
+  createdAt: Scalars['DateTime']['output'];
+  createdById: Scalars['UUID']['output'];
+  currency: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  organizationId: Scalars['UUID']['output'];
+  periodEnd: Scalars['Date']['output'];
+  periodStart: Scalars['Date']['output'];
+  periodType: QuotaPeriodType;
+  scope: QuotaScope;
+  targetAmount: Scalars['Decimal']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  user?: Maybe<User>;
+  userId?: Maybe<Scalars['UUID']['output']>;
+};
+
+export type SalesQuotaFilterInput = {
+  periodType?: InputMaybe<QuotaPeriodType>;
+  scope?: InputMaybe<QuotaScope>;
+  userId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 export type SavedView = {
   __typename?: 'SavedView';
   columnsJson?: Maybe<Array<Scalars['String']['output']>>;
@@ -1556,6 +1742,91 @@ export type StageDealsPage = {
   pageInfo: CursorPageInfo;
   totalCount: Scalars['Int']['output'];
 };
+
+export type Task = {
+  __typename?: 'Task';
+  assignee?: Maybe<User>;
+  assigneeId: Scalars['UUID']['output'];
+  company?: Maybe<Company>;
+  companyId?: Maybe<Scalars['UUID']['output']>;
+  completedAt?: Maybe<Scalars['DateTime']['output']>;
+  contact?: Maybe<Contact>;
+  contactId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  createdBy?: Maybe<User>;
+  createdById: Scalars['UUID']['output'];
+  deal?: Maybe<Deal>;
+  dealId?: Maybe<Scalars['UUID']['output']>;
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  dueAt: Scalars['DateTime']['output'];
+  id: Scalars['UUID']['output'];
+  lead?: Maybe<Lead>;
+  leadId?: Maybe<Scalars['UUID']['output']>;
+  organizationId: Scalars['UUID']['output'];
+  overdueAlertSentAt?: Maybe<Scalars['DateTime']['output']>;
+  priority: TaskPriority;
+  reminderMinutesBefore?: Maybe<Scalars['Int']['output']>;
+  reminderSentAt?: Maybe<Scalars['DateTime']['output']>;
+  status: TaskStatus;
+  title: Scalars['String']['output'];
+  type: TaskType;
+  updatedAt: Scalars['DateTime']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export enum TaskBucket {
+  Completed = 'COMPLETED',
+  DueToday = 'DUE_TODAY',
+  Overdue = 'OVERDUE',
+  Upcoming = 'UPCOMING'
+}
+
+export type TaskFilterInput = {
+  assigneeId?: InputMaybe<Scalars['UUID']['input']>;
+  bucket?: InputMaybe<TaskBucket>;
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  entityType?: InputMaybe<TaskLinkedEntityType>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export enum TaskLinkedEntityType {
+  Company = 'COMPANY',
+  Contact = 'CONTACT',
+  Deal = 'DEAL',
+  Lead = 'LEAD'
+}
+
+export type TaskPage = {
+  __typename?: 'TaskPage';
+  items: Array<Task>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
+export enum TaskPriority {
+  High = 'HIGH',
+  Low = 'LOW',
+  Medium = 'MEDIUM',
+  Urgent = 'URGENT'
+}
+
+export enum TaskStatus {
+  Cancelled = 'CANCELLED',
+  Completed = 'COMPLETED',
+  InProgress = 'IN_PROGRESS',
+  Pending = 'PENDING'
+}
+
+export enum TaskType {
+  Call = 'CALL',
+  Demo = 'DEMO',
+  Email = 'EMAIL',
+  FollowUp = 'FOLLOW_UP',
+  Meeting = 'MEETING'
+}
 
 export type UpdateActivityInput = {
   body?: InputMaybe<Scalars['String']['input']>;
@@ -1677,9 +1948,47 @@ export type UpdateSavedViewInput = {
   sortJson?: InputMaybe<Scalars['JSONObject']['input']>;
 };
 
+export type UpdateTaskInput = {
+  assigneeId?: InputMaybe<Scalars['UUID']['input']>;
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  dealId?: InputMaybe<Scalars['UUID']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  dueAt?: InputMaybe<Scalars['DateTime']['input']>;
+  leadId?: InputMaybe<Scalars['UUID']['input']>;
+  priority?: InputMaybe<TaskPriority>;
+  reminderMinutesBefore?: InputMaybe<Scalars['Int']['input']>;
+  status?: InputMaybe<TaskStatus>;
+  title?: InputMaybe<Scalars['String']['input']>;
+  type?: InputMaybe<TaskType>;
+  version: Scalars['Int']['input'];
+};
+
 export type UpsertCurrencyRateInput = {
   currencyCode: Scalars['String']['input'];
   rateToBase: Scalars['Decimal']['input'];
+};
+
+export type UpsertRoutingRuleInput = {
+  eligibleUserIdsJson: Array<Scalars['UUID']['input']>;
+  fallbackManagerId?: InputMaybe<Scalars['UUID']['input']>;
+  id?: InputMaybe<Scalars['UUID']['input']>;
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  matchConditionsJson?: InputMaybe<RoutingMatchConditionsInput>;
+  name: Scalars['String']['input'];
+  priority?: InputMaybe<Scalars['Int']['input']>;
+  respectMaxActiveLeads?: InputMaybe<Scalars['Boolean']['input']>;
+  strategy: RoutingStrategy;
+};
+
+export type UpsertSalesQuotaInput = {
+  currency?: InputMaybe<Scalars['String']['input']>;
+  periodEnd: Scalars['Date']['input'];
+  periodStart: Scalars['Date']['input'];
+  periodType: QuotaPeriodType;
+  scope: QuotaScope;
+  targetAmount: Scalars['Decimal']['input'];
+  userId?: InputMaybe<Scalars['UUID']['input']>;
 };
 
 export type UpsertWinLossReasonInput = {
@@ -2245,6 +2554,108 @@ export type MarkAllNotificationsReadMutationVariables = Exact<{ [key: string]: n
 
 export type MarkAllNotificationsReadMutation = { __typename?: 'Mutation', markAllNotificationsRead: number };
 
+export type Phase5RoutingRuleFieldsFragment = { __typename?: 'RoutingRule', id: string, organizationId: string, name: string, isActive: boolean, priority: number, strategy: RoutingStrategy, eligibleUserIdsJson: Array<string>, lastAssignedIndex: number, lastAssignedUserId?: string | null, respectMaxActiveLeads: boolean, fallbackManagerId?: string | null, createdAt: string, updatedAt: string, matchConditionsJson?: { __typename?: 'RoutingMatchConditions', sources?: Array<LeadSource> | null } | null, lastAssignedUser?: { __typename?: 'User', id: string, fullName: string } | null, fallbackManager?: { __typename?: 'User', id: string, fullName: string } | null };
+
+export type Phase5TaskFieldsFragment = { __typename?: 'Task', id: string, organizationId: string, title: string, description?: string | null, type: TaskType, priority: TaskPriority, status: TaskStatus, dueAt: string, reminderMinutesBefore?: number | null, reminderSentAt?: string | null, overdueAlertSentAt?: string | null, assigneeId: string, createdById: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, completedAt?: string | null, version: number, createdAt: string, updatedAt: string, assignee?: { __typename?: 'User', id: string, fullName: string } | null, createdBy?: { __typename?: 'User', id: string, fullName: string } | null, lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, company?: { __typename?: 'Company', id: string, name: string } | null, deal?: { __typename?: 'Deal', id: string, title: string } | null };
+
+export type Phase5QuotaProgressFieldsFragment = { __typename?: 'QuotaProgress', achievedAmountBase: string, targetAmountBase: string, remainingGapBase: string, attainmentPercent: string, expectedPacePercent: string, wonDealsCount: number, quota: { __typename?: 'SalesQuota', id: string, organizationId: string, userId?: string | null, scope: QuotaScope, periodType: QuotaPeriodType, periodStart: string, periodEnd: string, targetAmount: string, currency: string, createdAt: string, updatedAt: string, user?: { __typename?: 'User', id: string, fullName: string, role: UserRole } | null } };
+
+export type RoutingRulesQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type RoutingRulesQuery = { __typename?: 'Query', routingRules: Array<{ __typename?: 'RoutingRule', id: string, organizationId: string, name: string, isActive: boolean, priority: number, strategy: RoutingStrategy, eligibleUserIdsJson: Array<string>, lastAssignedIndex: number, lastAssignedUserId?: string | null, respectMaxActiveLeads: boolean, fallbackManagerId?: string | null, createdAt: string, updatedAt: string, matchConditionsJson?: { __typename?: 'RoutingMatchConditions', sources?: Array<LeadSource> | null } | null, lastAssignedUser?: { __typename?: 'User', id: string, fullName: string } | null, fallbackManager?: { __typename?: 'User', id: string, fullName: string } | null }> };
+
+export type UpsertRoutingRuleMutationVariables = Exact<{
+  input: UpsertRoutingRuleInput;
+}>;
+
+
+export type UpsertRoutingRuleMutation = { __typename?: 'Mutation', upsertRoutingRule: { __typename?: 'RoutingRule', id: string, organizationId: string, name: string, isActive: boolean, priority: number, strategy: RoutingStrategy, eligibleUserIdsJson: Array<string>, lastAssignedIndex: number, lastAssignedUserId?: string | null, respectMaxActiveLeads: boolean, fallbackManagerId?: string | null, createdAt: string, updatedAt: string, matchConditionsJson?: { __typename?: 'RoutingMatchConditions', sources?: Array<LeadSource> | null } | null, lastAssignedUser?: { __typename?: 'User', id: string, fullName: string } | null, fallbackManager?: { __typename?: 'User', id: string, fullName: string } | null } };
+
+export type ToggleMyRoutingAvailabilityMutationVariables = Exact<{
+  isAvailable: Scalars['Boolean']['input'];
+}>;
+
+
+export type ToggleMyRoutingAvailabilityMutation = { __typename?: 'Mutation', toggleMyRoutingAvailability: { __typename?: 'User', id: string, isAvailableForRouting: boolean } };
+
+export type ReassignLeadOwnerMutationVariables = Exact<{
+  leadId: Scalars['UUID']['input'];
+  newOwnerId: Scalars['UUID']['input'];
+  reason?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type ReassignLeadOwnerMutation = { __typename?: 'Mutation', reassignLeadOwner: { __typename?: 'Lead', id: string, ownerId?: string | null } };
+
+export type TasksQueryVariables = Exact<{
+  filter?: InputMaybe<TaskFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type TasksQuery = { __typename?: 'Query', tasks: { __typename?: 'TaskPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'Task', id: string, organizationId: string, title: string, description?: string | null, type: TaskType, priority: TaskPriority, status: TaskStatus, dueAt: string, reminderMinutesBefore?: number | null, reminderSentAt?: string | null, overdueAlertSentAt?: string | null, assigneeId: string, createdById: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, completedAt?: string | null, version: number, createdAt: string, updatedAt: string, assignee?: { __typename?: 'User', id: string, fullName: string } | null, createdBy?: { __typename?: 'User', id: string, fullName: string } | null, lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, company?: { __typename?: 'Company', id: string, name: string } | null, deal?: { __typename?: 'Deal', id: string, title: string } | null }> } };
+
+export type CreateTaskMutationVariables = Exact<{
+  input: CreateTaskInput;
+}>;
+
+
+export type CreateTaskMutation = { __typename?: 'Mutation', createTask: { __typename?: 'Task', id: string, organizationId: string, title: string, description?: string | null, type: TaskType, priority: TaskPriority, status: TaskStatus, dueAt: string, reminderMinutesBefore?: number | null, reminderSentAt?: string | null, overdueAlertSentAt?: string | null, assigneeId: string, createdById: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, completedAt?: string | null, version: number, createdAt: string, updatedAt: string, assignee?: { __typename?: 'User', id: string, fullName: string } | null, createdBy?: { __typename?: 'User', id: string, fullName: string } | null, lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, company?: { __typename?: 'Company', id: string, name: string } | null, deal?: { __typename?: 'Deal', id: string, title: string } | null } };
+
+export type UpdateTaskMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateTaskInput;
+}>;
+
+
+export type UpdateTaskMutation = { __typename?: 'Mutation', updateTask: { __typename?: 'Task', id: string, organizationId: string, title: string, description?: string | null, type: TaskType, priority: TaskPriority, status: TaskStatus, dueAt: string, reminderMinutesBefore?: number | null, reminderSentAt?: string | null, overdueAlertSentAt?: string | null, assigneeId: string, createdById: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, completedAt?: string | null, version: number, createdAt: string, updatedAt: string, assignee?: { __typename?: 'User', id: string, fullName: string } | null, createdBy?: { __typename?: 'User', id: string, fullName: string } | null, lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, company?: { __typename?: 'Company', id: string, name: string } | null, deal?: { __typename?: 'Deal', id: string, title: string } | null } };
+
+export type CompleteTaskMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  completionNote?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type CompleteTaskMutation = { __typename?: 'Mutation', completeTask: { __typename?: 'Task', id: string, organizationId: string, title: string, description?: string | null, type: TaskType, priority: TaskPriority, status: TaskStatus, dueAt: string, reminderMinutesBefore?: number | null, reminderSentAt?: string | null, overdueAlertSentAt?: string | null, assigneeId: string, createdById: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, completedAt?: string | null, version: number, createdAt: string, updatedAt: string, assignee?: { __typename?: 'User', id: string, fullName: string } | null, createdBy?: { __typename?: 'User', id: string, fullName: string } | null, lead?: { __typename?: 'Lead', id: string, firstName: string, lastName: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string } | null, company?: { __typename?: 'Company', id: string, name: string } | null, deal?: { __typename?: 'Deal', id: string, title: string } | null } };
+
+export type SoftDeleteTaskMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+}>;
+
+
+export type SoftDeleteTaskMutation = { __typename?: 'Mutation', softDeleteTask: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string, version?: number | null } };
+
+export type MyQuotaProgressQueryVariables = Exact<{
+  periodType?: InputMaybe<QuotaPeriodType>;
+}>;
+
+
+export type MyQuotaProgressQuery = { __typename?: 'Query', myQuotaProgress: Array<{ __typename?: 'QuotaProgress', achievedAmountBase: string, targetAmountBase: string, remainingGapBase: string, attainmentPercent: string, expectedPacePercent: string, wonDealsCount: number, quota: { __typename?: 'SalesQuota', id: string, organizationId: string, userId?: string | null, scope: QuotaScope, periodType: QuotaPeriodType, periodStart: string, periodEnd: string, targetAmount: string, currency: string, createdAt: string, updatedAt: string, user?: { __typename?: 'User', id: string, fullName: string, role: UserRole } | null } }> };
+
+export type QuotaLeaderboardQueryVariables = Exact<{
+  periodType?: InputMaybe<QuotaPeriodType>;
+  periodStart?: InputMaybe<Scalars['Date']['input']>;
+}>;
+
+
+export type QuotaLeaderboardQuery = { __typename?: 'Query', quotaLeaderboard: Array<{ __typename?: 'QuotaProgress', achievedAmountBase: string, targetAmountBase: string, remainingGapBase: string, attainmentPercent: string, expectedPacePercent: string, wonDealsCount: number, quota: { __typename?: 'SalesQuota', id: string, organizationId: string, userId?: string | null, scope: QuotaScope, periodType: QuotaPeriodType, periodStart: string, periodEnd: string, targetAmount: string, currency: string, createdAt: string, updatedAt: string, user?: { __typename?: 'User', id: string, fullName: string, role: UserRole } | null } }> };
+
+export type UpsertSalesQuotaMutationVariables = Exact<{
+  input: UpsertSalesQuotaInput;
+}>;
+
+
+export type UpsertSalesQuotaMutation = { __typename?: 'Mutation', upsertSalesQuota: { __typename?: 'SalesQuota', id: string, userId?: string | null, scope: QuotaScope, periodType: QuotaPeriodType, periodStart: string, periodEnd: string, targetAmount: string, currency: string } };
+
+export type DeleteSalesQuotaMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type DeleteSalesQuotaMutation = { __typename?: 'Mutation', deleteSalesQuota: boolean };
+
 export type PipelineStagesQueryVariables = Exact<{
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
 }>;
@@ -2444,6 +2855,113 @@ export const Phase4NotificationFieldsFragmentDoc = gql`
   isRead
   readAt
   createdAt
+}
+    `;
+export const Phase5RoutingRuleFieldsFragmentDoc = gql`
+    fragment Phase5RoutingRuleFields on RoutingRule {
+  id
+  organizationId
+  name
+  isActive
+  priority
+  strategy
+  matchConditionsJson {
+    sources
+  }
+  eligibleUserIdsJson
+  lastAssignedIndex
+  lastAssignedUserId
+  lastAssignedUser {
+    id
+    fullName
+  }
+  respectMaxActiveLeads
+  fallbackManagerId
+  fallbackManager {
+    id
+    fullName
+  }
+  createdAt
+  updatedAt
+}
+    `;
+export const Phase5TaskFieldsFragmentDoc = gql`
+    fragment Phase5TaskFields on Task {
+  id
+  organizationId
+  title
+  description
+  type
+  priority
+  status
+  dueAt
+  reminderMinutesBefore
+  reminderSentAt
+  overdueAlertSentAt
+  assigneeId
+  assignee {
+    id
+    fullName
+  }
+  createdById
+  createdBy {
+    id
+    fullName
+  }
+  leadId
+  lead {
+    id
+    firstName
+    lastName
+  }
+  contactId
+  contact {
+    id
+    firstName
+    lastName
+  }
+  companyId
+  company {
+    id
+    name
+  }
+  dealId
+  deal {
+    id
+    title
+  }
+  completedAt
+  version
+  createdAt
+  updatedAt
+}
+    `;
+export const Phase5QuotaProgressFieldsFragmentDoc = gql`
+    fragment Phase5QuotaProgressFields on QuotaProgress {
+  quota {
+    id
+    organizationId
+    userId
+    user {
+      id
+      fullName
+      role
+    }
+    scope
+    periodType
+    periodStart
+    periodEnd
+    targetAmount
+    currency
+    createdAt
+    updatedAt
+  }
+  achievedAmountBase
+  targetAmountBase
+  remainingGapBase
+  attainmentPercent
+  expectedPacePercent
+  wonDealsCount
 }
     `;
 export const AuditLogsDocument = gql`
@@ -5874,6 +6392,496 @@ export function useMarkAllNotificationsReadMutation(baseOptions?: Apollo.Mutatio
 export type MarkAllNotificationsReadMutationHookResult = ReturnType<typeof useMarkAllNotificationsReadMutation>;
 export type MarkAllNotificationsReadMutationResult = Apollo.MutationResult<MarkAllNotificationsReadMutation>;
 export type MarkAllNotificationsReadMutationOptions = Apollo.BaseMutationOptions<MarkAllNotificationsReadMutation, MarkAllNotificationsReadMutationVariables>;
+export const RoutingRulesDocument = gql`
+    query RoutingRules {
+  routingRules {
+    ...Phase5RoutingRuleFields
+  }
+}
+    ${Phase5RoutingRuleFieldsFragmentDoc}`;
+
+/**
+ * __useRoutingRulesQuery__
+ *
+ * To run a query within a React component, call `useRoutingRulesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useRoutingRulesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useRoutingRulesQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useRoutingRulesQuery(baseOptions?: Apollo.QueryHookOptions<RoutingRulesQuery, RoutingRulesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<RoutingRulesQuery, RoutingRulesQueryVariables>(RoutingRulesDocument, options);
+      }
+export function useRoutingRulesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<RoutingRulesQuery, RoutingRulesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<RoutingRulesQuery, RoutingRulesQueryVariables>(RoutingRulesDocument, options);
+        }
+// @ts-ignore
+export function useRoutingRulesSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<RoutingRulesQuery, RoutingRulesQueryVariables>): Apollo.UseSuspenseQueryResult<RoutingRulesQuery, RoutingRulesQueryVariables>;
+export function useRoutingRulesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<RoutingRulesQuery, RoutingRulesQueryVariables>): Apollo.UseSuspenseQueryResult<RoutingRulesQuery | undefined, RoutingRulesQueryVariables>;
+export function useRoutingRulesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<RoutingRulesQuery, RoutingRulesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<RoutingRulesQuery, RoutingRulesQueryVariables>(RoutingRulesDocument, options);
+        }
+export type RoutingRulesQueryHookResult = ReturnType<typeof useRoutingRulesQuery>;
+export type RoutingRulesLazyQueryHookResult = ReturnType<typeof useRoutingRulesLazyQuery>;
+export type RoutingRulesSuspenseQueryHookResult = ReturnType<typeof useRoutingRulesSuspenseQuery>;
+export type RoutingRulesQueryResult = Apollo.QueryResult<RoutingRulesQuery, RoutingRulesQueryVariables>;
+export const UpsertRoutingRuleDocument = gql`
+    mutation UpsertRoutingRule($input: UpsertRoutingRuleInput!) {
+  upsertRoutingRule(input: $input) {
+    ...Phase5RoutingRuleFields
+  }
+}
+    ${Phase5RoutingRuleFieldsFragmentDoc}`;
+export type UpsertRoutingRuleMutationFn = Apollo.MutationFunction<UpsertRoutingRuleMutation, UpsertRoutingRuleMutationVariables>;
+
+/**
+ * __useUpsertRoutingRuleMutation__
+ *
+ * To run a mutation, you first call `useUpsertRoutingRuleMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpsertRoutingRuleMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [upsertRoutingRuleMutation, { data, loading, error }] = useUpsertRoutingRuleMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpsertRoutingRuleMutation(baseOptions?: Apollo.MutationHookOptions<UpsertRoutingRuleMutation, UpsertRoutingRuleMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpsertRoutingRuleMutation, UpsertRoutingRuleMutationVariables>(UpsertRoutingRuleDocument, options);
+      }
+export type UpsertRoutingRuleMutationHookResult = ReturnType<typeof useUpsertRoutingRuleMutation>;
+export type UpsertRoutingRuleMutationResult = Apollo.MutationResult<UpsertRoutingRuleMutation>;
+export type UpsertRoutingRuleMutationOptions = Apollo.BaseMutationOptions<UpsertRoutingRuleMutation, UpsertRoutingRuleMutationVariables>;
+export const ToggleMyRoutingAvailabilityDocument = gql`
+    mutation ToggleMyRoutingAvailability($isAvailable: Boolean!) {
+  toggleMyRoutingAvailability(isAvailable: $isAvailable) {
+    id
+    isAvailableForRouting
+  }
+}
+    `;
+export type ToggleMyRoutingAvailabilityMutationFn = Apollo.MutationFunction<ToggleMyRoutingAvailabilityMutation, ToggleMyRoutingAvailabilityMutationVariables>;
+
+/**
+ * __useToggleMyRoutingAvailabilityMutation__
+ *
+ * To run a mutation, you first call `useToggleMyRoutingAvailabilityMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useToggleMyRoutingAvailabilityMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [toggleMyRoutingAvailabilityMutation, { data, loading, error }] = useToggleMyRoutingAvailabilityMutation({
+ *   variables: {
+ *      isAvailable: // value for 'isAvailable'
+ *   },
+ * });
+ */
+export function useToggleMyRoutingAvailabilityMutation(baseOptions?: Apollo.MutationHookOptions<ToggleMyRoutingAvailabilityMutation, ToggleMyRoutingAvailabilityMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ToggleMyRoutingAvailabilityMutation, ToggleMyRoutingAvailabilityMutationVariables>(ToggleMyRoutingAvailabilityDocument, options);
+      }
+export type ToggleMyRoutingAvailabilityMutationHookResult = ReturnType<typeof useToggleMyRoutingAvailabilityMutation>;
+export type ToggleMyRoutingAvailabilityMutationResult = Apollo.MutationResult<ToggleMyRoutingAvailabilityMutation>;
+export type ToggleMyRoutingAvailabilityMutationOptions = Apollo.BaseMutationOptions<ToggleMyRoutingAvailabilityMutation, ToggleMyRoutingAvailabilityMutationVariables>;
+export const ReassignLeadOwnerDocument = gql`
+    mutation ReassignLeadOwner($leadId: UUID!, $newOwnerId: UUID!, $reason: String) {
+  reassignLeadOwner(leadId: $leadId, newOwnerId: $newOwnerId, reason: $reason) {
+    id
+    ownerId
+  }
+}
+    `;
+export type ReassignLeadOwnerMutationFn = Apollo.MutationFunction<ReassignLeadOwnerMutation, ReassignLeadOwnerMutationVariables>;
+
+/**
+ * __useReassignLeadOwnerMutation__
+ *
+ * To run a mutation, you first call `useReassignLeadOwnerMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useReassignLeadOwnerMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [reassignLeadOwnerMutation, { data, loading, error }] = useReassignLeadOwnerMutation({
+ *   variables: {
+ *      leadId: // value for 'leadId'
+ *      newOwnerId: // value for 'newOwnerId'
+ *      reason: // value for 'reason'
+ *   },
+ * });
+ */
+export function useReassignLeadOwnerMutation(baseOptions?: Apollo.MutationHookOptions<ReassignLeadOwnerMutation, ReassignLeadOwnerMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ReassignLeadOwnerMutation, ReassignLeadOwnerMutationVariables>(ReassignLeadOwnerDocument, options);
+      }
+export type ReassignLeadOwnerMutationHookResult = ReturnType<typeof useReassignLeadOwnerMutation>;
+export type ReassignLeadOwnerMutationResult = Apollo.MutationResult<ReassignLeadOwnerMutation>;
+export type ReassignLeadOwnerMutationOptions = Apollo.BaseMutationOptions<ReassignLeadOwnerMutation, ReassignLeadOwnerMutationVariables>;
+export const TasksDocument = gql`
+    query Tasks($filter: TaskFilterInput, $pagination: OffsetPaginationInput) {
+  tasks(filter: $filter, pagination: $pagination) {
+    items {
+      ...Phase5TaskFields
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    ${Phase5TaskFieldsFragmentDoc}`;
+
+/**
+ * __useTasksQuery__
+ *
+ * To run a query within a React component, call `useTasksQuery` and pass it any options that fit your needs.
+ * When your component renders, `useTasksQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useTasksQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useTasksQuery(baseOptions?: Apollo.QueryHookOptions<TasksQuery, TasksQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<TasksQuery, TasksQueryVariables>(TasksDocument, options);
+      }
+export function useTasksLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<TasksQuery, TasksQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<TasksQuery, TasksQueryVariables>(TasksDocument, options);
+        }
+// @ts-ignore
+export function useTasksSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<TasksQuery, TasksQueryVariables>): Apollo.UseSuspenseQueryResult<TasksQuery, TasksQueryVariables>;
+export function useTasksSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<TasksQuery, TasksQueryVariables>): Apollo.UseSuspenseQueryResult<TasksQuery | undefined, TasksQueryVariables>;
+export function useTasksSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<TasksQuery, TasksQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<TasksQuery, TasksQueryVariables>(TasksDocument, options);
+        }
+export type TasksQueryHookResult = ReturnType<typeof useTasksQuery>;
+export type TasksLazyQueryHookResult = ReturnType<typeof useTasksLazyQuery>;
+export type TasksSuspenseQueryHookResult = ReturnType<typeof useTasksSuspenseQuery>;
+export type TasksQueryResult = Apollo.QueryResult<TasksQuery, TasksQueryVariables>;
+export const CreateTaskDocument = gql`
+    mutation CreateTask($input: CreateTaskInput!) {
+  createTask(input: $input) {
+    ...Phase5TaskFields
+  }
+}
+    ${Phase5TaskFieldsFragmentDoc}`;
+export type CreateTaskMutationFn = Apollo.MutationFunction<CreateTaskMutation, CreateTaskMutationVariables>;
+
+/**
+ * __useCreateTaskMutation__
+ *
+ * To run a mutation, you first call `useCreateTaskMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateTaskMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createTaskMutation, { data, loading, error }] = useCreateTaskMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateTaskMutation(baseOptions?: Apollo.MutationHookOptions<CreateTaskMutation, CreateTaskMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateTaskMutation, CreateTaskMutationVariables>(CreateTaskDocument, options);
+      }
+export type CreateTaskMutationHookResult = ReturnType<typeof useCreateTaskMutation>;
+export type CreateTaskMutationResult = Apollo.MutationResult<CreateTaskMutation>;
+export type CreateTaskMutationOptions = Apollo.BaseMutationOptions<CreateTaskMutation, CreateTaskMutationVariables>;
+export const UpdateTaskDocument = gql`
+    mutation UpdateTask($id: UUID!, $input: UpdateTaskInput!) {
+  updateTask(id: $id, input: $input) {
+    ...Phase5TaskFields
+  }
+}
+    ${Phase5TaskFieldsFragmentDoc}`;
+export type UpdateTaskMutationFn = Apollo.MutationFunction<UpdateTaskMutation, UpdateTaskMutationVariables>;
+
+/**
+ * __useUpdateTaskMutation__
+ *
+ * To run a mutation, you first call `useUpdateTaskMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateTaskMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateTaskMutation, { data, loading, error }] = useUpdateTaskMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateTaskMutation(baseOptions?: Apollo.MutationHookOptions<UpdateTaskMutation, UpdateTaskMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateTaskMutation, UpdateTaskMutationVariables>(UpdateTaskDocument, options);
+      }
+export type UpdateTaskMutationHookResult = ReturnType<typeof useUpdateTaskMutation>;
+export type UpdateTaskMutationResult = Apollo.MutationResult<UpdateTaskMutation>;
+export type UpdateTaskMutationOptions = Apollo.BaseMutationOptions<UpdateTaskMutation, UpdateTaskMutationVariables>;
+export const CompleteTaskDocument = gql`
+    mutation CompleteTask($id: UUID!, $completionNote: String) {
+  completeTask(id: $id, completionNote: $completionNote) {
+    ...Phase5TaskFields
+  }
+}
+    ${Phase5TaskFieldsFragmentDoc}`;
+export type CompleteTaskMutationFn = Apollo.MutationFunction<CompleteTaskMutation, CompleteTaskMutationVariables>;
+
+/**
+ * __useCompleteTaskMutation__
+ *
+ * To run a mutation, you first call `useCompleteTaskMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCompleteTaskMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [completeTaskMutation, { data, loading, error }] = useCompleteTaskMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      completionNote: // value for 'completionNote'
+ *   },
+ * });
+ */
+export function useCompleteTaskMutation(baseOptions?: Apollo.MutationHookOptions<CompleteTaskMutation, CompleteTaskMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CompleteTaskMutation, CompleteTaskMutationVariables>(CompleteTaskDocument, options);
+      }
+export type CompleteTaskMutationHookResult = ReturnType<typeof useCompleteTaskMutation>;
+export type CompleteTaskMutationResult = Apollo.MutationResult<CompleteTaskMutation>;
+export type CompleteTaskMutationOptions = Apollo.BaseMutationOptions<CompleteTaskMutation, CompleteTaskMutationVariables>;
+export const SoftDeleteTaskDocument = gql`
+    mutation SoftDeleteTask($id: UUID!, $version: Int!) {
+  softDeleteTask(id: $id, version: $version) {
+    id
+    deletedAt
+    version
+  }
+}
+    `;
+export type SoftDeleteTaskMutationFn = Apollo.MutationFunction<SoftDeleteTaskMutation, SoftDeleteTaskMutationVariables>;
+
+/**
+ * __useSoftDeleteTaskMutation__
+ *
+ * To run a mutation, you first call `useSoftDeleteTaskMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSoftDeleteTaskMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [softDeleteTaskMutation, { data, loading, error }] = useSoftDeleteTaskMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      version: // value for 'version'
+ *   },
+ * });
+ */
+export function useSoftDeleteTaskMutation(baseOptions?: Apollo.MutationHookOptions<SoftDeleteTaskMutation, SoftDeleteTaskMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SoftDeleteTaskMutation, SoftDeleteTaskMutationVariables>(SoftDeleteTaskDocument, options);
+      }
+export type SoftDeleteTaskMutationHookResult = ReturnType<typeof useSoftDeleteTaskMutation>;
+export type SoftDeleteTaskMutationResult = Apollo.MutationResult<SoftDeleteTaskMutation>;
+export type SoftDeleteTaskMutationOptions = Apollo.BaseMutationOptions<SoftDeleteTaskMutation, SoftDeleteTaskMutationVariables>;
+export const MyQuotaProgressDocument = gql`
+    query MyQuotaProgress($periodType: QuotaPeriodType) {
+  myQuotaProgress(periodType: $periodType) {
+    ...Phase5QuotaProgressFields
+  }
+}
+    ${Phase5QuotaProgressFieldsFragmentDoc}`;
+
+/**
+ * __useMyQuotaProgressQuery__
+ *
+ * To run a query within a React component, call `useMyQuotaProgressQuery` and pass it any options that fit your needs.
+ * When your component renders, `useMyQuotaProgressQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useMyQuotaProgressQuery({
+ *   variables: {
+ *      periodType: // value for 'periodType'
+ *   },
+ * });
+ */
+export function useMyQuotaProgressQuery(baseOptions?: Apollo.QueryHookOptions<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>(MyQuotaProgressDocument, options);
+      }
+export function useMyQuotaProgressLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>(MyQuotaProgressDocument, options);
+        }
+// @ts-ignore
+export function useMyQuotaProgressSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>): Apollo.UseSuspenseQueryResult<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>;
+export function useMyQuotaProgressSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>): Apollo.UseSuspenseQueryResult<MyQuotaProgressQuery | undefined, MyQuotaProgressQueryVariables>;
+export function useMyQuotaProgressSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>(MyQuotaProgressDocument, options);
+        }
+export type MyQuotaProgressQueryHookResult = ReturnType<typeof useMyQuotaProgressQuery>;
+export type MyQuotaProgressLazyQueryHookResult = ReturnType<typeof useMyQuotaProgressLazyQuery>;
+export type MyQuotaProgressSuspenseQueryHookResult = ReturnType<typeof useMyQuotaProgressSuspenseQuery>;
+export type MyQuotaProgressQueryResult = Apollo.QueryResult<MyQuotaProgressQuery, MyQuotaProgressQueryVariables>;
+export const QuotaLeaderboardDocument = gql`
+    query QuotaLeaderboard($periodType: QuotaPeriodType, $periodStart: Date) {
+  quotaLeaderboard(periodType: $periodType, periodStart: $periodStart) {
+    ...Phase5QuotaProgressFields
+  }
+}
+    ${Phase5QuotaProgressFieldsFragmentDoc}`;
+
+/**
+ * __useQuotaLeaderboardQuery__
+ *
+ * To run a query within a React component, call `useQuotaLeaderboardQuery` and pass it any options that fit your needs.
+ * When your component renders, `useQuotaLeaderboardQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useQuotaLeaderboardQuery({
+ *   variables: {
+ *      periodType: // value for 'periodType'
+ *      periodStart: // value for 'periodStart'
+ *   },
+ * });
+ */
+export function useQuotaLeaderboardQuery(baseOptions?: Apollo.QueryHookOptions<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>(QuotaLeaderboardDocument, options);
+      }
+export function useQuotaLeaderboardLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>(QuotaLeaderboardDocument, options);
+        }
+// @ts-ignore
+export function useQuotaLeaderboardSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>): Apollo.UseSuspenseQueryResult<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>;
+export function useQuotaLeaderboardSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>): Apollo.UseSuspenseQueryResult<QuotaLeaderboardQuery | undefined, QuotaLeaderboardQueryVariables>;
+export function useQuotaLeaderboardSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>(QuotaLeaderboardDocument, options);
+        }
+export type QuotaLeaderboardQueryHookResult = ReturnType<typeof useQuotaLeaderboardQuery>;
+export type QuotaLeaderboardLazyQueryHookResult = ReturnType<typeof useQuotaLeaderboardLazyQuery>;
+export type QuotaLeaderboardSuspenseQueryHookResult = ReturnType<typeof useQuotaLeaderboardSuspenseQuery>;
+export type QuotaLeaderboardQueryResult = Apollo.QueryResult<QuotaLeaderboardQuery, QuotaLeaderboardQueryVariables>;
+export const UpsertSalesQuotaDocument = gql`
+    mutation UpsertSalesQuota($input: UpsertSalesQuotaInput!) {
+  upsertSalesQuota(input: $input) {
+    id
+    userId
+    scope
+    periodType
+    periodStart
+    periodEnd
+    targetAmount
+    currency
+  }
+}
+    `;
+export type UpsertSalesQuotaMutationFn = Apollo.MutationFunction<UpsertSalesQuotaMutation, UpsertSalesQuotaMutationVariables>;
+
+/**
+ * __useUpsertSalesQuotaMutation__
+ *
+ * To run a mutation, you first call `useUpsertSalesQuotaMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpsertSalesQuotaMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [upsertSalesQuotaMutation, { data, loading, error }] = useUpsertSalesQuotaMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpsertSalesQuotaMutation(baseOptions?: Apollo.MutationHookOptions<UpsertSalesQuotaMutation, UpsertSalesQuotaMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpsertSalesQuotaMutation, UpsertSalesQuotaMutationVariables>(UpsertSalesQuotaDocument, options);
+      }
+export type UpsertSalesQuotaMutationHookResult = ReturnType<typeof useUpsertSalesQuotaMutation>;
+export type UpsertSalesQuotaMutationResult = Apollo.MutationResult<UpsertSalesQuotaMutation>;
+export type UpsertSalesQuotaMutationOptions = Apollo.BaseMutationOptions<UpsertSalesQuotaMutation, UpsertSalesQuotaMutationVariables>;
+export const DeleteSalesQuotaDocument = gql`
+    mutation DeleteSalesQuota($id: UUID!) {
+  deleteSalesQuota(id: $id)
+}
+    `;
+export type DeleteSalesQuotaMutationFn = Apollo.MutationFunction<DeleteSalesQuotaMutation, DeleteSalesQuotaMutationVariables>;
+
+/**
+ * __useDeleteSalesQuotaMutation__
+ *
+ * To run a mutation, you first call `useDeleteSalesQuotaMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteSalesQuotaMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteSalesQuotaMutation, { data, loading, error }] = useDeleteSalesQuotaMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteSalesQuotaMutation(baseOptions?: Apollo.MutationHookOptions<DeleteSalesQuotaMutation, DeleteSalesQuotaMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteSalesQuotaMutation, DeleteSalesQuotaMutationVariables>(DeleteSalesQuotaDocument, options);
+      }
+export type DeleteSalesQuotaMutationHookResult = ReturnType<typeof useDeleteSalesQuotaMutation>;
+export type DeleteSalesQuotaMutationResult = Apollo.MutationResult<DeleteSalesQuotaMutation>;
+export type DeleteSalesQuotaMutationOptions = Apollo.BaseMutationOptions<DeleteSalesQuotaMutation, DeleteSalesQuotaMutationVariables>;
 export const PipelineStagesDocument = gql`
     query PipelineStages($includeInactive: Boolean = false) {
   pipelineStages(includeInactive: $includeInactive) {

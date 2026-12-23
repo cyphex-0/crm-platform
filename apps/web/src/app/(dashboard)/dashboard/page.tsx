@@ -16,21 +16,46 @@ import {
   SkeletonTable,
 } from "../../../components/ui";
 import {
+  useMyQuotaProgressQuery,
+  useOrganizationSettingsQuery,
   usePipelineStagesQuery,
   useUpdateMyPreferencesMutation,
   useWorkspaceSummaryQuery,
 } from "../../../graphql/generated";
 import { Permission, hasPermission } from "../../../lib/permissions";
+import { useSocket } from "../../../providers/socket-provider";
 import { useToast } from "../../../providers/toast-provider";
 
 export default function DashboardPage() {
   const { showToast } = useToast();
+  const { socket, lastReconnectedAt } = useSocket();
   const { data, loading, error, refetch } = useWorkspaceSummaryQuery();
   const { data: stagesData } = usePipelineStagesQuery({ variables: { includeInactive: false } });
+  const { data: settingsData } = useOrganizationSettingsQuery();
+  const { data: myQuotasData, refetch: refetchMyQuotas } = useMyQuotaProgressQuery({
+    fetchPolicy: "cache-and-network",
+  });
   const [updatePreferences, { loading: savingPrefs }] = useUpdateMyPreferencesMutation();
 
   const [fullName, setFullName] = useState("");
   const [availableForRouting, setAvailableForRouting] = useState(true);
+
+  useEffect(() => {
+    if (lastReconnectedAt) {
+      void refetchMyQuotas();
+    }
+  }, [lastReconnectedAt, refetchMyQuotas]);
+
+  useEffect(() => {
+    if (!socket) return;
+    const onQuotaUpdated = () => {
+      void refetchMyQuotas();
+    };
+    socket.on("quota:updated", onQuotaUpdated);
+    return () => {
+      socket.off("quota:updated", onQuotaUpdated);
+    };
+  }, [socket, refetchMyQuotas]);
 
   useEffect(() => {
     if (data?.me) {
@@ -59,6 +84,8 @@ export default function DashboardPage() {
 
   const { me, organizationProfile } = data;
   const activeStages = stagesData?.pipelineStages ?? [];
+  const myQuotas = myQuotasData?.myQuotaProgress ?? [];
+  const defaultCurrency = settingsData?.organizationSettings.defaultCurrency ?? "USD";
 
   const handleSavePreferences = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -196,6 +223,71 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
       </div>
+
+      {hasPermission(me.role, Permission.QUOTAS_READ) ? (
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-4 space-y-0">
+            <div>
+              <CardTitle>My Sales Quota Progress</CardTitle>
+              <CardDescription>
+                Live revenue attainment updated automatically when deals close.
+              </CardDescription>
+            </div>
+            <Link
+              href="/quotas"
+              className="inline-flex h-8 items-center rounded-md border border-border bg-card px-3 text-xs font-medium text-foreground hover:bg-muted"
+            >
+              View Leaderboard
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {myQuotas.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No individual sales quotas assigned to you yet.
+              </p>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {myQuotas.map((entry) => {
+                  const pct = Math.min(100, Math.max(0, Number(entry.attainmentPercent)));
+                  const onTrack =
+                    Number(entry.attainmentPercent) >= Number(entry.expectedPacePercent);
+                  return (
+                    <div
+                      key={entry.quota.id}
+                      className="space-y-2 rounded-lg border border-border p-4"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-sm">
+                        <span className="font-medium text-foreground">
+                          {entry.quota.periodType} ({entry.quota.periodStart} –{" "}
+                          {entry.quota.periodEnd})
+                        </span>
+                        <Badge variant={onTrack ? "success" : "warning"}>
+                          {entry.attainmentPercent}%
+                        </Badge>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                        <div
+                          className={`h-full transition-all ${
+                            onTrack ? "bg-success" : "bg-primary"
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
+                        <span>
+                          {defaultCurrency} {Number(entry.achievedAmountBase).toLocaleString()} /{" "}
+                          {Number(entry.targetAmountBase).toLocaleString()}
+                        </span>
+                        <span>Pace: {entry.expectedPacePercent}%</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

@@ -71,6 +71,13 @@ model User {
   savedViews           SavedView[]          @relation("SavedViewCreator")
   notifications        Notification[]       @relation("NotificationRecipient")
   actedNotifications   Notification[]       @relation("NotificationActor")
+  lastAssignedRules    RoutingRule[]        @relation("RoutingRuleLastAssigned")
+  fallbackRoutingRules RoutingRule[]        @relation("RoutingRuleFallbackManager")
+  assignedTasks        Task[]               @relation("TaskAssignee")
+  createdTasks         Task[]               @relation("TaskCreator")
+  deletedTasks         Task[]               @relation("TaskDeletedBy")
+  salesQuotas          SalesQuota[]         @relation("SalesQuotaUser")
+  createdSalesQuotas   SalesQuota[]         @relation("SalesQuotaCreator")
 
   @@index([organizationId, status, role])
 }
