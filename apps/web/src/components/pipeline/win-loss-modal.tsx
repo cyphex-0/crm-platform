@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useWinLossReasonsQuery } from "../../graphql/generated";
 import { Button, ModalDialog, SelectField, Textarea } from "../ui";
 
@@ -27,7 +27,10 @@ export function WinLossModal({
   });
 
   const targetType = isWon ? "WON" : "LOST";
-  const reasons = (data?.winLossReasons ?? []).filter((r) => r.isActive && r.type === targetType);
+  const reasons = useMemo(
+    () => (data?.winLossReasons ?? []).filter((r) => r.isActive && r.type === targetType),
+    [data?.winLossReasons, targetType],
+  );
 
   const [reasonId, setReasonId] = useState("");
   const [note, setNote] = useState("");
@@ -37,7 +40,7 @@ export function WinLossModal({
       setReasonId(reasons[0]?.id ?? "");
       setNote("");
     }
-  }, [open, reasons.length]);
+  }, [open, reasons]);
 
   const selectedReasonId = reasonId || reasons[0]?.id || "";
 

@@ -729,7 +729,7 @@ export class DealService {
         assertPermission(actor.role, Permission.DEALS_REOPEN);
       }
 
-      if (toStage.isClosed) {
+      if (toStage.isClosed && (stageChanged || input.winLossReasonId !== undefined)) {
         if (!input.winLossReasonId) {
           throw new BadRequestError("Win/Loss reason is required when moving to a closed stage", {
             toStageId: toStage.id,
@@ -785,11 +785,14 @@ export class DealService {
             ? { stageEnteredAt: now, isAtRisk: false, atRiskReason: null, atRiskSince: null }
             : {}),
           ...(toStage.isClosed
-            ? {
-                closedAt: now,
-                winLossReasonId: input.winLossReasonId!,
-                winLossNote: input.winLossNote ?? null,
-              }
+            ? stageChanged || input.winLossReasonId !== undefined
+              ? {
+                  closedAt: stageChanged ? now : (current.closedAt ?? now),
+                  winLossReasonId: input.winLossReasonId!,
+                  winLossNote:
+                    input.winLossNote !== undefined ? input.winLossNote : current.winLossNote,
+                }
+              : {}
             : {
                 closedAt: null,
                 winLossReasonId: null,
@@ -955,21 +958,30 @@ export class DealService {
     meta: RequestMeta = {},
   ): Promise<DealDto> {
     assertPermission(actor.role, Permission.DEALS_WRITE);
-    if (input.stageId !== undefined) assertPermission(actor.role, Permission.DEALS_MOVE);
     try {
-      const updatedDto = await this.prisma.$transaction(async (tx) => {
+      const txResult = await this.prisma.$transaction(async (tx) => {
         const current = await this.requireDeal(tx, actor, id);
         if (current.version !== input.version) {
           throw new VersionConflictError(input.version, current.version);
         }
-        if (input.stageId !== undefined) {
-          await this.assertStage(tx, actor.organizationId, input.stageId);
+        if (input.stageId !== undefined && input.stageId !== current.stageId) {
+          throw new BadRequestError("Use moveDealStage to change a deal's pipeline stage", {
+            dealId: id,
+            currentStageId: current.stageId,
+            requestedStageId: input.stageId,
+          });
+        }
+        if (input.status !== undefined && input.status !== current.status) {
+          throw new BadRequestError("Use moveDealStage to change a deal's status", {
+            dealId: id,
+            currentStatus: current.status,
+            requestedStatus: input.status,
+          });
         }
         await this.assertOwner(tx, actor.organizationId, input.ownerId);
         await this.assertLinks(tx, actor.organizationId, input.companyId, input.contactId);
 
         const data: Prisma.DealUpdateManyMutationInput & {
-          stageId?: string;
           companyId?: string | null;
           contactId?: string | null;
           ownerId?: string | null;
@@ -994,14 +1006,7 @@ export class DealService {
           data.exchangeRateToBase = converted.exchangeRateToBase;
           data.baseAmount = converted.baseAmount;
         }
-        if (input.status !== undefined) data.status = input.status;
         if (input.expectedCloseDate !== undefined) data.expectedCloseDate = input.expectedCloseDate;
-        const stageChanged = input.stageId !== undefined && input.stageId !== current.stageId;
-        const now = new Date();
-        if (input.stageId !== undefined) {
-          data.stageId = input.stageId;
-          if (stageChanged) data.stageEnteredAt = now;
-        }
         if (input.companyId !== undefined) data.companyId = input.companyId;
         if (input.contactId !== undefined) data.contactId = input.contactId;
         if (input.ownerId !== undefined) data.ownerId = input.ownerId;
@@ -1016,23 +1021,6 @@ export class DealService {
           data,
         });
         if (result.count !== 1) throw new VersionConflictError(input.version, current.version);
-
-        if (stageChanged && input.stageId) {
-          const durationInPreviousStageSeconds = current.stageEnteredAt
-            ? Math.max(0, Math.floor((now.getTime() - current.stageEnteredAt.getTime()) / 1000))
-            : null;
-          await tx.dealStageHistory.create({
-            data: {
-              organizationId: actor.organizationId,
-              dealId: id,
-              fromStageId: current.stageId,
-              toStageId: input.stageId,
-              movedById: actor.userId,
-              durationInPreviousStageSeconds,
-              movedAt: now,
-            },
-          });
-        }
 
         const updated = await this.requireDeal(tx, actor, id);
         const dto = toDto(updated);
@@ -1050,9 +1038,10 @@ export class DealService {
           afterJson: auditJson(dto),
           ...meta,
         });
-        return dto;
+        return { dto, previousStatus: current.status };
       });
 
+      const updatedDto = txResult.dto;
       this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:updated", {
         organizationId: actor.organizationId,
         actorId: actor.userId,
@@ -1064,7 +1053,7 @@ export class DealService {
         },
       });
 
-      if (updatedDto.status === "WON") {
+      if (txResult.previousStatus === "WON" || updatedDto.status === "WON") {
         this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
           organizationId: actor.organizationId,
           actorId: actor.userId,

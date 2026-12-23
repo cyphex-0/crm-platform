@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { disconnectPrisma } from "@bizpilot/database";
 import { ErrorCode } from "@bizpilot/shared";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { canJoinRoom } from "../realtime/room-authorizer.js";
 import { createLiveTestHarness, type LiveTestHarness } from "./phase1-helpers.js";
 
@@ -414,5 +414,137 @@ describe("Phase 4: Kanban Pipeline, Concurrency, Stage History, Room Auth & Noti
     expect(canJoinRoom(auth, "org:org-2:pipeline")).toBe(false);
     expect(canJoinRoom(auth, "org:org-1:user:user-2")).toBe(false);
     expect(canJoinRoom(auth, "global:pipeline")).toBe(false);
+  });
+
+  it("blocks direct stageId/status bypass in updateDeal, emits quota:updated on WON edit, and allows closed-stage reorder without reason", async () => {
+    const org = await registerOrganization(harness, "DealInvariantOrg");
+    const stages = await harness.prisma.pipelineStage.findMany({
+      where: { organizationId: org.id, isActive: true },
+      orderBy: { order: "asc" },
+    });
+    const openStage = stages.find((s) => !s.isClosed)!;
+    const wonStage = stages.find((s) => s.isClosed && s.isWon)!;
+    const wonReason = await harness.prisma.winLossReason.findFirstOrThrow({
+      where: { organizationId: org.id, type: "WON", isActive: true },
+    });
+
+    const createRes = await graphqlRequest<{
+      createDeal: { id: string; version: number };
+    }>(
+      harness,
+      org.token,
+      `mutation CreateDeal($input: CreateDealInput!) {
+        createDeal(input: $input) { id version }
+      }`,
+      {
+        input: {
+          title: "Invariant Deal",
+          value: "1000.00",
+          stageId: openStage.id,
+        },
+      },
+    );
+    const deal = createRes.data!.createDeal;
+
+    // 1. Direct stageId change via updateDeal is rejected
+    const stageBypassRes = await graphqlRequest(
+      harness,
+      org.token,
+      `mutation UpdateDeal($id: UUID!, $input: UpdateDealInput!) {
+        updateDeal(id: $id, input: $input) { id }
+      }`,
+      {
+        id: deal.id,
+        input: { version: deal.version, stageId: wonStage.id },
+      },
+    );
+    expect(stageBypassRes.errors?.[0]?.extensions?.code).toBe(ErrorCode.BAD_REQUEST);
+
+    // 2. Direct status change via updateDeal is rejected
+    const statusBypassRes = await graphqlRequest(
+      harness,
+      org.token,
+      `mutation UpdateDeal($id: UUID!, $input: UpdateDealInput!) {
+        updateDeal(id: $id, input: $input) { id }
+      }`,
+      {
+        id: deal.id,
+        input: { version: deal.version, status: "WON" },
+      },
+    );
+    expect(statusBypassRes.errors?.[0]?.extensions?.code).toBe(ErrorCode.BAD_REQUEST);
+
+    // Close legitimately via moveDealStage
+    const moveWonRes = await graphqlRequest<{
+      moveDealStage: { deal: { version: number; closedAt: string; winLossReasonId: string } };
+    }>(
+      harness,
+      org.token,
+      `mutation Move($input: MoveDealStageInput!) {
+        moveDealStage(input: $input) { deal { version closedAt winLossReasonId } }
+      }`,
+      {
+        input: {
+          dealId: deal.id,
+          toStageId: wonStage.id,
+          expectedVersion: deal.version,
+          winLossReasonId: wonReason.id,
+          winLossNote: "Original close note",
+        },
+      },
+    );
+    expect(moveWonRes.errors).toBeUndefined();
+    const wonDeal = moveWonRes.data!.moveDealStage.deal;
+
+    // 3. Reorder within the already-closed stage without winLossReasonId succeeds & preserves metadata
+    const reorderRes = await graphqlRequest<{
+      moveDealStage: {
+        deal: {
+          version: number;
+          closedAt: string;
+          winLossReasonId: string;
+          winLossNote: string | null;
+        };
+      };
+    }>(
+      harness,
+      org.token,
+      `mutation Move($input: MoveDealStageInput!) {
+        moveDealStage(input: $input) {
+          deal { version closedAt winLossReasonId winLossNote }
+        }
+      }`,
+      {
+        input: {
+          dealId: deal.id,
+          toStageId: wonStage.id,
+          expectedVersion: wonDeal.version,
+        },
+      },
+    );
+    expect(reorderRes.errors).toBeUndefined();
+    expect(reorderRes.data!.moveDealStage.deal.winLossReasonId).toBe(wonReason.id);
+    expect(reorderRes.data!.moveDealStage.deal.closedAt).toBe(wonDeal.closedAt);
+    expect(reorderRes.data!.moveDealStage.deal.winLossNote).toBe("Original close note");
+
+    // 4. Editing a WON deal's value via updateDeal emits quota:updated
+    const emitSpy = vi.spyOn(harness.runtime.eventBus, "emitToRoom");
+    const editWonRes = await graphqlRequest<{
+      updateDeal: { id: string; value: string; status: string };
+    }>(
+      harness,
+      org.token,
+      `mutation UpdateDeal($id: UUID!, $input: UpdateDealInput!) {
+        updateDeal(id: $id, input: $input) { id value status }
+      }`,
+      {
+        id: deal.id,
+        input: { version: reorderRes.data!.moveDealStage.deal.version, value: "2500.00" },
+      },
+    );
+    expect(editWonRes.errors).toBeUndefined();
+    expect(editWonRes.data!.updateDeal.status).toBe("WON");
+    expect(emitSpy.mock.calls.some((call) => call[1] === "quota:updated")).toBe(true);
+    emitSpy.mockRestore();
   });
 });
