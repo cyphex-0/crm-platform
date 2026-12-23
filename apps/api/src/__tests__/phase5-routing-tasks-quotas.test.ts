@@ -434,4 +434,136 @@ describe("Phase 5: Lead Routing, Task Reminders, EmailOutbox & Sales Quotas", ()
     expect(Number(progressReopened.data!.myQuotaProgress[0]!.attainmentPercent)).toBe(0);
     expect(progressReopened.data!.myQuotaProgress[0]!.wonDealsCount).toBe(0);
   });
+
+  it("counts Phase 5 Task rows in 360 openTasksCount and migrates Lead tasks/attachments on conversion", async () => {
+    const org = await registerOrganization(harness, "ConversionCarryOrg");
+    const stage = await harness.prisma.pipelineStage.findFirstOrThrow({
+      where: { organizationId: org.id, isActive: true, isClosed: false },
+      orderBy: { order: "asc" },
+    });
+
+    const leadRes = await graphqlRequest<{
+      createLead: { lead: { id: string; version: number } };
+    }>(
+      harness,
+      org.token,
+      `mutation CreateLead($input: CreateLeadInput!) {
+        createLead(input: $input) { lead { id version } }
+      }`,
+      {
+        input: {
+          firstName: "Carry",
+          lastName: "Over",
+          companyName: "CarryOver Corp",
+          email: `carry-${randomUUID().slice(0, 8)}@example.com`,
+          status: "QUALIFIED",
+          source: "WEBSITE",
+        },
+      },
+    );
+    expect(leadRes.errors).toBeUndefined();
+    const lead = leadRes.data!.createLead.lead;
+
+    const openTask = await harness.prisma.task.create({
+      data: {
+        organizationId: org.id,
+        title: "Open lead follow-up",
+        type: "CALL",
+        status: "PENDING",
+        dueAt: new Date(Date.now() + 86_400_000),
+        assigneeId: org.userId,
+        createdById: org.userId,
+        leadId: lead.id,
+      },
+    });
+    const completedTask = await harness.prisma.task.create({
+      data: {
+        organizationId: org.id,
+        title: "Completed lead task",
+        type: "EMAIL",
+        status: "COMPLETED",
+        completedAt: new Date(),
+        dueAt: new Date(Date.now() - 86_400_000),
+        assigneeId: org.userId,
+        createdById: org.userId,
+        leadId: lead.id,
+      },
+    });
+    const attachment = await harness.prisma.attachment.create({
+      data: {
+        organizationId: org.id,
+        uploadedById: org.userId,
+        leadId: lead.id,
+        storageKey: `org/${org.id}/attachments/${randomUUID()}-lead.pdf`,
+        originalFilename: "lead-brief.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 2048,
+      },
+    });
+
+    const convertRes = await graphqlRequest<{
+      convertLeadToDeal: {
+        deal: { id: string };
+        contact: { id: string };
+        company: { id: string };
+      };
+    }>(
+      harness,
+      org.token,
+      `mutation Convert($id: UUID!, $input: ConvertLeadToDealInput) {
+        convertLeadToDeal(id: $id, input: $input) {
+          deal { id }
+          contact { id }
+          company { id }
+        }
+      }`,
+      {
+        id: lead.id,
+        input: {
+          stageId: stage.id,
+          version: lead.version,
+          title: "CarryOver Deal",
+          value: "7500.00",
+        },
+      },
+    );
+    expect(convertRes.errors).toBeUndefined();
+    const { deal, contact, company } = convertRes.data!.convertLeadToDeal;
+
+    const refreshedTask = await harness.prisma.task.findUniqueOrThrow({
+      where: { id: openTask.id },
+    });
+    expect(refreshedTask.dealId).toBe(deal.id);
+    expect(refreshedTask.contactId).toBe(contact.id);
+    expect(refreshedTask.companyId).toBe(company.id);
+
+    const refreshedCompletedTask = await harness.prisma.task.findUniqueOrThrow({
+      where: { id: completedTask.id },
+    });
+    expect(refreshedCompletedTask.dealId).toBe(deal.id);
+
+    const refreshedAttachment = await harness.prisma.attachment.findUniqueOrThrow({
+      where: { id: attachment.id },
+    });
+    expect(refreshedAttachment.dealId).toBe(deal.id);
+    expect(refreshedAttachment.contactId).toBe(contact.id);
+    expect(refreshedAttachment.companyId).toBe(company.id);
+
+    // Confirm Company 360 & Contact 360 openTasksCount only counts PENDING/IN_PROGRESS Task rows (1, not 2)
+    const profilesRes = await graphqlRequest<{
+      company360: { openTasksCount: number };
+      contact360: { openTasksCount: number };
+    }>(
+      harness,
+      org.token,
+      `query Profiles($companyId: UUID!, $contactId: UUID!) {
+        company360(id: $companyId) { openTasksCount }
+        contact360(id: $contactId) { openTasksCount }
+      }`,
+      { companyId: company.id, contactId: contact.id },
+    );
+    expect(profilesRes.errors).toBeUndefined();
+    expect(profilesRes.data!.company360.openTasksCount).toBe(1);
+    expect(profilesRes.data!.contact360.openTasksCount).toBe(1);
+  });
 });

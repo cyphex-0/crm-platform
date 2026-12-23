@@ -133,6 +133,26 @@ describe("Phase 3 Feature 2: 360 Profiles, DataLoaders, Timeline Propagation & S
     );
 
     await Promise.all(
+      Array.from({ length: 3 }, (_, i) =>
+        harness.prisma.task.create({
+          data: {
+            organizationId: org.id,
+            title: `Open follow-up task ${i}`,
+            type: "FOLLOW_UP",
+            priority: "MEDIUM",
+            status: i === 2 ? "IN_PROGRESS" : "PENDING",
+            dueAt: new Date(Date.now() + 86_400_000),
+            assigneeId: org.userId,
+            createdById: org.userId,
+            companyId: company.id,
+            contactId: contacts[i % contacts.length]!.id,
+            dealId: deals[i % deals.length]!.id,
+          },
+        }),
+      ),
+    );
+
+    await Promise.all(
       Array.from({ length: 10 }, (_, i) =>
         harness.prisma.attachment.create({
           data: {

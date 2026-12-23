@@ -319,12 +319,11 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
       const idSet = new Set(ids);
       const rows =
         ids.length > 0
-          ? await deps.prisma.activity.findMany({
+          ? await deps.prisma.task.findMany({
               where: {
                 organizationId,
                 deletedAt: null,
-                dueAt: { not: null },
-                completedAt: null,
+                status: { in: ["PENDING", "IN_PROGRESS"] },
                 OR: [
                   { companyId: { in: ids } },
                   { contactId: { in: ids } },

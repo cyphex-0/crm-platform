@@ -1074,6 +1074,14 @@ export class LeadService {
           where: { organizationId: actor.organizationId, leadId: current.id },
           data: { dealId: deal.id, contactId, companyId },
         });
+        await tx.task.updateMany({
+          where: { organizationId: actor.organizationId, leadId: current.id },
+          data: { dealId: deal.id, contactId, companyId },
+        });
+        await tx.attachment.updateMany({
+          where: { organizationId: actor.organizationId, leadId: current.id },
+          data: { dealId: deal.id, contactId, companyId },
+        });
         await tx.activity.create({
           data: {
             organizationId: actor.organizationId,
