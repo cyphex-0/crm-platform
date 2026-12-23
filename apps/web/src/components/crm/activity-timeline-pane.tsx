@@ -1,17 +1,20 @@
 "use client";
 
 import { MessageSquarePlus, Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   ActivityEntityType,
   ActivityType,
+  UserStatus,
   useActivityTimelineLazyQuery,
   useLogActivityMutation,
   useOrganizationSettingsQuery,
+  useOrganizationUsersQuery,
   useSoftDeleteActivityMutation,
   useUpdateActivityNoteMutation,
   type Phase3ActivityFieldsFragment,
 } from "../../graphql/generated";
+import { MentionComposerTextarea } from "../collaboration/mention-composer-textarea";
 import { Permission, hasPermission } from "../../lib/permissions";
 import { useAuth } from "../../providers/auth-provider";
 import { useToast } from "../../providers/toast-provider";
@@ -26,7 +29,6 @@ import {
   EmptyState,
   Input,
   SelectField,
-  Textarea,
 } from "../ui";
 
 interface ActivityTimelinePaneProps {
@@ -36,7 +38,39 @@ interface ActivityTimelinePaneProps {
   initialTotalCount: number;
   initialHasNextPage: boolean;
   initialEndCursor: string | null;
+  highlightedActivityId?: string | null;
   onMutated?: () => void;
+}
+
+const MENTION_RENDER_REGEX =
+  /@\[([^\]]{1,160})\]\(([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\)/g;
+
+function renderBodyWithMentions(body: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let lastIndex = 0;
+  MENTION_RENDER_REGEX.lastIndex = 0;
+  let match: RegExpExecArray | null = MENTION_RENDER_REGEX.exec(body);
+  let keyIdx = 0;
+  while (match !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(body.slice(lastIndex, match.index));
+    }
+    const displayName = match[1] ?? "teammate";
+    nodes.push(
+      <span
+        key={`mention-${keyIdx++}`}
+        className="inline-flex items-center rounded bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary"
+      >
+        @{displayName}
+      </span>,
+    );
+    lastIndex = match.index + match[0].length;
+    match = MENTION_RENDER_REGEX.exec(body);
+  }
+  if (lastIndex < body.length) {
+    nodes.push(body.slice(lastIndex));
+  }
+  return nodes;
 }
 
 const COMPOSER_TYPES: Array<{ value: ActivityType; label: string }> = [
@@ -53,16 +87,45 @@ export function ActivityTimelinePane({
   initialTotalCount,
   initialHasNextPage,
   initialEndCursor,
+  highlightedActivityId,
   onMutated,
 }: ActivityTimelinePaneProps) {
   const { user } = useAuth();
   const { showToast } = useToast();
   const canWrite = user ? hasPermission(user.role, Permission.ACTIVITIES_WRITE) : false;
   const canDelete = user ? hasPermission(user.role, Permission.ACTIVITIES_DELETE) : false;
+  const [activeHighlightId, setActiveHighlightId] = useState<string | null>(null);
 
   const { data: settingsData } = useOrganizationSettingsQuery({
     skip: !user,
   });
+  const { data: usersData } = useOrganizationUsersQuery({
+    variables: { filter: { status: UserStatus.Active }, pagination: { page: 1, pageSize: 100 } },
+    skip: !user || !canWrite,
+  });
+  const mentionUsers = (usersData?.organizationUsers.items ?? []).map((u) => ({
+    id: u.id,
+    fullName: u.fullName,
+    role: u.role,
+  }));
+
+  useEffect(() => {
+    if (!highlightedActivityId) return;
+    setActiveHighlightId(highlightedActivityId);
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`activity-${highlightedActivityId}`);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 120);
+    const fadeTimer = window.setTimeout(() => {
+      setActiveHighlightId((prev) => (prev === highlightedActivityId ? null : prev));
+    }, 4500);
+    return () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(fadeTimer);
+    };
+  }, [highlightedActivityId]);
   const outcomeTags = Array.isArray(settingsData?.organizationSettings?.activityOutcomeTagsJson)
     ? (settingsData.organizationSettings.activityOutcomeTagsJson as string[])
     : [];
@@ -259,13 +322,14 @@ export function ActivityTimelinePane({
                 htmlFor="timeline-activity-body"
                 className="text-xs font-medium text-foreground"
               >
-                Notes
+                Notes (type @ to mention a teammate)
               </label>
-              <Textarea
+              <MentionComposerTextarea
                 id="timeline-activity-body"
                 value={body}
-                onChange={(e) => setBody(e.target.value)}
-                placeholder="Key takeaways, objections, or next steps..."
+                onChange={setBody}
+                users={mentionUsers}
+                placeholder="Key takeaways, objections, or next steps... Type @ to mention a teammate."
                 rows={3}
               />
             </div>
@@ -289,7 +353,12 @@ export function ActivityTimelinePane({
             {items.map((item) => (
               <li
                 key={item.id}
-                className="rounded-lg border border-border bg-card p-4 transition-colors"
+                id={`activity-${item.id}`}
+                className={`rounded-lg border p-4 transition-all duration-300 ${
+                  activeHighlightId === item.id
+                    ? "border-primary bg-primary/5 ring-2 ring-primary/40"
+                    : "border-border bg-card"
+                }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
@@ -352,10 +421,11 @@ export function ActivityTimelinePane({
 
                 {editingId === item.id ? (
                   <div className="mt-3 space-y-2">
-                    <Textarea
-                      aria-label="Edit note body"
+                    <MentionComposerTextarea
+                      ariaLabel="Edit note body"
                       value={editBody}
-                      onChange={(e) => setEditBody(e.target.value)}
+                      onChange={setEditBody}
+                      users={mentionUsers}
                       rows={3}
                     />
                     <div className="flex justify-end gap-2">
@@ -378,7 +448,9 @@ export function ActivityTimelinePane({
                     </div>
                   </div>
                 ) : item.body ? (
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">{item.body}</p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-foreground/90">
+                    {renderBodyWithMentions(item.body)}
+                  </p>
                 ) : null}
               </li>
             ))}

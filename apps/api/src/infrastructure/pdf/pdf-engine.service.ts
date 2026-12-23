@@ -374,7 +374,353 @@ function buildQuotationDocDefinition(payload: QuotationPdfPayload): TDocumentDef
 }
 
 /**
- * SSRF-safe, bounded-concurrency quotation PDF renderer using `pdfmake` pure data nodes.
+ * Payload for SSRF-safe Executive Sales Analytics PDF report generation.
+ */
+export interface ExecutiveReportPdfPayload {
+  organizationName: string;
+  logoDataUrl?: string | null;
+  generatedAt: string;
+  dateFrom: string;
+  dateTo: string;
+  timezone: string;
+  currency: string;
+  kpis: {
+    openPipelineBase: string;
+    weightedForecastBase: string;
+    wonRevenueBase: string;
+    winRatePercent: string;
+    avgDealSizeBase: string;
+    openDealsCount: number;
+    wonDealsCount: number;
+    lostDealsCount: number;
+    excludedUnconvertedCount: number;
+  };
+  cycleVelocity: {
+    sampleSize: number;
+    meanDays: string;
+    medianDays: string;
+  };
+  weightedForecastByStage: Array<{
+    stageName: string;
+    winProbability: string;
+    dealCount: number;
+    nominalAmountBase: string;
+    weightedAmountBase: string;
+  }>;
+  funnelConversions: Array<{
+    stageName: string;
+    enteredDealCount: number;
+    progressedDealCount: number;
+    conversionRatePercent: string;
+    nextStageName: string | null;
+  }>;
+  winLossBreakdown: Array<{
+    reasonType: string;
+    reasonLabel: string;
+    dealCount: number;
+    totalAmountBase: string;
+    sharePercent: string;
+  }>;
+  leadSourceRoi: Array<{
+    source: string;
+    leadsCount: number;
+    convertedLeadsCount: number;
+    wonDealsCount: number;
+    conversionRatePercent: string;
+    wonRevenueBase: string;
+  }>;
+}
+
+function buildExecutiveReportDocDefinition(
+  payload: ExecutiveReportPdfPayload,
+): TDocumentDefinitions {
+  const headerLeft: Content[] = [];
+  if (payload.logoDataUrl) {
+    headerLeft.push({ image: payload.logoDataUrl, fit: [110, 40], margin: [0, 0, 0, 6] });
+  }
+  headerLeft.push({ text: sanitizePdfText(payload.organizationName), style: "orgName" });
+
+  const tableLayout = {
+    hLineWidth: (i: number, node: { table: { body: unknown[] } }) =>
+      i === 0 || i === 1 || i === node.table.body.length ? 1 : 0.5,
+    vLineWidth: () => 0,
+    hLineColor: (i: number) => (i <= 1 ? "#CBD5E1" : "#E2E8F0"),
+    paddingLeft: () => 5,
+    paddingRight: () => 5,
+    paddingTop: () => 4,
+    paddingBottom: () => 4,
+  };
+
+  const ccy = sanitizePdfText(payload.currency);
+
+  const stageRows: TableCell[][] = [
+    [
+      { text: "Stage", style: "tableHeader" },
+      { text: "Deals", style: "tableHeader", alignment: "right" },
+      { text: "Prob %", style: "tableHeader", alignment: "right" },
+      { text: "Nominal", style: "tableHeader", alignment: "right" },
+      { text: "Weighted", style: "tableHeader", alignment: "right" },
+    ],
+    ...payload.weightedForecastByStage.map((r) => [
+      { text: sanitizePdfText(r.stageName), fontSize: 8.5 },
+      { text: String(r.dealCount), fontSize: 8.5, alignment: "right" as const },
+      { text: `${sanitizePdfText(r.winProbability)}%`, fontSize: 8.5, alignment: "right" as const },
+      {
+        text: `${ccy} ${sanitizePdfText(r.nominalAmountBase)}`,
+        fontSize: 8.5,
+        alignment: "right" as const,
+      },
+      {
+        text: `${ccy} ${sanitizePdfText(r.weightedAmountBase)}`,
+        fontSize: 8.5,
+        bold: true,
+        alignment: "right" as const,
+      },
+    ]),
+  ];
+
+  const funnelRows: TableCell[][] = [
+    [
+      { text: "Stage", style: "tableHeader" },
+      { text: "Entered", style: "tableHeader", alignment: "right" },
+      { text: "Progressed", style: "tableHeader", alignment: "right" },
+      { text: "Next Stage", style: "tableHeader" },
+      { text: "Conv %", style: "tableHeader", alignment: "right" },
+    ],
+    ...payload.funnelConversions.map((r) => [
+      { text: sanitizePdfText(r.stageName), fontSize: 8.5 },
+      { text: String(r.enteredDealCount), fontSize: 8.5, alignment: "right" as const },
+      { text: String(r.progressedDealCount), fontSize: 8.5, alignment: "right" as const },
+      { text: sanitizePdfText(r.nextStageName ?? "Terminal"), fontSize: 8.5 },
+      {
+        text: `${sanitizePdfText(r.conversionRatePercent)}%`,
+        fontSize: 8.5,
+        bold: true,
+        alignment: "right" as const,
+      },
+    ]),
+  ];
+
+  const winLossRows: TableCell[][] = [
+    [
+      { text: "Type", style: "tableHeader" },
+      { text: "Reason", style: "tableHeader" },
+      { text: "Deals", style: "tableHeader", alignment: "right" },
+      { text: "Amount", style: "tableHeader", alignment: "right" },
+      { text: "Share %", style: "tableHeader", alignment: "right" },
+    ],
+    ...(payload.winLossBreakdown.length > 0
+      ? payload.winLossBreakdown.map((r) => [
+          { text: sanitizePdfText(r.reasonType), fontSize: 8.5 },
+          { text: sanitizePdfText(r.reasonLabel), fontSize: 8.5 },
+          { text: String(r.dealCount), fontSize: 8.5, alignment: "right" as const },
+          {
+            text: `${ccy} ${sanitizePdfText(r.totalAmountBase)}`,
+            fontSize: 8.5,
+            alignment: "right" as const,
+          },
+          {
+            text: `${sanitizePdfText(r.sharePercent)}%`,
+            fontSize: 8.5,
+            alignment: "right" as const,
+          },
+        ])
+      : [
+          [
+            { text: "No closed deals in range", colSpan: 5, fontSize: 8.5, color: "#64748B" },
+            {},
+            {},
+            {},
+            {},
+          ],
+        ]),
+  ];
+
+  const sourceRows: TableCell[][] = [
+    [
+      { text: "Lead Source", style: "tableHeader" },
+      { text: "Leads", style: "tableHeader", alignment: "right" },
+      { text: "Converted", style: "tableHeader", alignment: "right" },
+      { text: "Conv %", style: "tableHeader", alignment: "right" },
+      { text: "Won Revenue", style: "tableHeader", alignment: "right" },
+    ],
+    ...(payload.leadSourceRoi.length > 0
+      ? payload.leadSourceRoi.map((r) => [
+          { text: sanitizePdfText(r.source), fontSize: 8.5 },
+          { text: String(r.leadsCount), fontSize: 8.5, alignment: "right" as const },
+          { text: String(r.convertedLeadsCount), fontSize: 8.5, alignment: "right" as const },
+          {
+            text: `${sanitizePdfText(r.conversionRatePercent)}%`,
+            fontSize: 8.5,
+            alignment: "right" as const,
+          },
+          {
+            text: `${ccy} ${sanitizePdfText(r.wonRevenueBase)}`,
+            fontSize: 8.5,
+            bold: true,
+            alignment: "right" as const,
+          },
+        ])
+      : [
+          [
+            { text: "No leads in range", colSpan: 5, fontSize: 8.5, color: "#64748B" },
+            {},
+            {},
+            {},
+            {},
+          ],
+        ]),
+  ];
+
+  return {
+    pageSize: "A4",
+    pageMargins: [36, 36, 36, 36],
+    defaultStyle: { font: "Helvetica", color: "#1E293B" },
+    styles: {
+      orgName: { fontSize: 13, bold: true, color: "#0F172A" },
+      sectionLabel: { fontSize: 8, bold: true, color: "#334155", margin: [0, 12, 0, 4] },
+      tableHeader: { fontSize: 7.5, bold: true, color: "#334155", fillColor: "#F1F5F9" },
+    },
+    info: {
+      title: `Sales Analytics Report ${payload.dateFrom} to ${payload.dateTo}`,
+      author: sanitizePdfText(payload.organizationName),
+      creator: "BizPilot CRM",
+    },
+    content: [
+      {
+        columns: [
+          { width: "*", stack: headerLeft },
+          {
+            width: "auto",
+            alignment: "right",
+            stack: [
+              { text: "EXECUTIVE SALES REPORT", fontSize: 14, bold: true, color: "#0F172A" },
+              {
+                text: `${sanitizePdfText(payload.dateFrom)} to ${sanitizePdfText(payload.dateTo)} (${sanitizePdfText(payload.timezone)})`,
+                fontSize: 8,
+                color: "#475569",
+              },
+              {
+                text: `Generated: ${sanitizePdfText(payload.generatedAt)}`,
+                fontSize: 7.5,
+                color: "#64748B",
+              },
+            ],
+          },
+        ],
+        margin: [0, 0, 0, 14],
+      },
+      {
+        canvas: [
+          { type: "line", x1: 0, y1: 0, x2: 523, y2: 0, lineWidth: 1, lineColor: "#CBD5E1" },
+        ],
+        margin: [0, 0, 0, 12],
+      },
+      {
+        table: {
+          widths: ["*", "*", "*", "*"],
+          body: [
+            [
+              {
+                stack: [
+                  { text: "OPEN PIPELINE", fontSize: 7, color: "#64748B", bold: true },
+                  {
+                    text: `${ccy} ${sanitizePdfText(payload.kpis.openPipelineBase)}`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#0F172A",
+                  },
+                  {
+                    text: `${payload.kpis.openDealsCount} open deals`,
+                    fontSize: 7.5,
+                    color: "#64748B",
+                  },
+                ],
+              },
+              {
+                stack: [
+                  { text: "WEIGHTED FORECAST", fontSize: 7, color: "#64748B", bold: true },
+                  {
+                    text: `${ccy} ${sanitizePdfText(payload.kpis.weightedForecastBase)}`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#1D4ED8",
+                  },
+                  { text: "Probability-adjusted", fontSize: 7.5, color: "#64748B" },
+                ],
+              },
+              {
+                stack: [
+                  { text: "WON REVENUE", fontSize: 7, color: "#64748B", bold: true },
+                  {
+                    text: `${ccy} ${sanitizePdfText(payload.kpis.wonRevenueBase)}`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#0F766E",
+                  },
+                  {
+                    text: `${payload.kpis.wonDealsCount} won / ${payload.kpis.lostDealsCount} lost`,
+                    fontSize: 7.5,
+                    color: "#64748B",
+                  },
+                ],
+              },
+              {
+                stack: [
+                  { text: "WIN RATE / CYCLE", fontSize: 7, color: "#64748B", bold: true },
+                  {
+                    text: `${sanitizePdfText(payload.kpis.winRatePercent)}%`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#0F172A",
+                  },
+                  {
+                    text: `Avg ${sanitizePdfText(payload.cycleVelocity.meanDays)}d / Med ${sanitizePdfText(payload.cycleVelocity.medianDays)}d`,
+                    fontSize: 7.5,
+                    color: "#64748B",
+                  },
+                ],
+              },
+            ],
+          ],
+        },
+        layout: {
+          hLineWidth: () => 0.5,
+          vLineWidth: () => 0.5,
+          hLineColor: () => "#E2E8F0",
+          vLineColor: () => "#E2E8F0",
+          paddingLeft: () => 6,
+          paddingRight: () => 6,
+          paddingTop: () => 6,
+          paddingBottom: () => 6,
+        },
+      },
+      { text: "WEIGHTED FORECAST BY STAGE", style: "sectionLabel" },
+      {
+        table: { headerRows: 1, widths: ["*", 45, 50, 95, 95], body: stageRows },
+        layout: tableLayout,
+      },
+      { text: "FUNNEL CONVERSIONS", style: "sectionLabel" },
+      {
+        table: { headerRows: 1, widths: ["*", 55, 65, 110, 60], body: funnelRows },
+        layout: tableLayout,
+      },
+      { text: "WIN / LOSS BREAKDOWN", style: "sectionLabel" },
+      {
+        table: { headerRows: 1, widths: [55, "*", 45, 95, 55], body: winLossRows },
+        layout: tableLayout,
+      },
+      { text: "LEAD SOURCE ROI", style: "sectionLabel" },
+      {
+        table: { headerRows: 1, widths: ["*", 50, 60, 55, 95], body: sourceRows },
+        layout: tableLayout,
+      },
+    ],
+  };
+}
+
+/**
+ * SSRF-safe, bounded-concurrency quotation & executive report PDF renderer using `pdfmake` pure data nodes.
  * Never fetches external URLs; logos must be passed as already-loaded private S3 data URIs.
  */
 export class PdfEngineService {
@@ -385,9 +731,8 @@ export class PdfEngineService {
     this.semaphore = new PdfRenderSemaphore(options);
   }
 
-  async renderQuotationPdf(payload: QuotationPdfPayload): Promise<Buffer> {
+  private async renderDoc(docDefinition: TDocumentDefinitions): Promise<Buffer> {
     return this.semaphore.run(async (signal) => {
-      const docDefinition = buildQuotationDocDefinition(payload);
       return new Promise<Buffer>((resolve, reject) => {
         if (signal.aborted) {
           reject(new ServiceUnavailableError("PDF rendering timed out; please retry shortly", 5));
@@ -434,5 +779,13 @@ export class PdfEngineService {
         }
       });
     });
+  }
+
+  async renderQuotationPdf(payload: QuotationPdfPayload): Promise<Buffer> {
+    return this.renderDoc(buildQuotationDocDefinition(payload));
+  }
+
+  async renderExecutiveReportPdf(payload: ExecutiveReportPdfPayload): Promise<Buffer> {
+    return this.renderDoc(buildExecutiveReportDocDefinition(payload));
   }
 }

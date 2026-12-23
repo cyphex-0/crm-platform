@@ -83,6 +83,8 @@ import { TaskService } from "./modules/tasks/task.service.js";
 import { createAuthRouter } from "./rest/auth.routes.js";
 import { createHealthRouter } from "./rest/health.routes.js";
 import { createOrganizationsRouter } from "./rest/organizations.routes.js";
+import { createAnalyticsReportRouter } from "./modules/analytics/analytics.routes.js";
+import { AnalyticsService } from "./modules/analytics/analytics.service.js";
 
 export interface AppDependencies {
   env: AppEnv;
@@ -146,6 +148,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     env.GRAPHQL_MAX_PAGE_SIZE,
     leadScoringService,
     eventBus,
+    notificationService,
   );
   const attachmentService = new AttachmentService(prisma, env, storageProvider, auditLogService);
   const companyService = new CompanyService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);
@@ -288,6 +291,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   );
   const globalSearchService = new GlobalSearchService(prisma, env);
   const savedViewService = new SavedViewService(prisma, workspaceBootstrapService, auditLogService);
+  const analyticsService = new AnalyticsService(prisma, storageProvider, pdfEngineService, logger);
 
   const services: GraphQLServices = {
     authService,
@@ -316,6 +320,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     emailTemplateService,
     emailTrackingService,
     renewalService,
+    analyticsService,
   };
 
   const app = express();
@@ -495,6 +500,14 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       trackingService: emailTrackingService,
       rateLimiter: emailTrackingRateLimiter,
       logger,
+    }),
+  );
+
+  app.use(
+    "/api/v1",
+    createAnalyticsReportRouter({
+      prisma,
+      analyticsService,
     }),
   );
 

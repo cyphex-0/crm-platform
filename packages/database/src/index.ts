@@ -29,6 +29,7 @@ export {
   type CsvImportJob,
   type CsvImportRow,
   type Activity,
+  type ActivityMention,
   type Attachment,
   type SavedView,
   type Notification,

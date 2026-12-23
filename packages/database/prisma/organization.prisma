@@ -83,6 +83,7 @@ model Organization {
   emailMessages          EmailMessage[]
   trackedLinks           TrackedLink[]
   emailEngagementEvents  EmailEngagementEvent[]
+  activityMentions       ActivityMention[]
 }
 
 model OrganizationSequence {

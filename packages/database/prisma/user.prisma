@@ -86,6 +86,7 @@ model User {
   createdEmailTemplates  EmailTemplate[] @relation("EmailTemplateCreator")
   deletedEmailTemplates  EmailTemplate[] @relation("EmailTemplateDeletedBy")
   sentEmailMessages      EmailMessage[]  @relation("EmailMessageSender")
+  activityMentions       ActivityMention[] @relation("ActivityMentionedUser")
 
   @@index([organizationId, status, role])
 }

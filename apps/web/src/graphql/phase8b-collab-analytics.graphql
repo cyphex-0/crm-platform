@@ -1,0 +1,67 @@
+query SalesAnalyticsDashboard($filter: SalesAnalyticsFilterInput) {
+  salesAnalyticsDashboard(filter: $filter) {
+    kpis {
+      defaultCurrency
+      timezone
+      dateFrom
+      dateTo
+      openDealsCount
+      wonDealsCount
+      lostDealsCount
+      excludedUnconvertedCount
+      openPipelineBase
+      weightedForecastBase
+      wonRevenueBase
+      winRatePercent
+      avgDealSizeBase
+    }
+    weightedForecastByStage {
+      stageId
+      stageName
+      color
+      order
+      winProbability
+      dealCount
+      nominalAmountBase
+      weightedAmountBase
+    }
+    weightedForecastByMonth {
+      monthKey
+      dealCount
+      nominalAmountBase
+      weightedAmountBase
+    }
+    funnelConversions {
+      stageId
+      stageName
+      color
+      order
+      enteredDealCount
+      nextStageId
+      nextStageName
+      progressedDealCount
+      conversionRatePercent
+    }
+    cycleVelocity {
+      sampleSize
+      meanDays
+      medianDays
+    }
+    winLossBreakdown {
+      reasonType
+      reasonLabel
+      dealCount
+      totalAmountBase
+      sharePercent
+    }
+    leadSourceRoi {
+      source
+      leadsCount
+      convertedLeadsCount
+      wonDealsCount
+      conversionRatePercent
+      pipelineAmountBase
+      wonRevenueBase
+    }
+  }
+}

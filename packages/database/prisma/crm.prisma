@@ -286,6 +286,7 @@ model Lead {
   @@index([organizationId, deletedAt, normalizedEmail])
   @@index([organizationId, deletedAt, normalizedPhone])
   @@index([organizationId, deletedAt, ownerId])
+  @@index([organizationId, deletedAt, source, createdAt])
   @@index([ownerId])
   @@index([convertedContactId])
   @@index([convertedCompanyId])
@@ -348,6 +349,8 @@ model Deal {
   @@index([organizationId, deletedAt, stageId, position])
   @@index([organizationId, deletedAt, ownerId])
   @@index([organizationId, deletedAt, isAtRisk])
+  @@index([organizationId, deletedAt, status, closedAt])
+  @@index([organizationId, deletedAt, createdAt])
   @@index([organizationId, closedAt])
   @@index([stageId])
   @@index([companyId])
@@ -373,6 +376,7 @@ model DealStageHistory {
   movedBy      User?          @relation("DealStageHistoryActor", fields: [movedById], references: [id], onDelete: SetNull)
 
   @@index([organizationId, dealId, movedAt])
+  @@index([organizationId, toStageId, movedAt])
 }
 
 model LeadOwnershipHistory {
@@ -474,6 +478,7 @@ model Activity {
   company      Company?     @relation(fields: [companyId], references: [id], onDelete: SetNull)
   deal         Deal?        @relation(fields: [dealId], references: [id], onDelete: SetNull)
   attachments  Attachment[]
+  mentions     ActivityMention[]
 
   @@index([organizationId, deletedAt])
   @@index([organizationId, dealId, occurredAt])
@@ -485,6 +490,21 @@ model Activity {
   @@index([contactId])
   @@index([companyId])
   @@index([dealId])
+}
+
+model ActivityMention {
+  id              String   @id @default(uuid()) @db.Uuid
+  organizationId  String   @db.Uuid
+  activityId      String   @db.Uuid
+  mentionedUserId String   @db.Uuid
+  createdAt       DateTime @default(now()) @db.Timestamptz(6)
+
+  organization  Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  activity      Activity     @relation(fields: [activityId], references: [id], onDelete: Cascade)
+  mentionedUser User         @relation("ActivityMentionedUser", fields: [mentionedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([activityId, mentionedUserId])
+  @@index([organizationId, mentionedUserId, createdAt(sort: Desc)])
 }
 
 model Attachment {
