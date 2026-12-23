@@ -146,6 +146,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     env.GRAPHQL_MAX_PAGE_SIZE,
     leadScoringService,
     eventBus,
+    notificationService,
   );
   const attachmentService = new AttachmentService(prisma, env, storageProvider, auditLogService);
   const companyService = new CompanyService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE);

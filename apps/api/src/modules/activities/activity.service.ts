@@ -15,6 +15,8 @@ import { getRepVisibilityWhere } from "../common/rep-visibility.js";
 import type { RequestMeta } from "../common/request-meta.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import type { LeadScoringService } from "../scoring-risk/lead-scoring.service.js";
+import type { NotificationService } from "../notifications/notification.service.js";
+import { syncActivityMentions } from "./mention.helper.js";
 import type {
   ActivityDeleteResult,
   ActivityDto,
@@ -99,6 +101,7 @@ export class ActivityService {
     private readonly maxPageSize: number,
     private readonly leadScoringService?: LeadScoringService,
     private readonly eventBus?: RealtimeEventBus,
+    private readonly notificationService?: NotificationService,
   ) {}
 
   private buildActivityVisibilityWhere(visibilityWhere: {
@@ -324,6 +327,14 @@ export class ActivityService {
         });
       }
       const dto = toDto(activity);
+      const mentionNotifications = await syncActivityMentions(tx, {
+        actor,
+        activityId: activity.id,
+        dealId: activity.dealId,
+        subject: activity.subject,
+        body: activity.body,
+        notificationService: this.notificationService,
+      });
       await this.auditLog.record(tx, {
         organizationId: actor.organizationId,
         actorId: actor.userId,
@@ -334,8 +345,12 @@ export class ActivityService {
         afterJson: auditJson(dto),
         ...meta,
       });
-      return { dto, clearedRiskDealId };
+      return { dto, clearedRiskDealId, mentionNotifications };
     });
+
+    if (txResult.mentionNotifications.length > 0 && this.notificationService) {
+      await this.notificationService.emitPostCommit(txResult.mentionNotifications);
+    }
 
     if (txResult.clearedRiskDealId && this.eventBus) {
       const payload = {
@@ -465,7 +480,7 @@ export class ActivityService {
     meta: RequestMeta = {},
   ): Promise<ActivityDto> {
     assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
-    return this.prisma.$transaction(async (tx) => {
+    const txResult = await this.prisma.$transaction(async (tx) => {
       const current = await this.requireActivity(tx, actor, id);
       const data: Prisma.ActivityUpdateManyMutationInput = {
         editedAt: new Date(),
@@ -481,6 +496,14 @@ export class ActivityService {
       if (result.count !== 1) throw new NotFoundError("Activity not found", { activityId: id });
       const updated = await this.requireActivity(tx, actor, id);
       const dto = toDto(updated);
+      const mentionNotifications = await syncActivityMentions(tx, {
+        actor,
+        activityId: updated.id,
+        dealId: updated.dealId,
+        subject: updated.subject,
+        body: updated.body,
+        notificationService: this.notificationService,
+      });
       await this.auditLog.record(tx, {
         organizationId: actor.organizationId,
         actorId: actor.userId,
@@ -492,8 +515,14 @@ export class ActivityService {
         afterJson: auditJson(dto),
         ...meta,
       });
-      return dto;
+      return { dto, mentionNotifications };
     });
+
+    if (txResult.mentionNotifications.length > 0 && this.notificationService) {
+      await this.notificationService.emitPostCommit(txResult.mentionNotifications);
+    }
+
+    return txResult.dto;
   }
 
   async getById(actor: AuthContext, id: string): Promise<ActivityDto> {
