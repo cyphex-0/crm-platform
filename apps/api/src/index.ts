@@ -10,11 +10,13 @@ import { createMetrics } from "./infrastructure/metrics.js";
 import { createEmailProvider } from "./infrastructure/email/email.factory.js";
 import { EmailOutboxService } from "./infrastructure/email/outbox.service.js";
 import { closeRedisClient, createRedisClient } from "./infrastructure/redis.js";
+import { runCleanupSweep } from "./jobs/cleanup.job.js";
 import { runEmailOutboxSweep } from "./jobs/email-outbox.job.js";
 import { runRenewalAlertsSweep } from "./jobs/renewal-alerts.job.js";
 import { JobScheduler } from "./jobs/scheduler.js";
 import { runStaleDealsSweep } from "./jobs/stale-deals.job.js";
 import { runTaskReminderSweep } from "./jobs/task-reminders.job.js";
+import { S3StorageService } from "./infrastructure/storage/s3-storage.service.js";
 import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
 import { NotificationService } from "./modules/notifications/notification.service.js";
 import { RenewalService } from "./modules/renewals/renewal.service.js";
@@ -69,6 +71,7 @@ async function bootstrap(): Promise<void> {
     await redis.connect();
   }
 
+  const storageProvider = new S3StorageService(env);
   const emailProvider = createEmailProvider(env);
   const eventBus = new RealtimeEventBus(null);
   const notificationService = new NotificationService(prisma, eventBus, env.GRAPHQL_MAX_PAGE_SIZE);
@@ -154,6 +157,18 @@ async function bootstrap(): Promise<void> {
           });
         },
       },
+      {
+        name: "cleanup",
+        lockKey: "job:cleanup",
+        cronExpression: env.CLEANUP_CRON,
+        handler: async () => {
+          await runCleanupSweep({
+            prisma,
+            storage: storageProvider,
+            logger,
+          });
+        },
+      },
     ],
   });
 
@@ -170,6 +185,7 @@ async function bootstrap(): Promise<void> {
       redis,
       httpServer,
       eventBus,
+      storageProvider,
       emailProvider,
       disconnectUserSockets: async (organizationId, userId) => {
         if (socketRuntime) {
