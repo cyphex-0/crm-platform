@@ -12,7 +12,9 @@ test.describe("Phase 9 E2E — Sales Manager Journey", () => {
     // 1. Verify /settings/routing & /quotas load cleanly for Manager
     await loginViaUi(page, "manager@bizpilot.demo");
     await page.goto("/quotas");
-    await expect(page.getByRole("heading", { name: /Quotas/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("heading", { name: "Sales Quotas & Leaderboard" })).toBeVisible({
+      timeout: 10_000,
+    });
 
     // 2. Inspect Executive Analytics Dashboard
     await page.goto("/analytics");
@@ -21,6 +23,12 @@ test.describe("Phase 9 E2E — Sales Manager Journey", () => {
     });
 
     // 3. Create a deal owned by Rep and post an @mention note targeting Rep
+    const stagesOut = await graphqlApi<{
+      pipelineStages: Array<{ id: string; isClosed: boolean }>;
+    }>(manager.accessToken, `query Stages { pipelineStages { id isClosed } }`);
+    const openStage = stagesOut.pipelineStages.find((s) => !s.isClosed);
+    expect(openStage).toBeTruthy();
+
     const dealOut = await graphqlApi<{ createDeal: { id: string; title: string } }>(
       manager.accessToken,
       `mutation CreateDeal($input: CreateDealInput!) {
@@ -29,7 +37,8 @@ test.describe("Phase 9 E2E — Sales Manager Journey", () => {
       {
         input: {
           title: `Manager Review Deal ${run}`,
-          amount: "45000.00",
+          value: "45000.00",
+          stageId: openStage!.id,
           ownerId: rep.user.id,
         },
       },

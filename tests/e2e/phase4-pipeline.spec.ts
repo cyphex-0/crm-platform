@@ -64,8 +64,8 @@ test.describe("Phase 4: Real-Time Kanban Pipeline & Notification Sync", () => {
         timeout: 10_000,
       });
     } finally {
-      await contextA.close();
-      await contextB.close();
+      await contextA?.close().catch(() => undefined);
+      await contextB?.close().catch(() => undefined);
     }
   });
 });

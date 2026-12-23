@@ -44,34 +44,35 @@ test.describe("Phase 9 E2E — Rep & Live Collaboration Journey", () => {
 
     // Atomic Lead-to-Deal conversion
     const dealTitle = `Renewal Journey Deal ${run}`;
+    const contactEmail = `amina-${run}@example.com`;
     const converted = await graphqlApi<{
       convertLeadToDeal: {
         deal: { id: string; title: string; version: number };
-        company: { id: string; name: string };
-        contact: { id: string; email: string };
+        companyId: string | null;
+        contactId: string | null;
       };
     }>(
       admin.accessToken,
-      `mutation Convert($input: ConvertLeadToDealInput!) {
-        convertLeadToDeal(input: $input) {
+      `mutation Convert($id: UUID!, $input: ConvertLeadToDealInput!) {
+        convertLeadToDeal(id: $id, input: $input) {
           deal { id title version }
-          company { id name }
-          contact { id email }
+          companyId
+          contactId
         }
       }`,
       {
+        id: leadOut.createLead.lead.id,
         input: {
-          leadId: leadOut.createLead.lead.id,
-          dealTitle,
-          dealValue: "25000.00",
+          title: dealTitle,
+          value: "25000.00",
           stageId: qualifiedStage!.id,
         },
       },
     );
 
     const dealId = converted.convertLeadToDeal.deal.id;
-    const companyId = converted.convertLeadToDeal.company.id;
-    const contactEmail = converted.convertLeadToDeal.contact.email;
+    const companyId = converted.convertLeadToDeal.companyId!;
+    expect(companyId).toBeTruthy();
 
     // 2-browser real-time Kanban sync
     const ctxA = await browser.newContext();
@@ -140,12 +141,12 @@ test.describe("Phase 9 E2E — Rep & Live Collaboration Journey", () => {
         }`,
         {
           input: {
+            entityType: "DEAL",
+            entityId: dealId,
             toEmail: contactEmail,
             subject: `Proposal ${quoteOut.createQuotation.quoteNumber}`,
-            body: `Hello, please review your proposal for ${dealTitle}.`,
-            dealId,
-            contactId: converted.convertLeadToDeal.contact.id,
-            enableOpenTracking: true,
+            bodyText: `Hello, please review your proposal for ${dealTitle}.`,
+            trackOpens: true,
           },
         },
       );
@@ -174,7 +175,7 @@ test.describe("Phase 9 E2E — Rep & Live Collaboration Journey", () => {
             companyId,
             sourceDealId: dealId,
             title: `Year 2 Renewal ${run}`,
-            amount: "30000.00",
+            value: "30000.00",
           },
         },
       );

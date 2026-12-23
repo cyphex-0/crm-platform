@@ -172,6 +172,9 @@ jobs:
       - name: Run Playwright E2E suite
         env:
           NODE_ENV: production
+          RATE_LIMIT_AUTH_MAX: "200"
+          RATE_LIMIT_PUBLIC_LEAD_MAX: "100"
+          RATE_LIMIT_GRAPHQL_MAX: "2000"
         run: |
           node apps/api/dist/index.js > /tmp/api-e2e.log 2>&1 &
           API_PID=$!
