@@ -354,6 +354,8 @@ describe("Phase 9: Advisory-Locked CLEANUP_CRON Job", () => {
       return "holder-finished";
     });
     expect(outcome.acquired).toBe(true);
-    expect(outcome.result).toBe("holder-finished");
+    if (outcome.acquired) {
+      expect(outcome.result).toBe("holder-finished");
+    }
   });
 });

@@ -217,6 +217,8 @@ describe("Phase 9: Prometheus Observability (/metrics) & Graceful Shutdown Drill
     // Confirm advisory lock is cleanly released and immediately re-acquirable by a new pool connection
     const reacquire = await withAdvisoryLock(pgPool, lockKey, async () => "reacquired");
     expect(reacquire.acquired).toBe(true);
-    expect(reacquire.result).toBe("reacquired");
+    if (reacquire.acquired) {
+      expect(reacquire.result).toBe("reacquired");
+    }
   });
 });
