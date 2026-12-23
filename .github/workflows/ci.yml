@@ -101,6 +101,7 @@ jobs:
 
       - name: Generate Prisma Client & deploy migrations
         run: |
+          pnpm --filter @bizpilot/database exec prisma validate --schema prisma
           pnpm db:generate
           pnpm db:deploy
           pnpm db:seed
@@ -141,9 +142,12 @@ jobs:
             }
           '
 
-      - name: Check formatting, lint & typecheck
+      - name: Check formatting, schema/codegen drift, lint & typecheck
         run: |
           pnpm format:check
+          pnpm --filter @bizpilot/api graphql:schema
+          pnpm --filter @bizpilot/web codegen
+          git diff --exit-code apps/api/src/graphql/schema.graphql apps/web/src/graphql/generated.ts
           pnpm turbo lint
           pnpm turbo typecheck
 
@@ -197,3 +201,33 @@ jobs:
       - name: Stop CI MinIO container
         if: always()
         run: docker rm -f ci-minio || true
+
+  docker-builds:
+    name: Multi-Stage Production Docker Builds
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build API production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+          tags: bizpilot-api:ci
+
+      - name: Build Web production image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          tags: bizpilot-web:ci
+          build-args: |
+            NEXT_PUBLIC_API_URL=http://localhost:4000
+            NEXT_PUBLIC_SOCKET_URL=http://localhost:4000
