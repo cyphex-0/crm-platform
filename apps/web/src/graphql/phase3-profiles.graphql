@@ -4,6 +4,7 @@ fragment Phase3ActivityFields on Activity {
   subject
   outcome
   body
+  metadataJson
   occurredAt
   editedAt
   dueAt
@@ -42,6 +43,11 @@ query Company360($id: UUID!) {
       phone
       address
       notes
+      lifecycleStatus
+      contractStartDate
+      contractEndDate
+      expectedRenewalAmount
+      renewalAlertTierSent
       ownerId
       owner {
         id

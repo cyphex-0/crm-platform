@@ -48,6 +48,7 @@ export type Activity = {
   id: Scalars['UUID']['output'];
   lead?: Maybe<Lead>;
   leadId?: Maybe<Scalars['UUID']['output']>;
+  metadataJson?: Maybe<Scalars['JSONObject']['output']>;
   occurredAt: Scalars['DateTime']['output'];
   organizationId: Scalars['UUID']['output'];
   outcome?: Maybe<Scalars['String']['output']>;
@@ -252,11 +253,15 @@ export type Company = {
   __typename?: 'Company';
   address?: Maybe<Scalars['String']['output']>;
   contacts: Array<Contact>;
+  contractEndDate?: Maybe<Scalars['Date']['output']>;
+  contractStartDate?: Maybe<Scalars['Date']['output']>;
   createdAt: Scalars['DateTime']['output'];
   deals: Array<Deal>;
   deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  expectedRenewalAmount?: Maybe<Scalars['Decimal']['output']>;
   id: Scalars['UUID']['output'];
   industry?: Maybe<Scalars['String']['output']>;
+  lifecycleStatus: CompanyLifecycleStatus;
   name: Scalars['String']['output'];
   normalizedPhone?: Maybe<Scalars['String']['output']>;
   notes?: Maybe<Scalars['String']['output']>;
@@ -264,6 +269,7 @@ export type Company = {
   owner?: Maybe<User>;
   ownerId?: Maybe<Scalars['UUID']['output']>;
   phone?: Maybe<Scalars['String']['output']>;
+  renewalAlertTierSent?: Maybe<Scalars['String']['output']>;
   updatedAt: Scalars['DateTime']['output'];
   version: Scalars['Int']['output'];
   website?: Maybe<Scalars['String']['output']>;
@@ -283,6 +289,13 @@ export type CompanyFilterInput = {
   ownerId?: InputMaybe<Scalars['UUID']['input']>;
   search?: InputMaybe<Scalars['String']['input']>;
 };
+
+export enum CompanyLifecycleStatus {
+  ActiveCustomer = 'ACTIVE_CUSTOMER',
+  Churned = 'CHURNED',
+  Inactive = 'INACTIVE',
+  Prospect = 'PROSPECT'
+}
 
 export type CompanyPage = {
   __typename?: 'CompanyPage';
@@ -415,6 +428,14 @@ export type CreateDealInput = {
   value: Scalars['Decimal']['input'];
 };
 
+export type CreateEmailTemplateInput = {
+  bodyHtmlTemplate: Scalars['String']['input'];
+  category?: InputMaybe<Scalars['String']['input']>;
+  isShared?: InputMaybe<Scalars['Boolean']['input']>;
+  name: Scalars['String']['input'];
+  subjectTemplate: Scalars['String']['input'];
+};
+
 export type CreateLeadInput = {
   autoAssign?: InputMaybe<Scalars['Boolean']['input']>;
   companyName?: InputMaybe<Scalars['String']['input']>;
@@ -458,6 +479,19 @@ export type CreateQuotationInput = {
   paymentTerms?: InputMaybe<Scalars['String']['input']>;
   syncDealAmount?: InputMaybe<Scalars['Boolean']['input']>;
   validUntil?: InputMaybe<Scalars['Date']['input']>;
+};
+
+export type CreateRenewalDealInput = {
+  companyId: Scalars['UUID']['input'];
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  currency?: InputMaybe<Scalars['String']['input']>;
+  expectedCloseDate?: InputMaybe<Scalars['Date']['input']>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  sourceDealId?: InputMaybe<Scalars['UUID']['input']>;
+  stageId?: InputMaybe<Scalars['UUID']['input']>;
+  title: Scalars['String']['input'];
+  value: Scalars['Decimal']['input'];
 };
 
 export type CreateSavedViewInput = {
@@ -624,6 +658,7 @@ export type Deal = {
   owner?: Maybe<User>;
   ownerId?: Maybe<Scalars['UUID']['output']>;
   position?: Maybe<Scalars['Decimal']['output']>;
+  sourceDealId?: Maybe<Scalars['UUID']['output']>;
   stage?: Maybe<PipelineStage>;
   stageEnteredAt?: Maybe<Scalars['DateTime']['output']>;
   stageHistory: Array<DealStageHistory>;
@@ -722,6 +757,40 @@ export enum EmailDraftTone {
   Friendly = 'FRIENDLY',
   Professional = 'PROFESSIONAL'
 }
+
+export type EmailMessageSummary = {
+  __typename?: 'EmailMessageSummary';
+  clickCount: Scalars['Int']['output'];
+  contactId?: Maybe<Scalars['UUID']['output']>;
+  dealId?: Maybe<Scalars['UUID']['output']>;
+  firstClickedAt?: Maybe<Scalars['DateTime']['output']>;
+  firstOpenedAt?: Maybe<Scalars['DateTime']['output']>;
+  id: Scalars['UUID']['output'];
+  lastOpenedAt?: Maybe<Scalars['DateTime']['output']>;
+  leadId?: Maybe<Scalars['UUID']['output']>;
+  openCount: Scalars['Int']['output'];
+  quotationId?: Maybe<Scalars['UUID']['output']>;
+  sentAt: Scalars['DateTime']['output'];
+  subject: Scalars['String']['output'];
+  templateId?: Maybe<Scalars['UUID']['output']>;
+  toEmail: Scalars['String']['output'];
+};
+
+export type EmailTemplate = {
+  __typename?: 'EmailTemplate';
+  bodyHtmlTemplate: Scalars['String']['output'];
+  category: Scalars['String']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  createdById: Scalars['UUID']['output'];
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  deletedById?: Maybe<Scalars['UUID']['output']>;
+  id: Scalars['UUID']['output'];
+  isShared: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  organizationId: Scalars['UUID']['output'];
+  subjectTemplate: Scalars['String']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+};
 
 export type GlobalSearchItem = {
   __typename?: 'GlobalSearchItem';
@@ -976,9 +1045,11 @@ export type Mutation = {
   createCompany: Company;
   createContact: Contact;
   createDeal: Deal;
+  createEmailTemplate: EmailTemplate;
   createLead: LeadCreateResult;
   createPipelineStage: PipelineStage;
   createQuotation: Quotation;
+  createRenewalDeal: Deal;
   createSavedView: SavedView;
   createTask: Task;
   createTaskFromAiAction: Task;
@@ -1020,6 +1091,7 @@ export type Mutation = {
   softDeleteCompany: SoftDeleteResult;
   softDeleteContact: SoftDeleteResult;
   softDeleteDeal: SoftDeleteResult;
+  softDeleteEmailTemplate: SoftDeleteResult;
   softDeleteQuotation: SoftDeleteResult;
   softDeleteTask: SoftDeleteResult;
   summarizeInteractions: SummarizeInteractionsResult;
@@ -1028,8 +1100,10 @@ export type Mutation = {
   updateActivityNote: Activity;
   updateCatalogItem: CatalogItem;
   updateCompany: Company;
+  updateCompanyLifecycle: Company;
   updateContact: Contact;
   updateDeal: Deal;
+  updateEmailTemplate: EmailTemplate;
   updateLead: Lead;
   updateMyPreferences: User;
   updateOrganizationProfile: Organization;
@@ -1106,6 +1180,11 @@ export type MutationCreateDealArgs = {
 };
 
 
+export type MutationCreateEmailTemplateArgs = {
+  input: CreateEmailTemplateInput;
+};
+
+
 export type MutationCreateLeadArgs = {
   input: CreateLeadInput;
 };
@@ -1118,6 +1197,11 @@ export type MutationCreatePipelineStageArgs = {
 
 export type MutationCreateQuotationArgs = {
   input: CreateQuotationInput;
+};
+
+
+export type MutationCreateRenewalDealArgs = {
+  input: CreateRenewalDealInput;
 };
 
 
@@ -1335,6 +1419,11 @@ export type MutationSoftDeleteDealArgs = {
 };
 
 
+export type MutationSoftDeleteEmailTemplateArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type MutationSoftDeleteQuotationArgs = {
   id: Scalars['UUID']['input'];
 };
@@ -1382,6 +1471,11 @@ export type MutationUpdateCompanyArgs = {
 };
 
 
+export type MutationUpdateCompanyLifecycleArgs = {
+  input: UpdateCompanyLifecycleInput;
+};
+
+
 export type MutationUpdateContactArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateContactInput;
@@ -1391,6 +1485,12 @@ export type MutationUpdateContactArgs = {
 export type MutationUpdateDealArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateDealInput;
+};
+
+
+export type MutationUpdateEmailTemplateArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateEmailTemplateInput;
 };
 
 
@@ -1632,6 +1732,16 @@ export type PipelineStage = {
   winProbability: Scalars['Decimal']['output'];
 };
 
+export type PreviewRenderedTemplateInput = {
+  bodyHtmlTemplate?: InputMaybe<Scalars['String']['input']>;
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  entityType?: InputMaybe<AiSummaryEntityType>;
+  quotationId?: InputMaybe<Scalars['UUID']['input']>;
+  sampleVariables?: InputMaybe<Scalars['JSONObject']['input']>;
+  subjectTemplate?: InputMaybe<Scalars['String']['input']>;
+  templateId?: InputMaybe<Scalars['UUID']['input']>;
+};
+
 export type Query = {
   __typename?: 'Query';
   activities: ActivityPage;
@@ -1647,6 +1757,9 @@ export type Query = {
   csvImportJob: CsvImportJob;
   deal?: Maybe<Deal>;
   deals: DealPage;
+  emailMessages: Array<EmailMessageSummary>;
+  emailTemplate?: Maybe<EmailTemplate>;
+  emailTemplates: Array<EmailTemplate>;
   findLeadDuplicates: Array<CrossEntityLeadDuplicateMatch>;
   globalSearch: GlobalSearchResult;
   health: Scalars['String']['output'];
@@ -1662,6 +1775,7 @@ export type Query = {
   pendingInvitations: Array<Invitation>;
   pipelineBoard: PipelineBoard;
   pipelineStages: Array<PipelineStage>;
+  previewRenderedTemplate: RenderedTemplatePreview;
   quotaLeaderboard: Array<QuotaProgress>;
   quotation: Quotation;
   quotationsByDeal: Array<Quotation>;
@@ -1674,6 +1788,7 @@ export type Query = {
   task: Task;
   tasks: TaskPage;
   unreadNotificationCount: Scalars['Int']['output'];
+  upcomingRenewals: Array<UpcomingRenewal>;
   webLeadForm: WebLeadForm;
   webLeadForms: Array<WebLeadForm>;
   winLossReasons: Array<WinLossReason>;
@@ -1759,6 +1874,23 @@ export type QueryDealsArgs = {
 };
 
 
+export type QueryEmailMessagesArgs = {
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  entityType?: InputMaybe<AiSummaryEntityType>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+};
+
+
+export type QueryEmailTemplateArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryEmailTemplatesArgs = {
+  category?: InputMaybe<Scalars['String']['input']>;
+};
+
+
 export type QueryFindLeadDuplicatesArgs = {
   email?: InputMaybe<Scalars['String']['input']>;
   phone?: InputMaybe<Scalars['String']['input']>;
@@ -1810,6 +1942,11 @@ export type QueryPipelineStagesArgs = {
 };
 
 
+export type QueryPreviewRenderedTemplateArgs = {
+  input: PreviewRenderedTemplateInput;
+};
+
+
 export type QueryQuotaLeaderboardArgs = {
   periodStart?: InputMaybe<Scalars['Date']['input']>;
   periodType?: InputMaybe<QuotaPeriodType>;
@@ -1858,6 +1995,13 @@ export type QueryTaskArgs = {
 export type QueryTasksArgs = {
   filter?: InputMaybe<TaskFilterInput>;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryUpcomingRenewalsArgs = {
+  includeOverdue?: InputMaybe<Scalars['Boolean']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+  withinDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
 
@@ -2015,6 +2159,14 @@ export type RecycleBinPage = {
   totalPages: Scalars['Int']['output'];
 };
 
+export type RenderedTemplatePreview = {
+  __typename?: 'RenderedTemplatePreview';
+  bodyHtml: Scalars['String']['output'];
+  bodyText: Scalars['String']['output'];
+  subject: Scalars['String']['output'];
+  variablesUsed: Scalars['JSONObject']['output'];
+};
+
 export enum RepVisibilityScope {
   OwnAssigned = 'OWN_ASSIGNED',
   TeamAll = 'TEAM_ALL'
@@ -2137,15 +2289,23 @@ export type SendSalesEmailInput = {
   bodyText: Scalars['String']['input'];
   entityId: Scalars['UUID']['input'];
   entityType: AiSummaryEntityType;
+  includeQuotationLink?: InputMaybe<Scalars['Boolean']['input']>;
+  quotationId?: InputMaybe<Scalars['UUID']['input']>;
   subject: Scalars['String']['input'];
+  templateId?: InputMaybe<Scalars['UUID']['input']>;
   toEmail: Scalars['String']['input'];
+  trackOpens?: InputMaybe<Scalars['Boolean']['input']>;
+  trackedLinks?: InputMaybe<Array<TrackedLinkInput>>;
 };
 
 export type SendSalesEmailResult = {
   __typename?: 'SendSalesEmailResult';
   activityId: Scalars['UUID']['output'];
+  emailMessageId?: Maybe<Scalars['UUID']['output']>;
   outboxId: Scalars['UUID']['output'];
   status: Scalars['String']['output'];
+  trackedLinksCount: Scalars['Int']['output'];
+  trackingToken?: Maybe<Scalars['String']['output']>;
 };
 
 export type SoftDeleteResult = {
@@ -2258,6 +2418,25 @@ export enum TaskType {
   Meeting = 'MEETING'
 }
 
+export type TrackedLinkInput = {
+  label?: InputMaybe<Scalars['String']['input']>;
+  url: Scalars['String']['input'];
+};
+
+export type UpcomingRenewal = {
+  __typename?: 'UpcomingRenewal';
+  companyId: Scalars['UUID']['output'];
+  companyName: Scalars['String']['output'];
+  contractEndDate: Scalars['Date']['output'];
+  contractStartDate?: Maybe<Scalars['Date']['output']>;
+  daysRemaining: Scalars['Int']['output'];
+  expectedRenewalAmount?: Maybe<Scalars['Decimal']['output']>;
+  lifecycleStatus: CompanyLifecycleStatus;
+  ownerId?: Maybe<Scalars['UUID']['output']>;
+  renewalAlertTierSent?: Maybe<Scalars['String']['output']>;
+  version: Scalars['Int']['output'];
+};
+
 export type UpdateActivityInput = {
   body?: InputMaybe<Scalars['String']['input']>;
   companyId?: InputMaybe<Scalars['UUID']['input']>;
@@ -2302,6 +2481,15 @@ export type UpdateCompanyInput = {
   website?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type UpdateCompanyLifecycleInput = {
+  companyId: Scalars['UUID']['input'];
+  contractEndDate?: InputMaybe<Scalars['Date']['input']>;
+  contractStartDate?: InputMaybe<Scalars['Date']['input']>;
+  expectedRenewalAmount?: InputMaybe<Scalars['Decimal']['input']>;
+  lifecycleStatus: CompanyLifecycleStatus;
+  version: Scalars['Int']['input'];
+};
+
 export type UpdateContactInput = {
   companyId?: InputMaybe<Scalars['UUID']['input']>;
   email?: InputMaybe<Scalars['String']['input']>;
@@ -2324,6 +2512,14 @@ export type UpdateDealInput = {
   title?: InputMaybe<Scalars['String']['input']>;
   value?: InputMaybe<Scalars['Decimal']['input']>;
   version: Scalars['Int']['input'];
+};
+
+export type UpdateEmailTemplateInput = {
+  bodyHtmlTemplate?: InputMaybe<Scalars['String']['input']>;
+  category?: InputMaybe<Scalars['String']['input']>;
+  isShared?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  subjectTemplate?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type UpdateLeadInput = {
@@ -2910,7 +3106,7 @@ export type DeleteActivityMutationVariables = Exact<{
 
 export type DeleteActivityMutation = { __typename?: 'Mutation', deleteActivity: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string } };
 
-export type Phase3ActivityFieldsFragment = { __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null };
+export type Phase3ActivityFieldsFragment = { __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, metadataJson?: Record<string, unknown> | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null };
 
 export type Phase3AttachmentFieldsFragment = { __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null };
 
@@ -2919,14 +3115,14 @@ export type Company360QueryVariables = Exact<{
 }>;
 
 
-export type Company360Query = { __typename?: 'Query', company360?: { __typename?: 'Company360', openTasksCount: number, company: { __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null, address?: string | null, notes?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, owner?: { __typename?: 'User', id: string, fullName: string } | null }, contacts: Array<{ __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, owner?: { __typename?: 'User', id: string, fullName: string } | null }>, deals: Array<{ __typename?: 'Deal', id: string, title: string, value: string, amount?: string | null, currency: string, status: DealStatus, stageId: string, expectedCloseDate?: string | null, stage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null }>, attachments: Array<{ __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, timeline: { __typename?: 'ActivityTimelinePage', totalCount: number, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null }, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }> } } | null };
+export type Company360Query = { __typename?: 'Query', company360?: { __typename?: 'Company360', openTasksCount: number, company: { __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null, address?: string | null, notes?: string | null, lifecycleStatus: CompanyLifecycleStatus, contractStartDate?: string | null, contractEndDate?: string | null, expectedRenewalAmount?: string | null, renewalAlertTierSent?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, owner?: { __typename?: 'User', id: string, fullName: string } | null }, contacts: Array<{ __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, owner?: { __typename?: 'User', id: string, fullName: string } | null }>, deals: Array<{ __typename?: 'Deal', id: string, title: string, value: string, amount?: string | null, currency: string, status: DealStatus, stageId: string, expectedCloseDate?: string | null, stage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null }>, attachments: Array<{ __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, timeline: { __typename?: 'ActivityTimelinePage', totalCount: number, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null }, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, metadataJson?: Record<string, unknown> | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }> } } | null };
 
 export type Contact360QueryVariables = Exact<{
   id: Scalars['UUID']['input'];
 }>;
 
 
-export type Contact360Query = { __typename?: 'Query', contact360?: { __typename?: 'Contact360', openTasksCount: number, contact: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, owner?: { __typename?: 'User', id: string, fullName: string } | null }, company?: { __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null } | null, deals: Array<{ __typename?: 'Deal', id: string, title: string, value: string, amount?: string | null, currency: string, status: DealStatus, stageId: string, expectedCloseDate?: string | null, stage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null }>, attachments: Array<{ __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, timeline: { __typename?: 'ActivityTimelinePage', totalCount: number, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null }, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }> } } | null };
+export type Contact360Query = { __typename?: 'Query', contact360?: { __typename?: 'Contact360', openTasksCount: number, contact: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null, phone?: string | null, jobTitle?: string | null, companyId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, owner?: { __typename?: 'User', id: string, fullName: string } | null }, company?: { __typename?: 'Company', id: string, name: string, website?: string | null, industry?: string | null, phone?: string | null } | null, deals: Array<{ __typename?: 'Deal', id: string, title: string, value: string, amount?: string | null, currency: string, status: DealStatus, stageId: string, expectedCloseDate?: string | null, stage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null }>, attachments: Array<{ __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, timeline: { __typename?: 'ActivityTimelinePage', totalCount: number, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null }, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, metadataJson?: Record<string, unknown> | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }> } } | null };
 
 export type ActivityTimelineQueryVariables = Exact<{
   entityType: ActivityEntityType;
@@ -2937,14 +3133,14 @@ export type ActivityTimelineQueryVariables = Exact<{
 }>;
 
 
-export type ActivityTimelineQuery = { __typename?: 'Query', activities: { __typename?: 'ActivityPage', totalCount: number, pageInfo?: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } | null, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }> } };
+export type ActivityTimelineQuery = { __typename?: 'Query', activities: { __typename?: 'ActivityPage', totalCount: number, pageInfo?: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } | null, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, metadataJson?: Record<string, unknown> | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }> } };
 
 export type LogActivityMutationVariables = Exact<{
   input: LogActivityInput;
 }>;
 
 
-export type LogActivityMutation = { __typename?: 'Mutation', logActivity: { __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null } };
+export type LogActivityMutation = { __typename?: 'Mutation', logActivity: { __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, metadataJson?: Record<string, unknown> | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null } };
 
 export type UpdateActivityNoteMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -2952,7 +3148,7 @@ export type UpdateActivityNoteMutationVariables = Exact<{
 }>;
 
 
-export type UpdateActivityNoteMutation = { __typename?: 'Mutation', updateActivityNote: { __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null } };
+export type UpdateActivityNoteMutation = { __typename?: 'Mutation', updateActivityNote: { __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, metadataJson?: Record<string, unknown> | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null } };
 
 export type SoftDeleteActivityMutationVariables = Exact<{
   id: Scalars['UUID']['input'];
@@ -3047,7 +3243,7 @@ export type DealWorkspaceQueryVariables = Exact<{
 }>;
 
 
-export type DealWorkspaceQuery = { __typename?: 'Query', deal?: { __typename?: 'Deal', id: string, organizationId: string, title: string, value: string, amount?: string | null, currency: string, exchangeRateToBase?: string | null, baseAmount?: string | null, status: DealStatus, expectedCloseDate?: string | null, stageId: string, position?: string | null, stageEnteredAt?: string | null, closedAt?: string | null, winLossReasonId?: string | null, winLossNote?: string | null, lastActivityAt?: string | null, isAtRisk: boolean, atRiskReason?: string | null, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, stage?: { __typename?: 'PipelineStage', id: string, name: string, slug: string, order: number, winProbability: string, color: string, isClosed: boolean, isWon: boolean } | null, winLossReason?: { __typename?: 'WinLossReason', id: string, type: WinLossType, label: string } | null, stageHistory: Array<{ __typename?: 'DealStageHistory', id: string, fromStageId?: string | null, toStageId: string, movedById?: string | null, durationInPreviousStageSeconds?: number | null, note?: string | null, movedAt: string, fromStage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, toStage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, movedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, attachments: Array<{ __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, timeline: { __typename?: 'ActivityTimelinePage', totalCount: number, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }>, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } }, company?: { __typename?: 'Company', id: string, name: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null } | null };
+export type DealWorkspaceQuery = { __typename?: 'Query', deal?: { __typename?: 'Deal', id: string, organizationId: string, title: string, value: string, amount?: string | null, currency: string, exchangeRateToBase?: string | null, baseAmount?: string | null, status: DealStatus, expectedCloseDate?: string | null, stageId: string, position?: string | null, stageEnteredAt?: string | null, closedAt?: string | null, winLossReasonId?: string | null, winLossNote?: string | null, lastActivityAt?: string | null, isAtRisk: boolean, atRiskReason?: string | null, companyId?: string | null, contactId?: string | null, ownerId?: string | null, version: number, createdAt: string, updatedAt: string, stage?: { __typename?: 'PipelineStage', id: string, name: string, slug: string, order: number, winProbability: string, color: string, isClosed: boolean, isWon: boolean } | null, winLossReason?: { __typename?: 'WinLossReason', id: string, type: WinLossType, label: string } | null, stageHistory: Array<{ __typename?: 'DealStageHistory', id: string, fromStageId?: string | null, toStageId: string, movedById?: string | null, durationInPreviousStageSeconds?: number | null, note?: string | null, movedAt: string, fromStage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, toStage?: { __typename?: 'PipelineStage', id: string, name: string, color: string } | null, movedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, attachments: Array<{ __typename?: 'Attachment', id: string, originalFilename: string, mimeType: string, sizeBytes: number, uploadedById: string, createdAt: string, uploadedBy?: { __typename?: 'User', id: string, fullName: string } | null }>, timeline: { __typename?: 'ActivityTimelinePage', totalCount: number, items: Array<{ __typename?: 'Activity', id: string, type: ActivityType, subject: string, outcome?: string | null, body?: string | null, metadataJson?: Record<string, unknown> | null, occurredAt: string, editedAt?: string | null, dueAt?: string | null, completedAt?: string | null, actorId: string, leadId?: string | null, contactId?: string | null, companyId?: string | null, dealId?: string | null, actor?: { __typename?: 'User', id: string, fullName: string } | null }>, pageInfo: { __typename?: 'CursorPageInfo', hasNextPage: boolean, endCursor?: string | null } }, company?: { __typename?: 'Company', id: string, name: string } | null, contact?: { __typename?: 'Contact', id: string, firstName: string, lastName: string, email?: string | null } | null, owner?: { __typename?: 'User', id: string, fullName: string } | null } | null };
 
 export type MoveDealStageMutationVariables = Exact<{
   input: MoveDealStageInput;
@@ -3336,7 +3532,7 @@ export type SendSalesEmailMutationVariables = Exact<{
 }>;
 
 
-export type SendSalesEmailMutation = { __typename?: 'Mutation', sendSalesEmail: { __typename?: 'SendSalesEmailResult', activityId: string, outboxId: string, status: string } };
+export type SendSalesEmailMutation = { __typename?: 'Mutation', sendSalesEmail: { __typename?: 'SendSalesEmailResult', activityId: string, outboxId: string, status: string, emailMessageId?: string | null, trackingToken?: string | null, trackedLinksCount: number } };
 
 export type SummarizeInteractionsMutationVariables = Exact<{
   entityType: AiSummaryEntityType;
@@ -3353,6 +3549,74 @@ export type CreateTaskFromAiActionMutationVariables = Exact<{
 
 
 export type CreateTaskFromAiActionMutation = { __typename?: 'Mutation', createTaskFromAiAction: { __typename?: 'Task', id: string, title: string, type: TaskType, priority: TaskPriority, status: TaskStatus, dueAt: string, dealId?: string | null, contactId?: string | null, leadId?: string | null } };
+
+export type EmailTemplatesQueryVariables = Exact<{
+  category?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type EmailTemplatesQuery = { __typename?: 'Query', emailTemplates: Array<{ __typename?: 'EmailTemplate', id: string, organizationId: string, createdById: string, name: string, category: string, subjectTemplate: string, bodyHtmlTemplate: string, isShared: boolean, createdAt: string, updatedAt: string }> };
+
+export type PreviewRenderedTemplateQueryVariables = Exact<{
+  input: PreviewRenderedTemplateInput;
+}>;
+
+
+export type PreviewRenderedTemplateQuery = { __typename?: 'Query', previewRenderedTemplate: { __typename?: 'RenderedTemplatePreview', subject: string, bodyHtml: string, bodyText: string, variablesUsed: Record<string, unknown> } };
+
+export type CreateEmailTemplateMutationVariables = Exact<{
+  input: CreateEmailTemplateInput;
+}>;
+
+
+export type CreateEmailTemplateMutation = { __typename?: 'Mutation', createEmailTemplate: { __typename?: 'EmailTemplate', id: string, organizationId: string, createdById: string, name: string, category: string, subjectTemplate: string, bodyHtmlTemplate: string, isShared: boolean, createdAt: string, updatedAt: string } };
+
+export type UpdateEmailTemplateMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateEmailTemplateInput;
+}>;
+
+
+export type UpdateEmailTemplateMutation = { __typename?: 'Mutation', updateEmailTemplate: { __typename?: 'EmailTemplate', id: string, organizationId: string, createdById: string, name: string, category: string, subjectTemplate: string, bodyHtmlTemplate: string, isShared: boolean, createdAt: string, updatedAt: string } };
+
+export type SoftDeleteEmailTemplateMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type SoftDeleteEmailTemplateMutation = { __typename?: 'Mutation', softDeleteEmailTemplate: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string } };
+
+export type EmailMessagesQueryVariables = Exact<{
+  entityType?: InputMaybe<AiSummaryEntityType>;
+  entityId?: InputMaybe<Scalars['UUID']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type EmailMessagesQuery = { __typename?: 'Query', emailMessages: Array<{ __typename?: 'EmailMessageSummary', id: string, toEmail: string, subject: string, openCount: number, clickCount: number, firstOpenedAt?: string | null, lastOpenedAt?: string | null, firstClickedAt?: string | null, sentAt: string, templateId?: string | null, quotationId?: string | null, dealId?: string | null, contactId?: string | null, leadId?: string | null }> };
+
+export type UpcomingRenewalsQueryVariables = Exact<{
+  withinDays?: InputMaybe<Scalars['Int']['input']>;
+  includeOverdue?: InputMaybe<Scalars['Boolean']['input']>;
+  limit?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+
+export type UpcomingRenewalsQuery = { __typename?: 'Query', upcomingRenewals: Array<{ __typename?: 'UpcomingRenewal', companyId: string, companyName: string, lifecycleStatus: CompanyLifecycleStatus, contractStartDate?: string | null, contractEndDate: string, expectedRenewalAmount?: string | null, renewalAlertTierSent?: string | null, daysRemaining: number, ownerId?: string | null, version: number }> };
+
+export type UpdateCompanyLifecycleMutationVariables = Exact<{
+  input: UpdateCompanyLifecycleInput;
+}>;
+
+
+export type UpdateCompanyLifecycleMutation = { __typename?: 'Mutation', updateCompanyLifecycle: { __typename?: 'Company', id: string, lifecycleStatus: CompanyLifecycleStatus, contractStartDate?: string | null, contractEndDate?: string | null, expectedRenewalAmount?: string | null, renewalAlertTierSent?: string | null, version: number } };
+
+export type CreateRenewalDealMutationVariables = Exact<{
+  input: CreateRenewalDealInput;
+}>;
+
+
+export type CreateRenewalDealMutation = { __typename?: 'Mutation', createRenewalDeal: { __typename?: 'Deal', id: string, title: string, value: string, amount?: string | null, baseAmount?: string | null, currency: string, status: DealStatus, stageId: string, companyId?: string | null, contactId?: string | null, sourceDealId?: string | null, expectedCloseDate?: string | null } };
 
 export type PipelineStagesQueryVariables = Exact<{
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
@@ -3463,6 +3727,7 @@ export const Phase3ActivityFieldsFragmentDoc = gql`
   subject
   outcome
   body
+  metadataJson
   occurredAt
   editedAt
   dueAt
@@ -5941,6 +6206,11 @@ export const Company360Document = gql`
       phone
       address
       notes
+      lifecycleStatus
+      contractStartDate
+      contractEndDate
+      expectedRenewalAmount
+      renewalAlertTierSent
       ownerId
       owner {
         id
@@ -8445,6 +8715,9 @@ export const SendSalesEmailDocument = gql`
     activityId
     outboxId
     status
+    emailMessageId
+    trackingToken
+    trackedLinksCount
   }
 }
     `;
@@ -8570,6 +8843,422 @@ export function useCreateTaskFromAiActionMutation(baseOptions?: Apollo.MutationH
 export type CreateTaskFromAiActionMutationHookResult = ReturnType<typeof useCreateTaskFromAiActionMutation>;
 export type CreateTaskFromAiActionMutationResult = Apollo.MutationResult<CreateTaskFromAiActionMutation>;
 export type CreateTaskFromAiActionMutationOptions = Apollo.BaseMutationOptions<CreateTaskFromAiActionMutation, CreateTaskFromAiActionMutationVariables>;
+export const EmailTemplatesDocument = gql`
+    query EmailTemplates($category: String) {
+  emailTemplates(category: $category) {
+    id
+    organizationId
+    createdById
+    name
+    category
+    subjectTemplate
+    bodyHtmlTemplate
+    isShared
+    createdAt
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useEmailTemplatesQuery__
+ *
+ * To run a query within a React component, call `useEmailTemplatesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useEmailTemplatesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useEmailTemplatesQuery({
+ *   variables: {
+ *      category: // value for 'category'
+ *   },
+ * });
+ */
+export function useEmailTemplatesQuery(baseOptions?: Apollo.QueryHookOptions<EmailTemplatesQuery, EmailTemplatesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<EmailTemplatesQuery, EmailTemplatesQueryVariables>(EmailTemplatesDocument, options);
+      }
+export function useEmailTemplatesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<EmailTemplatesQuery, EmailTemplatesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<EmailTemplatesQuery, EmailTemplatesQueryVariables>(EmailTemplatesDocument, options);
+        }
+// @ts-ignore
+export function useEmailTemplatesSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<EmailTemplatesQuery, EmailTemplatesQueryVariables>): Apollo.UseSuspenseQueryResult<EmailTemplatesQuery, EmailTemplatesQueryVariables>;
+export function useEmailTemplatesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<EmailTemplatesQuery, EmailTemplatesQueryVariables>): Apollo.UseSuspenseQueryResult<EmailTemplatesQuery | undefined, EmailTemplatesQueryVariables>;
+export function useEmailTemplatesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<EmailTemplatesQuery, EmailTemplatesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<EmailTemplatesQuery, EmailTemplatesQueryVariables>(EmailTemplatesDocument, options);
+        }
+export type EmailTemplatesQueryHookResult = ReturnType<typeof useEmailTemplatesQuery>;
+export type EmailTemplatesLazyQueryHookResult = ReturnType<typeof useEmailTemplatesLazyQuery>;
+export type EmailTemplatesSuspenseQueryHookResult = ReturnType<typeof useEmailTemplatesSuspenseQuery>;
+export type EmailTemplatesQueryResult = Apollo.QueryResult<EmailTemplatesQuery, EmailTemplatesQueryVariables>;
+export const PreviewRenderedTemplateDocument = gql`
+    query PreviewRenderedTemplate($input: PreviewRenderedTemplateInput!) {
+  previewRenderedTemplate(input: $input) {
+    subject
+    bodyHtml
+    bodyText
+    variablesUsed
+  }
+}
+    `;
+
+/**
+ * __usePreviewRenderedTemplateQuery__
+ *
+ * To run a query within a React component, call `usePreviewRenderedTemplateQuery` and pass it any options that fit your needs.
+ * When your component renders, `usePreviewRenderedTemplateQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = usePreviewRenderedTemplateQuery({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function usePreviewRenderedTemplateQuery(baseOptions: Apollo.QueryHookOptions<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables> & ({ variables: PreviewRenderedTemplateQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>(PreviewRenderedTemplateDocument, options);
+      }
+export function usePreviewRenderedTemplateLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>(PreviewRenderedTemplateDocument, options);
+        }
+// @ts-ignore
+export function usePreviewRenderedTemplateSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>): Apollo.UseSuspenseQueryResult<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>;
+export function usePreviewRenderedTemplateSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>): Apollo.UseSuspenseQueryResult<PreviewRenderedTemplateQuery | undefined, PreviewRenderedTemplateQueryVariables>;
+export function usePreviewRenderedTemplateSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>(PreviewRenderedTemplateDocument, options);
+        }
+export type PreviewRenderedTemplateQueryHookResult = ReturnType<typeof usePreviewRenderedTemplateQuery>;
+export type PreviewRenderedTemplateLazyQueryHookResult = ReturnType<typeof usePreviewRenderedTemplateLazyQuery>;
+export type PreviewRenderedTemplateSuspenseQueryHookResult = ReturnType<typeof usePreviewRenderedTemplateSuspenseQuery>;
+export type PreviewRenderedTemplateQueryResult = Apollo.QueryResult<PreviewRenderedTemplateQuery, PreviewRenderedTemplateQueryVariables>;
+export const CreateEmailTemplateDocument = gql`
+    mutation CreateEmailTemplate($input: CreateEmailTemplateInput!) {
+  createEmailTemplate(input: $input) {
+    id
+    organizationId
+    createdById
+    name
+    category
+    subjectTemplate
+    bodyHtmlTemplate
+    isShared
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type CreateEmailTemplateMutationFn = Apollo.MutationFunction<CreateEmailTemplateMutation, CreateEmailTemplateMutationVariables>;
+
+/**
+ * __useCreateEmailTemplateMutation__
+ *
+ * To run a mutation, you first call `useCreateEmailTemplateMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateEmailTemplateMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createEmailTemplateMutation, { data, loading, error }] = useCreateEmailTemplateMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateEmailTemplateMutation(baseOptions?: Apollo.MutationHookOptions<CreateEmailTemplateMutation, CreateEmailTemplateMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateEmailTemplateMutation, CreateEmailTemplateMutationVariables>(CreateEmailTemplateDocument, options);
+      }
+export type CreateEmailTemplateMutationHookResult = ReturnType<typeof useCreateEmailTemplateMutation>;
+export type CreateEmailTemplateMutationResult = Apollo.MutationResult<CreateEmailTemplateMutation>;
+export type CreateEmailTemplateMutationOptions = Apollo.BaseMutationOptions<CreateEmailTemplateMutation, CreateEmailTemplateMutationVariables>;
+export const UpdateEmailTemplateDocument = gql`
+    mutation UpdateEmailTemplate($id: UUID!, $input: UpdateEmailTemplateInput!) {
+  updateEmailTemplate(id: $id, input: $input) {
+    id
+    organizationId
+    createdById
+    name
+    category
+    subjectTemplate
+    bodyHtmlTemplate
+    isShared
+    createdAt
+    updatedAt
+  }
+}
+    `;
+export type UpdateEmailTemplateMutationFn = Apollo.MutationFunction<UpdateEmailTemplateMutation, UpdateEmailTemplateMutationVariables>;
+
+/**
+ * __useUpdateEmailTemplateMutation__
+ *
+ * To run a mutation, you first call `useUpdateEmailTemplateMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateEmailTemplateMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateEmailTemplateMutation, { data, loading, error }] = useUpdateEmailTemplateMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateEmailTemplateMutation(baseOptions?: Apollo.MutationHookOptions<UpdateEmailTemplateMutation, UpdateEmailTemplateMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateEmailTemplateMutation, UpdateEmailTemplateMutationVariables>(UpdateEmailTemplateDocument, options);
+      }
+export type UpdateEmailTemplateMutationHookResult = ReturnType<typeof useUpdateEmailTemplateMutation>;
+export type UpdateEmailTemplateMutationResult = Apollo.MutationResult<UpdateEmailTemplateMutation>;
+export type UpdateEmailTemplateMutationOptions = Apollo.BaseMutationOptions<UpdateEmailTemplateMutation, UpdateEmailTemplateMutationVariables>;
+export const SoftDeleteEmailTemplateDocument = gql`
+    mutation SoftDeleteEmailTemplate($id: UUID!) {
+  softDeleteEmailTemplate(id: $id) {
+    id
+    deletedAt
+  }
+}
+    `;
+export type SoftDeleteEmailTemplateMutationFn = Apollo.MutationFunction<SoftDeleteEmailTemplateMutation, SoftDeleteEmailTemplateMutationVariables>;
+
+/**
+ * __useSoftDeleteEmailTemplateMutation__
+ *
+ * To run a mutation, you first call `useSoftDeleteEmailTemplateMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSoftDeleteEmailTemplateMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [softDeleteEmailTemplateMutation, { data, loading, error }] = useSoftDeleteEmailTemplateMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useSoftDeleteEmailTemplateMutation(baseOptions?: Apollo.MutationHookOptions<SoftDeleteEmailTemplateMutation, SoftDeleteEmailTemplateMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SoftDeleteEmailTemplateMutation, SoftDeleteEmailTemplateMutationVariables>(SoftDeleteEmailTemplateDocument, options);
+      }
+export type SoftDeleteEmailTemplateMutationHookResult = ReturnType<typeof useSoftDeleteEmailTemplateMutation>;
+export type SoftDeleteEmailTemplateMutationResult = Apollo.MutationResult<SoftDeleteEmailTemplateMutation>;
+export type SoftDeleteEmailTemplateMutationOptions = Apollo.BaseMutationOptions<SoftDeleteEmailTemplateMutation, SoftDeleteEmailTemplateMutationVariables>;
+export const EmailMessagesDocument = gql`
+    query EmailMessages($entityType: AiSummaryEntityType, $entityId: UUID, $limit: Int) {
+  emailMessages(entityType: $entityType, entityId: $entityId, limit: $limit) {
+    id
+    toEmail
+    subject
+    openCount
+    clickCount
+    firstOpenedAt
+    lastOpenedAt
+    firstClickedAt
+    sentAt
+    templateId
+    quotationId
+    dealId
+    contactId
+    leadId
+  }
+}
+    `;
+
+/**
+ * __useEmailMessagesQuery__
+ *
+ * To run a query within a React component, call `useEmailMessagesQuery` and pass it any options that fit your needs.
+ * When your component renders, `useEmailMessagesQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useEmailMessagesQuery({
+ *   variables: {
+ *      entityType: // value for 'entityType'
+ *      entityId: // value for 'entityId'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useEmailMessagesQuery(baseOptions?: Apollo.QueryHookOptions<EmailMessagesQuery, EmailMessagesQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<EmailMessagesQuery, EmailMessagesQueryVariables>(EmailMessagesDocument, options);
+      }
+export function useEmailMessagesLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<EmailMessagesQuery, EmailMessagesQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<EmailMessagesQuery, EmailMessagesQueryVariables>(EmailMessagesDocument, options);
+        }
+// @ts-ignore
+export function useEmailMessagesSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<EmailMessagesQuery, EmailMessagesQueryVariables>): Apollo.UseSuspenseQueryResult<EmailMessagesQuery, EmailMessagesQueryVariables>;
+export function useEmailMessagesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<EmailMessagesQuery, EmailMessagesQueryVariables>): Apollo.UseSuspenseQueryResult<EmailMessagesQuery | undefined, EmailMessagesQueryVariables>;
+export function useEmailMessagesSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<EmailMessagesQuery, EmailMessagesQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<EmailMessagesQuery, EmailMessagesQueryVariables>(EmailMessagesDocument, options);
+        }
+export type EmailMessagesQueryHookResult = ReturnType<typeof useEmailMessagesQuery>;
+export type EmailMessagesLazyQueryHookResult = ReturnType<typeof useEmailMessagesLazyQuery>;
+export type EmailMessagesSuspenseQueryHookResult = ReturnType<typeof useEmailMessagesSuspenseQuery>;
+export type EmailMessagesQueryResult = Apollo.QueryResult<EmailMessagesQuery, EmailMessagesQueryVariables>;
+export const UpcomingRenewalsDocument = gql`
+    query UpcomingRenewals($withinDays: Int, $includeOverdue: Boolean, $limit: Int) {
+  upcomingRenewals(
+    withinDays: $withinDays
+    includeOverdue: $includeOverdue
+    limit: $limit
+  ) {
+    companyId
+    companyName
+    lifecycleStatus
+    contractStartDate
+    contractEndDate
+    expectedRenewalAmount
+    renewalAlertTierSent
+    daysRemaining
+    ownerId
+    version
+  }
+}
+    `;
+
+/**
+ * __useUpcomingRenewalsQuery__
+ *
+ * To run a query within a React component, call `useUpcomingRenewalsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useUpcomingRenewalsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useUpcomingRenewalsQuery({
+ *   variables: {
+ *      withinDays: // value for 'withinDays'
+ *      includeOverdue: // value for 'includeOverdue'
+ *      limit: // value for 'limit'
+ *   },
+ * });
+ */
+export function useUpcomingRenewalsQuery(baseOptions?: Apollo.QueryHookOptions<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>(UpcomingRenewalsDocument, options);
+      }
+export function useUpcomingRenewalsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>(UpcomingRenewalsDocument, options);
+        }
+// @ts-ignore
+export function useUpcomingRenewalsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>): Apollo.UseSuspenseQueryResult<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>;
+export function useUpcomingRenewalsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>): Apollo.UseSuspenseQueryResult<UpcomingRenewalsQuery | undefined, UpcomingRenewalsQueryVariables>;
+export function useUpcomingRenewalsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>(UpcomingRenewalsDocument, options);
+        }
+export type UpcomingRenewalsQueryHookResult = ReturnType<typeof useUpcomingRenewalsQuery>;
+export type UpcomingRenewalsLazyQueryHookResult = ReturnType<typeof useUpcomingRenewalsLazyQuery>;
+export type UpcomingRenewalsSuspenseQueryHookResult = ReturnType<typeof useUpcomingRenewalsSuspenseQuery>;
+export type UpcomingRenewalsQueryResult = Apollo.QueryResult<UpcomingRenewalsQuery, UpcomingRenewalsQueryVariables>;
+export const UpdateCompanyLifecycleDocument = gql`
+    mutation UpdateCompanyLifecycle($input: UpdateCompanyLifecycleInput!) {
+  updateCompanyLifecycle(input: $input) {
+    id
+    lifecycleStatus
+    contractStartDate
+    contractEndDate
+    expectedRenewalAmount
+    renewalAlertTierSent
+    version
+  }
+}
+    `;
+export type UpdateCompanyLifecycleMutationFn = Apollo.MutationFunction<UpdateCompanyLifecycleMutation, UpdateCompanyLifecycleMutationVariables>;
+
+/**
+ * __useUpdateCompanyLifecycleMutation__
+ *
+ * To run a mutation, you first call `useUpdateCompanyLifecycleMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateCompanyLifecycleMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateCompanyLifecycleMutation, { data, loading, error }] = useUpdateCompanyLifecycleMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateCompanyLifecycleMutation(baseOptions?: Apollo.MutationHookOptions<UpdateCompanyLifecycleMutation, UpdateCompanyLifecycleMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateCompanyLifecycleMutation, UpdateCompanyLifecycleMutationVariables>(UpdateCompanyLifecycleDocument, options);
+      }
+export type UpdateCompanyLifecycleMutationHookResult = ReturnType<typeof useUpdateCompanyLifecycleMutation>;
+export type UpdateCompanyLifecycleMutationResult = Apollo.MutationResult<UpdateCompanyLifecycleMutation>;
+export type UpdateCompanyLifecycleMutationOptions = Apollo.BaseMutationOptions<UpdateCompanyLifecycleMutation, UpdateCompanyLifecycleMutationVariables>;
+export const CreateRenewalDealDocument = gql`
+    mutation CreateRenewalDeal($input: CreateRenewalDealInput!) {
+  createRenewalDeal(input: $input) {
+    id
+    title
+    value
+    amount
+    baseAmount
+    currency
+    status
+    stageId
+    companyId
+    contactId
+    sourceDealId
+    expectedCloseDate
+  }
+}
+    `;
+export type CreateRenewalDealMutationFn = Apollo.MutationFunction<CreateRenewalDealMutation, CreateRenewalDealMutationVariables>;
+
+/**
+ * __useCreateRenewalDealMutation__
+ *
+ * To run a mutation, you first call `useCreateRenewalDealMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateRenewalDealMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createRenewalDealMutation, { data, loading, error }] = useCreateRenewalDealMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateRenewalDealMutation(baseOptions?: Apollo.MutationHookOptions<CreateRenewalDealMutation, CreateRenewalDealMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateRenewalDealMutation, CreateRenewalDealMutationVariables>(CreateRenewalDealDocument, options);
+      }
+export type CreateRenewalDealMutationHookResult = ReturnType<typeof useCreateRenewalDealMutation>;
+export type CreateRenewalDealMutationResult = Apollo.MutationResult<CreateRenewalDealMutation>;
+export type CreateRenewalDealMutationOptions = Apollo.BaseMutationOptions<CreateRenewalDealMutation, CreateRenewalDealMutationVariables>;
 export const PipelineStagesDocument = gql`
     query PipelineStages($includeInactive: Boolean = false) {
   pipelineStages(includeInactive: $includeInactive) {

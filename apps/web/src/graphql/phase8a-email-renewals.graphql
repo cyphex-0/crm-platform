@@ -1,0 +1,123 @@
+query EmailTemplates($category: String) {
+  emailTemplates(category: $category) {
+    id
+    organizationId
+    createdById
+    name
+    category
+    subjectTemplate
+    bodyHtmlTemplate
+    isShared
+    createdAt
+    updatedAt
+  }
+}
+
+query PreviewRenderedTemplate($input: PreviewRenderedTemplateInput!) {
+  previewRenderedTemplate(input: $input) {
+    subject
+    bodyHtml
+    bodyText
+    variablesUsed
+  }
+}
+
+mutation CreateEmailTemplate($input: CreateEmailTemplateInput!) {
+  createEmailTemplate(input: $input) {
+    id
+    organizationId
+    createdById
+    name
+    category
+    subjectTemplate
+    bodyHtmlTemplate
+    isShared
+    createdAt
+    updatedAt
+  }
+}
+
+mutation UpdateEmailTemplate($id: UUID!, $input: UpdateEmailTemplateInput!) {
+  updateEmailTemplate(id: $id, input: $input) {
+    id
+    organizationId
+    createdById
+    name
+    category
+    subjectTemplate
+    bodyHtmlTemplate
+    isShared
+    createdAt
+    updatedAt
+  }
+}
+
+mutation SoftDeleteEmailTemplate($id: UUID!) {
+  softDeleteEmailTemplate(id: $id) {
+    id
+    deletedAt
+  }
+}
+
+query EmailMessages($entityType: AiSummaryEntityType, $entityId: UUID, $limit: Int) {
+  emailMessages(entityType: $entityType, entityId: $entityId, limit: $limit) {
+    id
+    toEmail
+    subject
+    openCount
+    clickCount
+    firstOpenedAt
+    lastOpenedAt
+    firstClickedAt
+    sentAt
+    templateId
+    quotationId
+    dealId
+    contactId
+    leadId
+  }
+}
+
+query UpcomingRenewals($withinDays: Int, $includeOverdue: Boolean, $limit: Int) {
+  upcomingRenewals(withinDays: $withinDays, includeOverdue: $includeOverdue, limit: $limit) {
+    companyId
+    companyName
+    lifecycleStatus
+    contractStartDate
+    contractEndDate
+    expectedRenewalAmount
+    renewalAlertTierSent
+    daysRemaining
+    ownerId
+    version
+  }
+}
+
+mutation UpdateCompanyLifecycle($input: UpdateCompanyLifecycleInput!) {
+  updateCompanyLifecycle(input: $input) {
+    id
+    lifecycleStatus
+    contractStartDate
+    contractEndDate
+    expectedRenewalAmount
+    renewalAlertTierSent
+    version
+  }
+}
+
+mutation CreateRenewalDeal($input: CreateRenewalDealInput!) {
+  createRenewalDeal(input: $input) {
+    id
+    title
+    value
+    amount
+    baseAmount
+    currency
+    status
+    stageId
+    companyId
+    contactId
+    sourceDealId
+    expectedCloseDate
+  }
+}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { OrgLogoImage } from "../../../components/layout/org-logo-image";
+import { UpcomingRenewalsWidget } from "../../../components/renewals/upcoming-renewals-widget";
 import {
   Badge,
   Button,
@@ -287,6 +288,10 @@ export default function DashboardPage() {
             )}
           </CardContent>
         </Card>
+      ) : null}
+
+      {hasPermission(me.role, Permission.COMPANIES_READ) ? (
+        <UpcomingRenewalsWidget defaultCurrency={defaultCurrency} />
       ) : null}
     </div>
   );
