@@ -82,6 +82,7 @@ model User {
   createdQuotations    Quotation[]          @relation("QuotationCreator")
   deletedQuotations    Quotation[]          @relation("QuotationDeletedBy")
   createdWebLeadForms  WebLeadForm[]        @relation("WebLeadFormCreator")
+  aiUsageLogs          AiUsageLog[]         @relation("AiUsageLogUser")
 
   @@index([organizationId, status, role])
 }

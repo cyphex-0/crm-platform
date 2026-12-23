@@ -14,6 +14,7 @@ import {
   Package,
   Route,
   Settings,
+  SlidersHorizontal,
   Target,
   Trash2,
   UserRoundPlus,
@@ -115,6 +116,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Lead Routing",
     icon: Route,
     requiredPermission: Permission.ROUTING_READ,
+  },
+  {
+    href: "/settings/scoring",
+    label: "Lead Scoring",
+    icon: SlidersHorizontal,
+    requiredPermission: Permission.SCORING_READ,
   },
   {
     href: "/settings/web-forms",

@@ -1,8 +1,8 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-6-catalog-quotations-web-to-lead` (branched from `origin/main` `1f1f926`)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6` (+ free-tier production deployment & demo experience on `main`)
-- **Overall Status:** Phase 6 is 100% implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO`, `Mailpit`): **12/12** forward-only migrations (empty `migrate diff` on both fresh and Phase 0–5 upgrade DBs), **15/15** API test files (**65/65** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`.
+- **Active Feature Branch:** `phase-7-scoring-risk-ai-copilot` (branched from `origin/main` `b71d15f` after PR #10 merged Phase 6)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6`, `Phase 7` (+ free-tier production deployment & demo experience on `main`)
+- **Overall Status:** Phase 7 is 100% implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO` `bizpilot-assets`, `Mailpit`): **13/13** forward-only migrations (empty `migrate diff` on both fresh `13/13` and upgrade `12/12 → 13/13` DBs), **17/17** API test files (**72/72** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, **28** routes compiled, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`.
 
 ---
 
@@ -19,6 +19,7 @@
 | **Phase 4**           | Real-Time Kanban Pipeline, Deal Lifecycle, Socket.IO Sync & Notification Center     | Complete | `20261222192624_phase_4_kanban_notifications`, `apps/api/src/modules/deals/`, `apps/api/src/modules/notifications/`, `apps/web/src/app/(dashboard)/pipeline/`                                                  |
 | **Phase 5**           | Automated Lead Routing, Follow-Up Tasks, `node-cron` Reminders, Outbox & Quotas     | Complete | `20261223063946_phase_5_routing_tasks_quotas`, `20261223075220_phase_5_hardening_quota_unique_outbox_lease`, `apps/api/src/modules/{routing,tasks,quotas}/`, `apps/api/src/jobs/`                              |
 | **Phase 6**           | Product/Service Catalog, Branded PDF Quotations & Web-to-Lead Capture               | Complete | `20261223081612_phase_6_catalog_quotations_web_to_lead`, `apps/api/src/modules/{catalog-quotations,web-to-lead}/`, `apps/web/src/app/(dashboard)/{catalog,settings/web-forms}/`, `(public)/forms/[publicKey]/` |
+| **Phase 7**           | Weighted Lead Scoring, Stale Deal Risk Detection & AI Copilot                       | Complete | `20261223083936_phase_7_intelligence_ai_copilot`, `docs/adr/0004-phase7-scoring-risk-ai-gateway.md`, `apps/api/src/modules/{scoring-risk,ai-copilot}/`, `apps/api/src/infrastructure/ai/`, `/settings/scoring` |
 
 ---
 
@@ -215,6 +216,30 @@
 
 ---
 
+## Phase 7 Deliverables Summary
+
+### Database, Schema & Forward-Only Migration (`packages/database`, `packages/shared`)
+
+- Added `AiSummaryEntityType`, `AiFeature`, and `AiUsageStatus` enums plus `AISummaryCache` (unique `(organizationId, entityType, entityId)`) and `AiUsageLog` (index `(organizationId, userId, createdAt DESC)`) across `crm.prisma`, `jobs.prisma`, `organization.prisma`, and `user.prisma`; re-exported from `packages/database/src/index.ts`.
+- Added `AI_SUMMARY_ENTITY_TYPES`, `AI_FEATURES`, `AI_USAGE_STATUSES`, `EMAIL_DRAFT_INTENTS`, and `EMAIL_DRAFT_TONES` in `packages/shared/src/contracts/enums.ts`.
+- Applied forward-only migration `20261223083936_phase_7_intelligence_ai_copilot` (13/13 total, empty `migrate diff` on both fresh and 12→13 upgrade DBs).
+
+### Backend — Weighted Lead Scoring, Stale Deal Risk & AI Copilot (`apps/api`)
+
+- **`LeadScoringService` (`apps/api/src/modules/scoring-risk/lead-scoring.service.ts`):** Pure deterministic rule evaluator clamping scores `[0, 100]`, assigning `HOT`/`WARM`/`COLD` from `OrganizationSettings`, persisting explainable `scoreBreakdownJson`, implementing Phase 6's `LeadScoringHook` seam in `app.ts`, triggering on lead create/merge/update & activity logging, and supporting chunked `recalculateOrganizationLeadScores` (`SCORING_MANAGE`).
+- **`StaleDealRiskService` & `stale-deals.job.ts`:** Advisory-locked (`'job:stale-deals'`) daily cron evaluating open deals against `staleDealInactivityDays` & `COALESCE(stage.staleDaysOverride, staleDealStageDays)`, stamping `riskAlertSentAt` atomically once per episode (`WHERE riskAlertSentAt IS NULL`), sending deduped `DEAL_AT_RISK` notifications, emitting `deal:risk_updated` to pipeline & deal rooms, and skipping idle `jobExecutionLog` writes. Fixed pre-existing `riskAlertSentAt: null` reset bug across `ActivityService`, `TaskService`, and `DealService`.
+- **Production AI Gateway (`apps/api/src/infrastructure/ai/`):** Real `GeminiAdapter` (`@google/genai`) and `OpenAIAdapter` (`openai`) accepting `{ apiKey, model }` via constructor (BYOK-ready), `AiGatewayService` with `AI_PROVIDER=disabled` `503` guard, Redis/in-memory sliding-window per-user rate limiter (`429`), `AiCircuitBreaker` (`503` + `HALF_OPEN` recovery), `AbortController` timeout, `<untrusted_crm_history>` delimiter escaping, strict Zod output validation, and post-call `AiUsageLog` persistence.
+- **`AiCopilotService` (`apps/api/src/modules/ai-copilot/`):** `draftSalesEmail` (`AI_USE`), outbox-backed `sendSalesEmail` (`EmailOutbox` + `EMAIL` `Activity` + risk reset atomically inside `$transaction`), cached `summarizeInteractions` (`AISummaryCache` hit when `sourceLastActivityAt >= entity.lastActivityAt`), and `createTaskFromAiAction`.
+- Added `phase7TypeDefs`, `phase7Resolvers`, and extended `Lead` with `scoreBreakdownJson`.
+
+### Frontend (`apps/web`) & ADR
+
+- Added `apps/web/src/graphql/phase7-intelligence.graphql`, `scoreBreakdownJson` on Lead queries, `contact.email` on Deal workspace, and regenerated `schema.graphql` + `generated.ts` with zero drift.
+- Built `/settings/scoring` (rule builder CRUD, `Hot`/`Warm` thresholds, stale-deal threshold link, **Recalculate All Leads**), `ScoreBreakdownPopover` (Radix Popover on `/leads` & `/leads/[id]`), Kanban `SavedViewsBar` (`entityType="DEAL"`) wired for **"At Risk Deals"** + `atRiskReason` tooltip + live `deal:risk_updated` sync, compound `DraftEmailModal`, and `InteractionSummaryCard` with 1-click **Convert to Task** across `/leads/[id]`, `/contacts/[id]`, and `/deals/[id]`.
+- Documented decisions in `docs/adr/0004-phase7-scoring-risk-ai-gateway.md`.
+
+---
+
 ## Forward-Compatible Extension Hooks Status
 
 | Hook / Registry                                         | Registration Location                                            | Current Status                                                                                             |
@@ -222,7 +247,7 @@
 | `PortfolioReassignmentRegistry`                         | `apps/api/src/modules/organizations/phase2-hooks.ts`             | Registered (`leads` + `deals` ownership reassignment inside `deactivateUser`'s `$transaction`).            |
 | `StageDealMigrationRegistry` (`StageDealMigrationHook`) | `apps/api/src/modules/organizations/phase2-hooks.ts`             | Registered (active Deal count + stage migration with `DealStageHistory` inside `deactivatePipelineStage`). |
 | `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts`     | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK`, `CATALOG_ITEM`, `QUOTATION`).                    |
-| `LeadScoringHook`                                       | `apps/api/src/modules/web-to-lead/web-lead-ingestion.service.ts` | Optional seam ready for Phase 7 `LeadScoringService` injection.                                            |
+| `LeadScoringHook`                                       | `apps/api/src/modules/web-to-lead/web-lead-ingestion.service.ts` | **Wired** to `LeadScoringService` in `apps/api/src/app.ts` for atomic inbound web-to-lead scoring.         |
 
 > **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated purging of soft-deleted B2/S3 objects via `CLEANUP_CRON` is deferred to **Phase 9** (operational hardening).
 
@@ -230,7 +255,7 @@
 
 ## Latest Verification Results (Local Isolated Docker DB, No Browsers)
 
-- **Prisma Validate, Generate, Deploy & Diff:** **12 / 12** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `12/12` and Phase 0–5 upgrade `11/11 → 12/12` databases):
+- **Prisma Validate, Generate, Deploy & Diff:** **13 / 13** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `13/13` and Phase 0–6 upgrade `12/12 → 13/13` databases):
   1. `000000000000_init_extensions`
   2. `20261216152929_phase_1_auth_tenancy_governance`
   3. `20261218093931_phase2_crm_indexes`
@@ -243,20 +268,18 @@
   10. `20261223063946_phase_5_routing_tasks_quotas`
   11. `20261223075220_phase_5_hardening_quota_unique_outbox_lease`
   12. `20261223081612_phase_6_catalog_quotations_web_to_lead`
+  13. `20261223083936_phase_7_intelligence_ai_copilot`
 - **Automated Checks (`NODE_OPTIONS` unset on production build, synthetic `API_PROXY_TARGET` & `NEXT_PUBLIC_SOCKET_URL`, unset `NEXT_PUBLIC_API_URL`):**
   - `pnpm format:check`: exit `0`
   - `graphql:schema` & `codegen`: exit `0` (zero drift)
   - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
   - `@bizpilot/database:test`: **9 / 9** (`1/1` file)
   - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file)
-  - `@bizpilot/api:test`: **65 / 65** (`15/15` files, exit `0`, incl. `phase6-catalog-quotations.test.ts` **5/5**, `phase6-web-to-lead.test.ts` **2/2**, and updated `phase2-recycle-bin-adapters.test.ts` **6/6**)
+  - `@bizpilot/api:test`: **72 / 72** (`17/17` files, exit `0`, incl. `phase7-scoring-risk.test.ts` **3/3**, `phase7-ai-copilot.test.ts` **4/4**, and `phase2-verification-gate.test.ts` **5/5** re-verified after CSV merge score fix)
   - `@bizpilot/api:typecheck` & `@bizpilot/api:lint`: exit `0`
   - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
   - `@bizpilot/web:typecheck` & `@bizpilot/web:lint`: exit `0`
-  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`49.172s`, **27** static/dynamic routes compiled including `/catalog`, `/settings/web-forms`, `/deals/[id]`, `/forms/[publicKey]`, Middleware `35 kB`).
-  - `git merge-tree --write-tree origin/main HEAD`: exit `0` (zero merge conflicts).
-  - Protected files diff (`render.yaml`, `.gitignore`, `apps/web/next.config.ts`, `apps/web/vercel.json`, `s3-storage.service.ts`): zero diff.
-- **Note on Third-Party `<iframe>` Embedding:** Neither `apps/web/next.config.ts` nor `apps/web/vercel.json` sets `X-Frame-Options` or `CSP frame-ancestors` headers (Helmet only runs on `apps/api`), so third-party `<iframe>` embedding of `/forms/[publicKey]` is unrestricted.
+  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`46.375s`, **28** static/dynamic routes compiled including `/settings/scoring`, Middleware `35 kB`).
 
 ---
 
@@ -267,9 +290,9 @@
 
 ---
 
-## Phase 7 Handoff Notes
+## Phase 8A Handoff Notes
 
-- Ready to merge `phase-6-catalog-quotations-web-to-lead` into `main` and begin **Phase 7** (`implementation_plan.md` §11 — Weighted Lead Scoring, Stale Deal Risk Detection & AI Copilot).
-- Zero new mandatory Render or Vercel environment variables were introduced in Phase 6 (`WEBHOOK_ENCRYPTION_KEY`, `PDF_MAX_CONCURRENT_RENDERS`, `PDF_RENDER_TIMEOUT_MS`, `RATE_LIMIT_PUBLIC_LEAD_WINDOW_MS`, and `RATE_LIMIT_PUBLIC_LEAD_MAX` already existed in `env.ts` and `turbo.json`).
-- Inject `LeadScoringService` into `WebLeadIngestionService`'s optional `LeadScoringHook` seam in `apps/api/src/app.ts` so inbound web-to-lead submissions are scored atomically during ingestion.
+- Ready to merge `phase-7-scoring-risk-ai-copilot` into `main` and begin **Phase 8A** (`implementation_plan.md` §12 — Email Templates & Open/Click Engagement Tracking, Post-Sale Renewals, Deal Collaboration `@mentions` & Presence, and Executive Analytics).
+- Zero new mandatory Render or Vercel environment variables were introduced in Phase 7 (all `AI_*` and `STALE_DEAL_CRON` env vars already existed in `env.ts` and `turbo.json`).
+- `GeminiAdapter` and `OpenAIAdapter` accept `{ apiKey, model }` via constructor config so optional per-org BYOK can be layered cleanly after Phase 9.
 - Regenerate `apps/api/src/graphql/schema.graphql` (`pnpm --filter @bizpilot/api graphql:schema`) and `apps/web/src/graphql/generated.ts` (`pnpm --filter @bizpilot/web codegen`) after every GraphQL schema change.

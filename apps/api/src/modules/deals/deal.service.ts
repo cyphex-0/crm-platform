@@ -7,6 +7,7 @@ import {
   calcWeightedValue,
   clampPageSize,
   convertToBaseCurrency,
+  orgDealRoom,
   orgPipelineRoom,
   roundMoney,
   toDecimal,
@@ -782,7 +783,13 @@ export class DealService {
           version: { increment: 1 },
           lastActivityAt: now,
           ...(stageChanged
-            ? { stageEnteredAt: now, isAtRisk: false, atRiskReason: null, atRiskSince: null }
+            ? {
+                stageEnteredAt: now,
+                isAtRisk: false,
+                atRiskReason: null,
+                atRiskSince: null,
+                riskAlertSentAt: null,
+              }
             : {}),
           ...(toStage.isClosed
             ? stageChanged || input.winLossReasonId !== undefined
@@ -911,6 +918,7 @@ export class DealService {
         stageHistory: stageHistoryDto,
         fromStageId: current.stageId,
         previousStatus: current.status,
+        clearedRisk: stageChanged && (current.isAtRisk || current.riskAlertSentAt !== null),
         createdNotifications,
       };
     });
@@ -927,6 +935,30 @@ export class DealService {
         version: txResult.deal.version,
       },
     });
+
+    if (txResult.clearedRisk) {
+      const riskPayload = {
+        dealId: txResult.deal.id,
+        isAtRisk: false,
+        atRiskReason: null,
+      };
+      this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "deal:risk_updated", {
+        organizationId: actor.organizationId,
+        actorId: actor.userId,
+        version: txResult.deal.version,
+        payload: riskPayload,
+      });
+      this.eventBus?.emitToRoom(
+        orgDealRoom(actor.organizationId, txResult.deal.id),
+        "deal:risk_updated",
+        {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          version: txResult.deal.version,
+          payload: riskPayload,
+        },
+      );
+    }
 
     if (txResult.deal.status === "WON" || txResult.previousStatus === "WON") {
       this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {

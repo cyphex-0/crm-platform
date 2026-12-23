@@ -1,0 +1,99 @@
+query LeadScoringRules {
+  leadScoringRules {
+    id
+    organizationId
+    name
+    ruleType
+    conditionJson
+    points
+    isActive
+    createdAt
+    updatedAt
+  }
+}
+
+mutation UpsertLeadScoringRule($input: UpsertLeadScoringRuleInput!) {
+  upsertLeadScoringRule(input: $input) {
+    id
+    organizationId
+    name
+    ruleType
+    conditionJson
+    points
+    isActive
+    createdAt
+    updatedAt
+  }
+}
+
+mutation DeleteLeadScoringRule($id: UUID!) {
+  deleteLeadScoringRule(id: $id)
+}
+
+mutation RecalculateOrganizationLeadScores {
+  recalculateOrganizationLeadScores {
+    processedCount
+    hotCount
+    warmCount
+    coldCount
+  }
+}
+
+mutation DraftSalesEmail($input: DraftSalesEmailInput!) {
+  draftSalesEmail(input: $input) {
+    subject
+    bodyText
+    bodyHtml
+    suggestedToEmail
+    provider
+    model
+  }
+}
+
+mutation SendSalesEmail($input: SendSalesEmailInput!) {
+  sendSalesEmail(input: $input) {
+    activityId
+    outboxId
+    status
+  }
+}
+
+mutation SummarizeInteractions(
+  $entityType: AiSummaryEntityType!
+  $entityId: UUID!
+  $forceRefresh: Boolean
+) {
+  summarizeInteractions(entityType: $entityType, entityId: $entityId, forceRefresh: $forceRefresh) {
+    entityType
+    entityId
+    cacheHit
+    sourceLastActivityAt
+    modelUsed
+    generatedAt
+    summary {
+      currentStatus
+      keyNeedsAndObjections
+      recommendedNextActions {
+        title
+        description
+        taskType
+        priority
+        suggestedDueInDays
+      }
+    }
+  }
+}
+
+mutation CreateTaskFromAiAction($input: CreateTaskFromAiActionInput!) {
+  createTaskFromAiAction(input: $input) {
+    id
+    title
+    type
+    priority
+    status
+    dueAt
+    dealId
+    contactId
+    leadId
+  }
+}

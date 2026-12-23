@@ -18,6 +18,7 @@ export interface LeadDto {
   source: LeadSource;
   score: number;
   scoreTier: "HOT" | "WARM" | "COLD";
+  scoreBreakdownJson: Record<string, unknown> | null;
   estimatedValue: string | null;
   notes: string | null;
   notesSummary: string | null;

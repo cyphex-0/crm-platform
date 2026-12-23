@@ -640,13 +640,17 @@ export class LeadCsvImportService {
                     update.phone = phone;
                     update.normalizedPhone = normalizedPhone;
                   }
-                  if (existing.score === 0 && score > 0) {
+                  if (
+                    (existing.score === 0 && score > 0) ||
+                    (score > existing.score && existing.scoreBreakdownJson !== null)
+                  ) {
                     update.score = score;
                     update.scoreTier = computeScoreTier(
                       score,
                       settings.leadScoreHotThreshold,
                       settings.leadScoreWarmThreshold,
                     );
+                    update.scoreBreakdownJson = Prisma.DbNull;
                   }
                   if (existing.estimatedValue === null && estimatedValue) {
                     update.estimatedValue = new Prisma.Decimal(estimatedValue);

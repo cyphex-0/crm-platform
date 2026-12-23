@@ -155,10 +155,12 @@ export function PipelineCard({
           {formatMoney(deal.amount ?? deal.value, deal.currency)}
         </span>
         {deal.isAtRisk ? (
-          <Badge variant="destructive">
-            <AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" />
-            At Risk
-          </Badge>
+          <span title={deal.atRiskReason ?? "Stale deal risk detected"}>
+            <Badge variant="destructive">
+              <AlertTriangle className="mr-1 h-3 w-3" aria-hidden="true" />
+              At Risk
+            </Badge>
+          </span>
         ) : null}
       </div>
 

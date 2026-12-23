@@ -5,6 +5,9 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { DraftEmailModal, DraftWithAiButton } from "../../../../components/ai/draft-email-modal";
+import { InteractionSummaryCard } from "../../../../components/ai/interaction-summary-card";
+import { ScoreBreakdownPopover } from "../../../../components/scoring/score-breakdown-popover";
 import {
   Badge,
   Button,
@@ -20,7 +23,7 @@ import {
   SkeletonTable,
 } from "../../../../components/ui";
 import {
-  LeadScoreTier,
+  AiSummaryEntityType,
   LeadStatus,
   useActivitiesQuery,
   useCompaniesQuery,
@@ -34,12 +37,6 @@ import {
 import { Permission, hasPermission } from "../../../../lib/permissions";
 import { useAuth } from "../../../../providers/auth-provider";
 import { useToast } from "../../../../providers/toast-provider";
-
-function scoreTierVariant(tier: LeadScoreTier): "primary" | "warning" | "neutral" {
-  if (tier === LeadScoreTier.Hot) return "primary";
-  if (tier === LeadScoreTier.Warm) return "warning";
-  return "neutral";
-}
 
 function isConflictError(err: unknown): boolean {
   if (err instanceof ApolloError) {
@@ -64,8 +61,11 @@ export default function LeadDetailPage() {
   const canConvert = role
     ? hasPermission(role, Permission.LEADS_CONVERT) && hasPermission(role, Permission.DEALS_WRITE)
     : false;
+  const canUseAi = role ? hasPermission(role, Permission.AI_USE) : false;
+  const canWriteTasks = role ? hasPermission(role, Permission.TASKS_WRITE) : false;
 
   const [convertOpen, setConvertOpen] = useState(false);
+  const [aiEmailOpen, setAiEmailOpen] = useState(false);
   const [stageId, setStageId] = useState("");
   const [dealTitle, setDealTitle] = useState("");
   const [dealValue, setDealValue] = useState("");
@@ -205,9 +205,12 @@ export default function LeadDetailPage() {
             {[lead.jobTitle, lead.companyName].filter(Boolean).join(" · ") || "No company"}
           </p>
         </div>
-        {canConvert && lead.status !== LeadStatus.Converted && !lead.convertedAt ? (
-          <Button onClick={openConvert}>Convert to Deal</Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {canUseAi ? <DraftWithAiButton onClick={() => setAiEmailOpen(true)} /> : null}
+          {canConvert && lead.status !== LeadStatus.Converted && !lead.convertedAt ? (
+            <Button onClick={openConvert}>Convert to Deal</Button>
+          ) : null}
+        </div>
       </div>
 
       {lead.convertedAt ? (
@@ -265,10 +268,11 @@ export default function LeadDetailPage() {
             <Detail
               label="Score"
               value={
-                <span className="inline-flex items-center gap-2">
-                  <span className="tabular-nums">{lead.score}</span>
-                  <Badge variant={scoreTierVariant(lead.scoreTier)}>{lead.scoreTier}</Badge>
-                </span>
+                <ScoreBreakdownPopover
+                  score={lead.score}
+                  scoreTier={lead.scoreTier}
+                  scoreBreakdownJson={lead.scoreBreakdownJson}
+                />
               }
             />
             <Detail label="Source" value={lead.source.replaceAll("_", " ")} />
@@ -281,6 +285,23 @@ export default function LeadDetailPage() {
           </dl>
         </CardContent>
       </Card>
+
+      {canUseAi ? (
+        <InteractionSummaryCard
+          entityType={AiSummaryEntityType.Lead}
+          entityId={lead.id}
+          canCreateTask={canWriteTasks}
+        />
+      ) : null}
+
+      <DraftEmailModal
+        open={aiEmailOpen}
+        onOpenChange={setAiEmailOpen}
+        entityType={AiSummaryEntityType.Lead}
+        entityId={lead.id}
+        defaultToEmail={lead.email}
+        onSent={() => void refetch()}
+      />
 
       <Card>
         <CardHeader>

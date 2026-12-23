@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { ScoreBreakdownPopover } from "../../../components/scoring/score-breakdown-popover";
 import {
   Badge,
   Button,
@@ -31,7 +32,6 @@ import {
   CsvImportResolution,
   CsvImportRowStatus,
   LeadDedupPolicy,
-  LeadScoreTier,
   LeadSource,
   LeadStatus,
   useBulkAssignLeadsMutation,
@@ -115,12 +115,6 @@ type CommitResult = {
 
 function leadName(lead: Pick<LeadRow, "firstName" | "lastName">) {
   return `${lead.firstName} ${lead.lastName}`;
-}
-
-function scoreTierVariant(tier: LeadScoreTier): "primary" | "warning" | "neutral" {
-  if (tier === LeadScoreTier.Hot) return "primary";
-  if (tier === LeadScoreTier.Warm) return "warning";
-  return "neutral";
 }
 
 function isConflictError(err: unknown): boolean {
@@ -976,10 +970,11 @@ export default function LeadsPage() {
                         {lead.source.replaceAll("_", " ")}
                       </td>
                       <td className="px-4 py-3">
-                        <div className="flex items-center gap-2">
-                          <span className="tabular-nums">{lead.score}</span>
-                          <Badge variant={scoreTierVariant(lead.scoreTier)}>{lead.scoreTier}</Badge>
-                        </div>
+                        <ScoreBreakdownPopover
+                          score={lead.score}
+                          scoreTier={lead.scoreTier}
+                          scoreBreakdownJson={lead.scoreBreakdownJson}
+                        />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex justify-end gap-1">

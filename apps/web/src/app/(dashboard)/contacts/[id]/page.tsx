@@ -3,6 +3,9 @@
 import { ArrowLeft, BriefcaseBusiness, Building2, CheckSquare, ContactRound } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
+import { DraftEmailModal, DraftWithAiButton } from "../../../../components/ai/draft-email-modal";
+import { InteractionSummaryCard } from "../../../../components/ai/interaction-summary-card";
 import { ActivityTimelinePane } from "../../../../components/crm/activity-timeline-pane";
 import { AttachmentsPane } from "../../../../components/crm/attachments-pane";
 import {
@@ -16,7 +19,11 @@ import {
   ErrorFallback,
   SkeletonTable,
 } from "../../../../components/ui";
-import { ActivityEntityType, useContact360Query } from "../../../../graphql/generated";
+import {
+  ActivityEntityType,
+  AiSummaryEntityType,
+  useContact360Query,
+} from "../../../../graphql/generated";
 import { Permission, hasPermission } from "../../../../lib/permissions";
 import { useAuth } from "../../../../providers/auth-provider";
 
@@ -27,6 +34,9 @@ export default function Contact360Page() {
   const canRead = user ? hasPermission(user.role, Permission.CONTACTS_READ) : false;
   const canWrite = user ? hasPermission(user.role, Permission.CONTACTS_WRITE) : false;
   const canDelete = user ? hasPermission(user.role, Permission.CONTACTS_DELETE) : false;
+  const canUseAi = user ? hasPermission(user.role, Permission.AI_USE) : false;
+  const canWriteTasks = user ? hasPermission(user.role, Permission.TASKS_WRITE) : false;
+  const [aiEmailOpen, setAiEmailOpen] = useState(false);
 
   const { data, loading, error, refetch } = useContact360Query({
     variables: { id: contactId },
@@ -95,6 +105,7 @@ export default function Contact360Page() {
             Owner: {contact.owner?.fullName ?? "Unassigned"}
           </p>
         </div>
+        {canUseAi ? <DraftWithAiButton onClick={() => setAiEmailOpen(true)} /> : null}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12">
@@ -188,7 +199,14 @@ export default function Contact360Page() {
         </div>
 
         {/* Centre Pane: Unified Communication Timeline */}
-        <div className="lg:col-span-6">
+        <div className="space-y-6 lg:col-span-6">
+          {canUseAi ? (
+            <InteractionSummaryCard
+              entityType={AiSummaryEntityType.Contact}
+              entityId={contact.id}
+              canCreateTask={canWriteTasks}
+            />
+          ) : null}
           <ActivityTimelinePane
             entityType={ActivityEntityType.Contact}
             entityId={contact.id}
@@ -230,6 +248,15 @@ export default function Contact360Page() {
           />
         </div>
       </div>
+
+      <DraftEmailModal
+        open={aiEmailOpen}
+        onOpenChange={setAiEmailOpen}
+        entityType={AiSummaryEntityType.Contact}
+        entityId={contact.id}
+        defaultToEmail={contact.email}
+        onSent={() => void refetch()}
+      />
     </div>
   );
 }
