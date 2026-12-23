@@ -77,8 +77,12 @@ model Organization {
   catalogItems     CatalogItem[]
   quotations       Quotation[]
   webLeadForms     WebLeadForm[]
-  aiSummaryCaches  AISummaryCache[]
-  aiUsageLogs      AiUsageLog[]
+  aiSummaryCaches        AISummaryCache[]
+  aiUsageLogs            AiUsageLog[]
+  emailTemplates         EmailTemplate[]
+  emailMessages          EmailMessage[]
+  trackedLinks           TrackedLink[]
+  emailEngagementEvents  EmailEngagementEvent[]
 }
 
 model OrganizationSequence {

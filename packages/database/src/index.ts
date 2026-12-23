@@ -42,6 +42,10 @@ export {
   type WebLeadForm,
   type AISummaryCache,
   type AiUsageLog,
+  type EmailTemplate,
+  type EmailMessage,
+  type TrackedLink,
+  type EmailEngagementEvent,
   SavedViewEntityType,
   NotificationType,
   RoutingStrategy,
@@ -56,5 +60,6 @@ export {
   AiSummaryEntityType,
   AiFeature,
   AiUsageStatus,
+  EmailEngagementEventType,
 } from "@prisma/client";
 export { Pool, type PoolClient } from "pg";

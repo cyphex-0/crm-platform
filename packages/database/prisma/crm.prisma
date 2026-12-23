@@ -136,6 +136,11 @@ enum AiSummaryEntityType {
   DEAL
 }
 
+enum EmailEngagementEventType {
+  OPEN
+  CLICK
+}
+
 model Company {
   id                    String                 @id @default(uuid()) @db.Uuid
   organizationId        String                 @db.Uuid
@@ -174,6 +179,7 @@ model Company {
   tasks          Task[]
   quotations     Quotation[]
   convertedLeads Lead[]       @relation("LeadConvertedCompany")
+  emailMessages  EmailMessage[]
 
   @@index([organizationId, deletedAt])
   @@index([organizationId, deletedAt, normalizedName])
@@ -216,6 +222,7 @@ model Contact {
   tasks          Task[]
   quotations     Quotation[]
   convertedLeads Lead[]       @relation("LeadConvertedContact")
+  emailMessages  EmailMessage[]
 
   @@index([organizationId, deletedAt])
   @@index([organizationId, deletedAt, normalizedPhone])
@@ -272,6 +279,7 @@ model Lead {
   tasks           Task[]
   ownershipHistory LeadOwnershipHistory[]
   sourceDeals      Deal[]        @relation("DealSourceLead")
+  emailMessages    EmailMessage[]
 
   @@index([organizationId, deletedAt])
   @@index([organizationId, deletedAt, status])
@@ -334,6 +342,7 @@ model Deal {
   quotations   Quotation[]
   stageHistory DealStageHistory[]
   convertedLeads Lead[]      @relation("LeadConvertedDeal")
+  emailMessages EmailMessage[]
 
   @@index([organizationId, deletedAt])
   @@index([organizationId, deletedAt, stageId, position])
@@ -633,6 +642,7 @@ model Quotation {
   createdBy    User                @relation("QuotationCreator", fields: [createdById], references: [id], onDelete: Restrict)
   deletedBy    User?               @relation("QuotationDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
   lineItems    QuotationLineItem[]
+  emailMessages EmailMessage[]
 
   @@unique([organizationId, quoteNumber, version])
   @@index([organizationId, deletedAt, dealId])
@@ -706,4 +716,102 @@ model AISummaryCache {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, entityType, entityId])
+}
+
+model EmailTemplate {
+  id               String    @id @default(uuid()) @db.Uuid
+  organizationId   String    @db.Uuid
+  createdById      String    @db.Uuid
+  name             String    @db.VarChar(160)
+  category         String    @db.VarChar(80)
+  subjectTemplate  String    @db.VarChar(300)
+  bodyHtmlTemplate String    @db.Text
+  isShared         Boolean   @default(false)
+  deletedAt        DateTime? @db.Timestamptz(6)
+  deletedById      String?   @db.Uuid
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(6)
+
+  organization  Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy     User           @relation("EmailTemplateCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  deletedBy     User?          @relation("EmailTemplateDeletedBy", fields: [deletedById], references: [id], onDelete: SetNull)
+  emailMessages EmailMessage[]
+
+  @@index([organizationId, deletedAt, isShared])
+  @@index([organizationId, deletedAt, category])
+}
+
+model EmailMessage {
+  id             String    @id @default(uuid()) @db.Uuid
+  organizationId String    @db.Uuid
+  senderId       String    @db.Uuid
+  dealId         String?   @db.Uuid
+  contactId      String?   @db.Uuid
+  companyId      String?   @db.Uuid
+  leadId         String?   @db.Uuid
+  quotationId    String?   @db.Uuid
+  templateId     String?   @db.Uuid
+  toEmail        String    @db.VarChar(320)
+  subject        String    @db.VarChar(500)
+  bodyHtml       String    @db.Text
+  trackingToken  String    @unique @db.VarChar(64)
+  openCount      Int       @default(0)
+  clickCount     Int       @default(0)
+  firstOpenedAt  DateTime? @db.Timestamptz(6)
+  lastOpenedAt   DateTime? @db.Timestamptz(6)
+  firstClickedAt DateTime? @db.Timestamptz(6)
+  lastNotifiedAt DateTime? @db.Timestamptz(6)
+  sentAt         DateTime  @default(now()) @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  sender           User                   @relation("EmailMessageSender", fields: [senderId], references: [id], onDelete: Restrict)
+  deal             Deal?                  @relation(fields: [dealId], references: [id], onDelete: SetNull)
+  contact          Contact?               @relation(fields: [contactId], references: [id], onDelete: SetNull)
+  company          Company?               @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  lead             Lead?                  @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  quotation        Quotation?             @relation(fields: [quotationId], references: [id], onDelete: SetNull)
+  template         EmailTemplate?         @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  trackedLinks     TrackedLink[]
+  engagementEvents EmailEngagementEvent[]
+
+  @@index([organizationId, dealId, sentAt(sort: Desc)])
+  @@index([organizationId, contactId, sentAt(sort: Desc)])
+  @@index([organizationId, leadId, sentAt(sort: Desc)])
+  @@index([organizationId, sentAt(sort: Desc)])
+}
+
+model TrackedLink {
+  id             String   @id @default(uuid()) @db.Uuid
+  emailMessageId String   @db.Uuid
+  organizationId String   @db.Uuid
+  token          String   @unique @db.VarChar(64)
+  destinationUrl String   @db.VarChar(2048)
+  label          String?  @db.VarChar(160)
+  clickCount     Int      @default(0)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  emailMessage     EmailMessage           @relation(fields: [emailMessageId], references: [id], onDelete: Cascade)
+  organization     Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  engagementEvents EmailEngagementEvent[]
+
+  @@index([emailMessageId])
+}
+
+model EmailEngagementEvent {
+  id             String                   @id @default(uuid()) @db.Uuid
+  organizationId String                   @db.Uuid
+  emailMessageId String                   @db.Uuid
+  trackedLinkId  String?                  @db.Uuid
+  eventType      EmailEngagementEventType
+  ipAddress      String?                  @db.VarChar(64)
+  userAgent      String?                  @db.VarChar(512)
+  isSuspectedBot Boolean                  @default(false)
+  occurredAt     DateTime                 @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  emailMessage EmailMessage @relation(fields: [emailMessageId], references: [id], onDelete: Cascade)
+  trackedLink  TrackedLink? @relation(fields: [trackedLinkId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, emailMessageId, occurredAt(sort: Desc)])
 }
