@@ -36,6 +36,10 @@ export {
   type Task,
   type EmailOutbox,
   type SalesQuota,
+  type CatalogItem,
+  type Quotation,
+  type QuotationLineItem,
+  type WebLeadForm,
   SavedViewEntityType,
   NotificationType,
   RoutingStrategy,
@@ -45,5 +49,7 @@ export {
   EmailOutboxStatus,
   QuotaScope,
   QuotaPeriodType,
+  QuotationStatus,
+  DuplicatePolicy,
 } from "@prisma/client";
 export { Pool, type PoolClient } from "pg";

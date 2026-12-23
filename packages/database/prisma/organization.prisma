@@ -74,6 +74,9 @@ model Organization {
   tasks            Task[]
   emailOutbox      EmailOutbox[]
   salesQuotas      SalesQuota[]
+  catalogItems     CatalogItem[]
+  quotations       Quotation[]
+  webLeadForms     WebLeadForm[]
 }
 
 model OrganizationSequence {
@@ -220,6 +223,7 @@ model RoutingRule {
   organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   lastAssignedUser User?        @relation("RoutingRuleLastAssigned", fields: [lastAssignedUserId], references: [id], onDelete: SetNull)
   fallbackManager  User?        @relation("RoutingRuleFallbackManager", fields: [fallbackManagerId], references: [id], onDelete: SetNull)
+  webLeadForms     WebLeadForm[]
 
   @@index([organizationId, isActive, priority])
 }
