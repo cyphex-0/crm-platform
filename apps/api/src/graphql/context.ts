@@ -18,6 +18,7 @@ import type { UserManagementService } from "../modules/organizations/user-manage
 import type { QuotaService } from "../modules/quotas/quota.service.js";
 import type { CatalogService } from "../modules/catalog-quotations/catalog.service.js";
 import type { QuotationService } from "../modules/catalog-quotations/quotation.service.js";
+import type { WebLeadFormService } from "../modules/web-to-lead/web-lead-form.service.js";
 import type { RoutingService } from "../modules/routing/routing.service.js";
 import type { SavedViewService } from "../modules/saved-views/saved-view.service.js";
 import type { GlobalSearchService } from "../modules/search/global-search.service.js";
@@ -46,6 +47,7 @@ export interface GraphQLServices {
   quotaService: QuotaService;
   catalogService: CatalogService;
   quotationService: QuotationService;
+  webLeadFormService: WebLeadFormService;
 }
 
 export interface GraphQLContext {

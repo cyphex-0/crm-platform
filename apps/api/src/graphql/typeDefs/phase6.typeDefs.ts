@@ -8,6 +8,103 @@ export const phase6TypeDefs = /* GraphQL */ `
     EXPIRED
   }
 
+  enum DuplicatePolicy {
+    ATTACH_NOTE_AND_NOTIFY
+    CREATE_NEW_LEAD
+  }
+
+  enum WebFormFieldType {
+    text
+    email
+    phone
+    textarea
+  }
+
+  type WebFormFieldConfig {
+    key: String!
+    label: String!
+    type: WebFormFieldType!
+    required: Boolean!
+    placeholder: String
+    enabled: Boolean!
+  }
+
+  input WebFormFieldConfigInput {
+    key: String!
+    label: String!
+    type: WebFormFieldType!
+    required: Boolean
+    placeholder: String
+    enabled: Boolean
+  }
+
+  type WebFormStylingConfig {
+    heading: String!
+    subheading: String!
+    buttonLabel: String!
+    accentColor: String!
+    thankYouMessage: String!
+  }
+
+  input WebFormStylingConfigInput {
+    heading: String
+    subheading: String
+    buttonLabel: String
+    accentColor: String
+    thankYouMessage: String
+  }
+
+  type WebLeadForm {
+    id: UUID!
+    organizationId: UUID!
+    name: String!
+    publicKey: String!
+    webhookSecretPreview: String!
+    fieldsSchemaJson: [WebFormFieldConfig!]!
+    stylingJson: WebFormStylingConfig!
+    allowedOriginsJson: [String!]!
+    defaultSource: LeadSource!
+    routingRuleId: UUID
+    autoAssign: Boolean!
+    duplicatePolicy: DuplicatePolicy!
+    honeypotFieldName: String!
+    isActive: Boolean!
+    createdById: UUID!
+    createdAt: DateTime!
+    updatedAt: DateTime!
+  }
+
+  type WebLeadFormWithSecret {
+    form: WebLeadForm!
+    webhookSecretOnce: String!
+  }
+
+  input CreateWebLeadFormInput {
+    name: String!
+    fieldsSchemaJson: [WebFormFieldConfigInput!]!
+    stylingJson: WebFormStylingConfigInput
+    allowedOriginsJson: [String!]
+    defaultSource: LeadSource
+    routingRuleId: UUID
+    autoAssign: Boolean
+    duplicatePolicy: DuplicatePolicy
+    honeypotFieldName: String
+    isActive: Boolean
+  }
+
+  input UpdateWebLeadFormInput {
+    name: String
+    fieldsSchemaJson: [WebFormFieldConfigInput!]
+    stylingJson: WebFormStylingConfigInput
+    allowedOriginsJson: [String!]
+    defaultSource: LeadSource
+    routingRuleId: UUID
+    autoAssign: Boolean
+    duplicatePolicy: DuplicatePolicy
+    honeypotFieldName: String
+    isActive: Boolean
+  }
+
   type CatalogItem {
     id: UUID!
     organizationId: UUID!
@@ -160,6 +257,8 @@ export const phase6TypeDefs = /* GraphQL */ `
     catalogItems(filter: CatalogItemFilterInput, pagination: OffsetPaginationInput): CatalogItemPage!
     quotationsByDeal(dealId: UUID!): [Quotation!]!
     quotation(id: UUID!): Quotation!
+    webLeadForms: [WebLeadForm!]!
+    webLeadForm(id: UUID!): WebLeadForm!
   }
 
   extend type Mutation {
@@ -172,5 +271,10 @@ export const phase6TypeDefs = /* GraphQL */ `
     updateQuotationStatus(id: UUID!, status: QuotationStatus!): Quotation!
     generateQuotationShareToken(id: UUID!): Quotation!
     softDeleteQuotation(id: UUID!): SoftDeleteResult!
+
+    createWebLeadForm(input: CreateWebLeadFormInput!): WebLeadFormWithSecret!
+    updateWebLeadForm(id: UUID!, input: UpdateWebLeadFormInput!): WebLeadForm!
+    rotateWebLeadFormSecret(id: UUID!): WebLeadFormWithSecret!
+    deleteWebLeadForm(id: UUID!): Boolean!
   }
 `;

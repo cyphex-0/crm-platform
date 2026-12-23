@@ -61,6 +61,9 @@ import { QuotaService } from "./modules/quotas/quota.service.js";
 import { CatalogService } from "./modules/catalog-quotations/catalog.service.js";
 import { QuotationService } from "./modules/catalog-quotations/quotation.service.js";
 import { createQuotationPdfRouter } from "./modules/catalog-quotations/quotation-pdf.routes.js";
+import { WebLeadFormService } from "./modules/web-to-lead/web-lead-form.service.js";
+import { WebLeadIngestionService } from "./modules/web-to-lead/web-lead-ingestion.service.js";
+import { createWebLeadRouter } from "./modules/web-to-lead/web-to-lead.routes.js";
 import { RoutingService } from "./modules/routing/routing.service.js";
 import { TaskService } from "./modules/tasks/task.service.js";
 import { createAuthRouter } from "./rest/auth.routes.js";
@@ -144,6 +147,17 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     eventBus,
     logger,
   );
+  const webLeadFormService = new WebLeadFormService(
+    prisma,
+    auditLogService,
+    env.WEBHOOK_ENCRYPTION_KEY,
+  );
+  const webLeadIngestionService = new WebLeadIngestionService(
+    prisma,
+    routingService,
+    notificationService,
+    env.WEBHOOK_ENCRYPTION_KEY,
+  );
   const leadService = new LeadService(
     prisma,
     auditLogService,
@@ -211,6 +225,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     quotaService,
     catalogService,
     quotationService,
+    webLeadFormService,
   };
 
   const app = express();
@@ -364,6 +379,15 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       prisma,
       quotationService,
       publicRateLimiter: publicLeadRateLimiter,
+    }),
+  );
+
+  app.use(
+    "/api/v1",
+    createWebLeadRouter({
+      ingestionService: webLeadIngestionService,
+      publicRateLimiter: publicLeadRateLimiter,
+      appAllowedOrigins: env.CORS_ALLOWED_ORIGINS,
     }),
   );
 
