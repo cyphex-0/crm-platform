@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import type { BizPilotPrismaClient } from "@bizpilot/database";
 import { UnauthorizedError } from "@bizpilot/shared";
 import { Router, type Request, type Response } from "express";
 import type { AppEnv } from "../config/env.js";
@@ -10,6 +11,8 @@ export interface HealthRoutesDeps {
   checkPostgres: () => Promise<void>;
   redis: RedisClient | null;
   metrics: AppMetrics;
+  prisma?: BizPilotPrismaClient;
+  getSocketCounts?: () => { connections: number; rooms: number };
 }
 
 function constantTimeTokenMatch(provided: string, expected: string): boolean {
@@ -78,7 +81,27 @@ export function createHealthRouter(deps: HealthRoutesDeps): Router {
       return;
     }
 
+    if (deps.getSocketCounts) {
+      const counts = deps.getSocketCounts();
+      deps.metrics.socketioActiveConnections.set(counts.connections);
+      deps.metrics.socketioActiveRooms.set(counts.rooms);
+    }
+
+    if (deps.prisma) {
+      try {
+        const [pendingCount, deadLetterCount] = await Promise.all([
+          deps.prisma.emailOutbox.count({ where: { status: "PENDING" } }),
+          deps.prisma.emailOutbox.count({ where: { status: "DEAD_LETTER" } }),
+        ]);
+        deps.metrics.emailOutboxPending.set(pendingCount);
+        deps.metrics.emailOutboxDeadLetter.set(deadLetterCount);
+      } catch {
+        // Keep /metrics available even if DB scrape fails momentarily.
+      }
+    }
+
     res.setHeader("Content-Type", deps.metrics.registry.contentType);
+    res.setHeader("Cache-Control", "no-store");
     res.status(200).send(await deps.metrics.registry.metrics());
   });
 

@@ -105,6 +105,7 @@ async function bootstrap(): Promise<void> {
     env,
     pgPool,
     logger,
+    metrics,
     jobs: [
       {
         name: "task-reminders",
@@ -192,6 +193,8 @@ async function bootstrap(): Promise<void> {
           await socketRuntime.disconnectUserSockets(organizationId, userId);
         }
       },
+      getSocketCounts: () =>
+        socketRuntime ? socketRuntime.getCounts() : { connections: 0, rooms: 0 },
     });
     apolloServer = runtime.apolloServer;
     httpServer.on("request", runtime.app);
@@ -201,6 +204,7 @@ async function bootstrap(): Promise<void> {
       prisma,
       redis,
       logger,
+      metrics,
     });
     runtime.eventBus.attach(socketRuntime.io);
 

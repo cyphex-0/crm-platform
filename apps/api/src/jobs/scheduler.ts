@@ -2,6 +2,7 @@ import { withAdvisoryLock, type Pool } from "@bizpilot/database";
 import cron, { type ScheduledTask } from "node-cron";
 import type { Logger } from "pino";
 import type { AppEnv } from "../config/env.js";
+import type { AppMetrics } from "../infrastructure/metrics.js";
 
 export interface ScheduledJobDefinition {
   name: string;
@@ -25,6 +26,7 @@ export class JobScheduler {
       env: Pick<AppEnv, "RUN_MODE" | "CRON_ENABLED">;
       pgPool: Pool;
       logger: Logger;
+      metrics?: AppMetrics;
       jobs: readonly ScheduledJobDefinition[];
     },
   ) {}
@@ -70,9 +72,13 @@ export class JobScheduler {
     try {
       const outcome = await withAdvisoryLock(this.deps.pgPool, job.lockKey, job.handler);
       if (!outcome.acquired) {
+        this.deps.metrics?.jobExecutionsTotal.labels(job.name, "LOCK_SKIPPED").inc();
         this.deps.logger.debug({ job: job.name }, "Skipped cron tick: advisory lock held");
+        return;
       }
+      this.deps.metrics?.jobExecutionsTotal.labels(job.name, "SUCCEEDED").inc();
     } catch (error) {
+      this.deps.metrics?.jobExecutionsTotal.labels(job.name, "FAILED").inc();
       this.deps.logger.error({ err: error, job: job.name }, "Scheduled job tick failed");
     }
   }
