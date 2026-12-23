@@ -123,78 +123,92 @@ export class QuotaService {
       ),
     );
 
-    const saved = await this.prisma.$transaction(async (tx) => {
-      const settings = await tx.organizationSettings.findUnique({
-        where: { organizationId: actor.organizationId },
-        select: { defaultCurrency: true },
-      });
-      if (!settings) {
-        throw new NotFoundError("Organization settings not found");
-      }
-
-      if (input.scope === "INDIVIDUAL" && input.userId) {
-        const user = await tx.user.findFirst({
-          where: { id: input.userId, organizationId: actor.organizationId, status: "ACTIVE" },
-          select: { id: true },
+    const runUpsertTx = () =>
+      this.prisma.$transaction(async (tx) => {
+        const settings = await tx.organizationSettings.findUnique({
+          where: { organizationId: actor.organizationId },
+          select: { defaultCurrency: true },
         });
-        if (!user) {
-          throw new NotFoundError("Target user not found in organization", {
-            userId: input.userId,
-          });
+        if (!settings) {
+          throw new NotFoundError("Organization settings not found");
         }
-      }
 
-      const currency = (input.currency ?? settings.defaultCurrency).toUpperCase();
-      const targetAmount = new Prisma.Decimal(roundMoney(targetDec).toFixed(2));
-      const userId = input.scope === "TEAM" ? null : (input.userId ?? null);
-
-      const existing = await tx.salesQuota.findFirst({
-        where: {
-          organizationId: actor.organizationId,
-          scope: input.scope,
-          userId,
-          periodType: input.periodType,
-          periodStart,
-        },
-      });
-
-      const record = existing
-        ? await tx.salesQuota.update({
-            where: { id: existing.id },
-            data: {
-              periodEnd,
-              targetAmount,
-              currency,
-            },
-          })
-        : await tx.salesQuota.create({
-            data: {
-              organizationId: actor.organizationId,
-              userId,
-              scope: input.scope,
-              periodType: input.periodType,
-              periodStart,
-              periodEnd,
-              targetAmount,
-              currency,
-              createdById: actor.userId,
-            },
+        if (input.scope === "INDIVIDUAL" && input.userId) {
+          const user = await tx.user.findFirst({
+            where: { id: input.userId, organizationId: actor.organizationId, status: "ACTIVE" },
+            select: { id: true },
           });
+          if (!user) {
+            throw new NotFoundError("Target user not found in organization", {
+              userId: input.userId,
+            });
+          }
+        }
 
-      await this.auditLog.record(tx, {
-        organizationId: actor.organizationId,
-        actorId: actor.userId,
-        actorRole: actor.role,
-        action: existing ? "SALES_QUOTA_UPDATED" : "SALES_QUOTA_CREATED",
-        entityType: "SALES_QUOTA",
-        entityId: record.id,
-        beforeJson: existing ? (toDto(existing) as unknown as Record<string, unknown>) : null,
-        afterJson: toDto(record) as unknown as Record<string, unknown>,
-        ...meta,
+        const currency = (input.currency ?? settings.defaultCurrency).toUpperCase();
+        const targetAmount = new Prisma.Decimal(roundMoney(targetDec).toFixed(2));
+        const userId = input.scope === "TEAM" ? null : (input.userId ?? null);
+
+        const existing = await tx.salesQuota.findFirst({
+          where: {
+            organizationId: actor.organizationId,
+            scope: input.scope,
+            userId,
+            periodType: input.periodType,
+            periodStart,
+          },
+        });
+
+        const record = existing
+          ? await tx.salesQuota.update({
+              where: { id: existing.id },
+              data: {
+                periodEnd,
+                targetAmount,
+                currency,
+              },
+            })
+          : await tx.salesQuota.create({
+              data: {
+                organizationId: actor.organizationId,
+                userId,
+                scope: input.scope,
+                periodType: input.periodType,
+                periodStart,
+                periodEnd,
+                targetAmount,
+                currency,
+                createdById: actor.userId,
+              },
+            });
+
+        await this.auditLog.record(tx, {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: existing ? "SALES_QUOTA_UPDATED" : "SALES_QUOTA_CREATED",
+          entityType: "SALES_QUOTA",
+          entityId: record.id,
+          beforeJson: existing ? (toDto(existing) as unknown as Record<string, unknown>) : null,
+          afterJson: toDto(record) as unknown as Record<string, unknown>,
+          ...meta,
+        });
+
+        return toDto(record);
       });
 
-      return toDto(record);
-    });
+    let saved: SalesQuotaDto;
+    try {
+      saved = await runUpsertTx();
+    } catch (error) {
+      const isUniqueConflict =
+        error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
+      if (!isUniqueConflict) {
+        throw error;
+      }
+      // Retry once outside the aborted transaction so concurrent TEAM/INDIVIDUAL upserts update cleanly.
+      saved = await runUpsertTx();
+    }
 
     this.eventBus?.emitToRoom(orgPipelineRoom(actor.organizationId), "quota:updated", {
       organizationId: actor.organizationId,
@@ -298,20 +312,33 @@ export class QuotaService {
         const dealBaseAmounts = wonDeals.map((d) => {
           if (d.baseAmount !== null) return d.baseAmount.toString();
           const native = (d.amount ?? d.value).toString();
-          if (d.currency.toUpperCase() === defaultCurrency.toUpperCase()) return native;
-          const rate = rateMap.get(d.currency.toUpperCase()) ?? "1";
+          const dealCurrency = d.currency.toUpperCase();
+          if (dealCurrency === defaultCurrency.toUpperCase()) return native;
+          const rate = rateMap.get(dealCurrency);
+          if (!rate) {
+            throw new BadRequestError(
+              `Missing exchange rate for currency ${dealCurrency} to base currency ${defaultCurrency}`,
+              { currency: dealCurrency, baseCurrency: defaultCurrency },
+            );
+          }
           return convertToBaseCurrency(native, rate).toFixed(2);
         });
 
         const achieved = sumDecimals(dealBaseAmounts);
         const quotaCurrency = quota.currency.toUpperCase();
-        const targetBase =
-          quotaCurrency === defaultCurrency.toUpperCase()
-            ? roundMoney(quota.targetAmount.toString())
-            : convertToBaseCurrency(
-                quota.targetAmount.toString(),
-                rateMap.get(quotaCurrency) ?? "1",
-              );
+        const targetBase = (() => {
+          if (quotaCurrency === defaultCurrency.toUpperCase()) {
+            return roundMoney(quota.targetAmount.toString());
+          }
+          const rate = rateMap.get(quotaCurrency);
+          if (!rate) {
+            throw new BadRequestError(
+              `Missing exchange rate for currency ${quotaCurrency} to base currency ${defaultCurrency}`,
+              { currency: quotaCurrency, baseCurrency: defaultCurrency },
+            );
+          }
+          return convertToBaseCurrency(quota.targetAmount.toString(), rate);
+        })();
 
         const remainingGap = targetBase.greaterThan(achieved)
           ? roundMoney(targetBase.sub(achieved))
@@ -382,9 +409,9 @@ export class QuotaService {
 
     const progress = await this.computeProgressForQuotas(actor.organizationId, quotas);
     return progress.sort((a, b) => {
-      const diff = Number(b.attainmentPercent) - Number(a.attainmentPercent);
-      if (diff !== 0) return diff;
-      return Number(b.achievedAmountBase) - Number(a.achievedAmountBase);
+      const attainmentDiff = toDecimal(b.attainmentPercent).cmp(toDecimal(a.attainmentPercent));
+      if (attainmentDiff !== 0) return attainmentDiff;
+      return toDecimal(b.achievedAmountBase).cmp(toDecimal(a.achievedAmountBase));
     });
   }
 }

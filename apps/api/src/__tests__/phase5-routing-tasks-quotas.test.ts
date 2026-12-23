@@ -566,4 +566,178 @@ describe("Phase 5: Lead Routing, Task Reminders, EmailOutbox & Sales Quotas", ()
     expect(profilesRes.data!.company360.openTasksCount).toBe(1);
     expect(profilesRes.data!.contact360.openTasksCount).toBe(1);
   });
+
+  it("prioritizes overdue tasks ahead of 250+ future tasks and skips idle jobExecutionLog writes", async () => {
+    const org = await registerOrganization(harness, "TaskPriorityOrg");
+    const farFuture = new Date(Date.now() + 30 * 24 * 60 * 60_000);
+    await harness.prisma.task.createMany({
+      data: Array.from({ length: 260 }, (_, idx) => ({
+        organizationId: org.id,
+        title: `Future task ${idx}`,
+        type: "FOLLOW_UP" as const,
+        status: "PENDING" as const,
+        dueAt: new Date(farFuture.getTime() + idx * 60_000),
+        assigneeId: org.userId,
+        createdById: org.userId,
+      })),
+    });
+
+    const overdueTask = await harness.prisma.task.create({
+      data: {
+        organizationId: org.id,
+        title: "Urgent overdue callback",
+        type: "CALL",
+        status: "PENDING",
+        dueAt: new Date(Date.now() - 60 * 60_000),
+        assigneeId: org.userId,
+        createdById: org.userId,
+      },
+    });
+
+    const { createLogger } = await import("../infrastructure/logger.js");
+    const logger = createLogger(harness.env);
+    const outboxService = new EmailOutboxService(
+      harness.prisma,
+      { send: vi.fn(async () => ({ providerMessageId: "mock-overdue" })) },
+      logger,
+      harness.env.EMAIL_FROM_NAME,
+      harness.env.EMAIL_FROM_ADDRESS,
+    );
+
+    const firstSweep = await runTaskReminderSweep({
+      prisma: harness.prisma,
+      notificationService: harness.runtime.services.notificationService,
+      outboxService,
+      webPublicUrl: harness.env.WEB_PUBLIC_URL,
+      logger,
+    });
+    expect(firstSweep.overdueAlertsSent).toBeGreaterThanOrEqual(1);
+
+    const refreshed = await harness.prisma.task.findUniqueOrThrow({
+      where: { id: overdueTask.id },
+    });
+    expect(refreshed.overdueAlertSentAt).not.toBeNull();
+    await harness.prisma.emailOutbox.deleteMany({ where: { organizationId: org.id } });
+
+    const logCountBeforeIdle = await harness.prisma.jobExecutionLog.count({
+      where: { jobName: "task-reminders" },
+    });
+    const idleSweep = await runTaskReminderSweep({
+      prisma: harness.prisma,
+      notificationService: harness.runtime.services.notificationService,
+      outboxService,
+      webPublicUrl: harness.env.WEB_PUBLIC_URL,
+      logger,
+    });
+    expect(idleSweep).toEqual({ remindersSent: 0, overdueAlertsSent: 0 });
+    const logCountAfterIdle = await harness.prisma.jobExecutionLog.count({
+      where: { jobName: "task-reminders" },
+    });
+    expect(logCountAfterIdle).toBe(logCountBeforeIdle);
+  });
+
+  it("reclaims stuck PROCESSING EmailOutbox rows after the lease timeout", async () => {
+    const org = await registerOrganization(harness, "OutboxLeaseOrg");
+    const uniqueEmail = `lease-${randomUUID().slice(0, 8)}@example.com`;
+    const { createLogger } = await import("../infrastructure/logger.js");
+    const outboxService = new EmailOutboxService(
+      harness.prisma,
+      { send: vi.fn(async () => ({ providerMessageId: "recovered-from-lease" })) },
+      createLogger(harness.env),
+      harness.env.EMAIL_FROM_NAME,
+      harness.env.EMAIL_FROM_ADDRESS,
+    );
+
+    const stuck = await harness.prisma.emailOutbox.create({
+      data: {
+        organizationId: org.id,
+        toEmail: uniqueEmail,
+        subject: "Stuck email",
+        htmlBody: "<p>Retry me</p>",
+        textBody: "Retry me",
+        status: "PROCESSING",
+        processingStartedAt: new Date(Date.now() - 10 * 60_000),
+      },
+    });
+
+    const batch = await outboxService.processBatch(25);
+    expect(batch.sent).toBeGreaterThanOrEqual(1);
+
+    const recovered = await harness.prisma.emailOutbox.findUniqueOrThrow({
+      where: { id: stuck.id },
+    });
+    expect(recovered.status).toBe("SENT");
+    expect(recovered.processingStartedAt).toBeNull();
+    expect(recovered.providerMessageId).toBe("recovered-from-lease");
+  });
+
+  it("enforces single TEAM quota under concurrent upserts and rejects missing FX rates", async () => {
+    const org = await registerOrganization(harness, "QuotaHardeningOrg");
+    const now = new Date();
+    const startStr = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-01`;
+    const endStr = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0))
+      .toISOString()
+      .slice(0, 10);
+
+    const mutation = `mutation UpsertQuota($input: UpsertSalesQuotaInput!) {
+      upsertSalesQuota(input: $input) { id scope targetAmount }
+    }`;
+    const [q1, q2, q3] = await Promise.all([
+      graphqlRequest<{ upsertSalesQuota: { id: string } }>(harness, org.token, mutation, {
+        input: {
+          scope: "TEAM",
+          periodType: "MONTHLY",
+          periodStart: startStr,
+          periodEnd: endStr,
+          targetAmount: "50000.00",
+        },
+      }),
+      graphqlRequest<{ upsertSalesQuota: { id: string } }>(harness, org.token, mutation, {
+        input: {
+          scope: "TEAM",
+          periodType: "MONTHLY",
+          periodStart: startStr,
+          periodEnd: endStr,
+          targetAmount: "55000.00",
+        },
+      }),
+      graphqlRequest<{ upsertSalesQuota: { id: string } }>(harness, org.token, mutation, {
+        input: {
+          scope: "TEAM",
+          periodType: "MONTHLY",
+          periodStart: startStr,
+          periodEnd: endStr,
+          targetAmount: "60000.00",
+        },
+      }),
+    ]);
+
+    expect(q1.errors).toBeUndefined();
+    expect(q2.errors).toBeUndefined();
+    expect(q3.errors).toBeUndefined();
+
+    const teamQuotas = await harness.prisma.salesQuota.findMany({
+      where: { organizationId: org.id, scope: "TEAM", periodType: "MONTHLY" },
+    });
+    expect(teamQuotas).toHaveLength(1);
+
+    // Non-base currency quota with no configured FX rate must fail with BAD_REQUEST instead of defaulting to 1
+    await graphqlRequest(harness, org.token, mutation, {
+      input: {
+        scope: "INDIVIDUAL",
+        userId: org.userId,
+        periodType: "MONTHLY",
+        periodStart: startStr,
+        periodEnd: endStr,
+        targetAmount: "1000.00",
+        currency: "EUR",
+      },
+    });
+    const missingFxRes = await graphqlRequest(
+      harness,
+      org.token,
+      `query { myQuotaProgress { achievedAmountBase } }`,
+    );
+    expect(missingFxRes.errors?.[0]?.extensions?.code).toBe(ErrorCode.BAD_REQUEST);
+  });
 });

@@ -31,18 +31,20 @@ model EmailOutbox {
   relatedEntityType String?           @db.VarChar(40)
   relatedEntityId   String?           @db.Uuid
   emailMessageId    String?           @db.Uuid
-  status            EmailOutboxStatus @default(PENDING)
-  attempts          Int               @default(0)
-  maxAttempts       Int               @default(5)
-  nextAttemptAt     DateTime          @default(now()) @db.Timestamptz(6)
-  lastError         String?           @db.Text
-  providerMessageId String?           @db.VarChar(255)
-  sentAt            DateTime?         @db.Timestamptz(6)
-  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
-  updatedAt         DateTime          @updatedAt @db.Timestamptz(6)
+  status              EmailOutboxStatus @default(PENDING)
+  attempts            Int               @default(0)
+  maxAttempts         Int               @default(5)
+  nextAttemptAt       DateTime          @default(now()) @db.Timestamptz(6)
+  processingStartedAt DateTime?         @db.Timestamptz(6)
+  lastError           String?           @db.Text
+  providerMessageId   String?           @db.VarChar(255)
+  sentAt              DateTime?         @db.Timestamptz(6)
+  createdAt           DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(6)
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([status, nextAttemptAt])
+  @@index([status, processingStartedAt])
   @@index([organizationId, createdAt(sort: Desc)])
 }

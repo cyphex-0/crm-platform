@@ -24,6 +24,8 @@ export interface OutboxBatchResult {
   deadLettered: number;
 }
 
+const DEFAULT_PROCESSING_LEASE_MS = 5 * 60_000;
+
 export class EmailOutboxService {
   constructor(
     private readonly prisma: BizPilotPrismaClient,
@@ -33,6 +35,7 @@ export class EmailOutboxService {
     private readonly fromAddress: string,
     private readonly defaultMaxAttempts = 5,
     private readonly defaultBatchSize = 25,
+    private readonly processingLeaseMs = DEFAULT_PROCESSING_LEASE_MS,
   ) {}
 
   async enqueue(tx: DbExecutor, input: EnqueueEmailInput): Promise<EmailOutbox> {
@@ -59,12 +62,18 @@ export class EmailOutboxService {
   }
 
   async processBatch(batchSize = this.defaultBatchSize): Promise<OutboxBatchResult> {
+    const leaseCutoff = new Date(Date.now() - this.processingLeaseMs);
     const claimed = await this.prisma.$transaction(async (tx) => {
       const rows = await tx.$queryRaw<EmailOutbox[]>`
         SELECT *
         FROM "EmailOutbox"
-        WHERE "status" = 'PENDING'::"EmailOutboxStatus"
-          AND "nextAttemptAt" <= NOW()
+        WHERE (
+          ("status" = 'PENDING'::"EmailOutboxStatus" AND "nextAttemptAt" <= NOW())
+          OR (
+            "status" = 'PROCESSING'::"EmailOutboxStatus"
+            AND ("processingStartedAt" IS NULL OR "processingStartedAt" <= ${leaseCutoff})
+          )
+        )
         ORDER BY "nextAttemptAt" ASC, "createdAt" ASC
         LIMIT ${batchSize}
         FOR UPDATE SKIP LOCKED
@@ -73,7 +82,7 @@ export class EmailOutboxService {
       if (rows.length > 0) {
         await tx.emailOutbox.updateMany({
           where: { id: { in: rows.map((r) => r.id) } },
-          data: { status: "PROCESSING" },
+          data: { status: "PROCESSING", processingStartedAt: new Date() },
         });
       }
 
@@ -112,6 +121,7 @@ export class EmailOutboxService {
           data: {
             status: "SENT",
             sentAt: new Date(),
+            processingStartedAt: null,
             providerMessageId: result.providerMessageId,
             lastError: null,
           },
@@ -130,6 +140,7 @@ export class EmailOutboxService {
             status: exhausted ? "DEAD_LETTER" : "PENDING",
             attempts: nextAttempts,
             nextAttemptAt,
+            processingStartedAt: null,
             lastError: message.slice(0, 2000),
           },
         });

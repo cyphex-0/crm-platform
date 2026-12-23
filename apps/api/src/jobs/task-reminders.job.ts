@@ -1,9 +1,34 @@
-import { orgUserRoom } from "@bizpilot/shared";
 import type { BizPilotPrismaClient } from "@bizpilot/database";
 import type { Logger } from "pino";
 import type { EmailOutboxService } from "../infrastructure/email/outbox.service.js";
 import type { NotificationDto } from "../modules/notifications/notification.interface.js";
 import type { NotificationService } from "../modules/notifications/notification.service.js";
+
+const TASK_REMINDER_LOOKAHEAD_MS = 7 * 24 * 60 * 60_000;
+
+function isNotificationChannelEnabled(
+  prefs: unknown,
+  channel: "inApp" | "email",
+  eventKey: "taskReminders" | "taskOverdue",
+): boolean {
+  if (!prefs || typeof prefs !== "object" || Array.isArray(prefs)) {
+    return true;
+  }
+  const record = prefs as Record<string, unknown>;
+  if (record[eventKey] === false) {
+    return false;
+  }
+  if (record[channel] === false) {
+    return false;
+  }
+  const channels = record.channels;
+  if (channels && typeof channels === "object" && !Array.isArray(channels)) {
+    if ((channels as Record<string, unknown>)[channel] === false) {
+      return false;
+    }
+  }
+  return true;
+}
 
 function escapeHtml(raw: string): string {
   return raw
@@ -32,15 +57,25 @@ export async function runTaskReminderSweep(deps: {
 
   try {
     const now = new Date();
+    const lookaheadLimit = new Date(now.getTime() + TASK_REMINDER_LOOKAHEAD_MS);
     const pendingTasks = await deps.prisma.task.findMany({
       where: {
         deletedAt: null,
         status: { in: ["PENDING", "IN_PROGRESS"] },
-        OR: [{ reminderSentAt: null }, { overdueAlertSentAt: null }],
+        OR: [
+          { overdueAlertSentAt: null, dueAt: { lt: now } },
+          { reminderSentAt: null, dueAt: { gte: now, lte: lookaheadLimit } },
+        ],
       },
       include: {
         assignee: {
-          select: { id: true, email: true, fullName: true, status: true },
+          select: {
+            id: true,
+            email: true,
+            fullName: true,
+            status: true,
+            notificationPrefsJson: true,
+          },
         },
         organization: {
           select: {
@@ -50,6 +85,7 @@ export async function runTaskReminderSweep(deps: {
           },
         },
       },
+      orderBy: [{ dueAt: "asc" }],
       take: 250,
     });
 
@@ -67,6 +103,16 @@ export async function runTaskReminderSweep(deps: {
       const isWithinReminderWindow = !isOverdue && now.getTime() >= reminderThreshold.getTime();
 
       if (isWithinReminderWindow && task.reminderSentAt === null) {
+        const allowInApp = isNotificationChannelEnabled(
+          task.assignee.notificationPrefsJson,
+          "inApp",
+          "taskReminders",
+        );
+        const allowEmail = isNotificationChannelEnabled(
+          task.assignee.notificationPrefsJson,
+          "email",
+          "taskReminders",
+        );
         const notif = await deps.prisma.$transaction(async (tx) => {
           const stamped = await tx.task.updateMany({
             where: {
@@ -79,40 +125,56 @@ export async function runTaskReminderSweep(deps: {
           });
           if (stamped.count !== 1) return null;
 
-          const createdNotif = await deps.notificationService.create(tx, {
-            organizationId: task.organizationId,
-            recipientId: task.assigneeId,
-            actorId: null,
-            type: "TASK_REMINDER",
-            title: `Upcoming task: ${task.title}`,
-            body: `Due at ${task.dueAt.toISOString()}`,
-            entityType: "TASK",
-            entityId: task.id,
-            actionUrl: "/tasks",
-          });
+          const createdNotif = allowInApp
+            ? await deps.notificationService.create(tx, {
+                organizationId: task.organizationId,
+                recipientId: task.assigneeId,
+                actorId: null,
+                type: "TASK_REMINDER",
+                title: `Upcoming task: ${task.title}`,
+                body: `Due at ${task.dueAt.toISOString()}`,
+                entityType: "TASK",
+                entityId: task.id,
+                actionUrl: "/tasks",
+              })
+            : null;
 
-          const safeTitle = escapeHtml(task.title);
-          const taskUrl = `${deps.webPublicUrl}/tasks`;
-          await deps.outboxService.enqueue(tx, {
-            organizationId: task.organizationId,
-            toEmail: task.assignee.email,
-            subject: `Task Reminder: ${task.title}`,
-            htmlBody: `<p>Hi ${escapeHtml(task.assignee.fullName)},</p><p>Your task <strong>${safeTitle}</strong> is due soon (${task.dueAt.toISOString()}).</p><p><a href="${escapeHtml(taskUrl)}">Open Tasks</a></p>`,
-            textBody: `Hi ${task.assignee.fullName},\n\nYour task "${task.title}" is due soon (${task.dueAt.toISOString()}).\nOpen Tasks: ${taskUrl}`,
-            relatedEntityType: "TASK",
-            relatedEntityId: task.id,
-          });
+          if (allowEmail) {
+            const safeTitle = escapeHtml(task.title);
+            const taskUrl = `${deps.webPublicUrl}/tasks`;
+            await deps.outboxService.enqueue(tx, {
+              organizationId: task.organizationId,
+              toEmail: task.assignee.email,
+              subject: `Task Reminder: ${task.title}`,
+              htmlBody: `<p>Hi ${escapeHtml(task.assignee.fullName)},</p><p>Your task <strong>${safeTitle}</strong> is due soon (${task.dueAt.toISOString()}).</p><p><a href="${escapeHtml(taskUrl)}">Open Tasks</a></p>`,
+              textBody: `Hi ${task.assignee.fullName},\n\nYour task "${task.title}" is due soon (${task.dueAt.toISOString()}).\nOpen Tasks: ${taskUrl}`,
+              relatedEntityType: "TASK",
+              relatedEntityId: task.id,
+            });
+          }
 
           return createdNotif;
         });
 
         if (notif) {
           notificationsToEmit.push(notif);
+        }
+        if (allowInApp || allowEmail) {
           remindersSent += 1;
         }
       }
 
       if (isOverdue && task.overdueAlertSentAt === null) {
+        const allowInApp = isNotificationChannelEnabled(
+          task.assignee.notificationPrefsJson,
+          "inApp",
+          "taskOverdue",
+        );
+        const allowEmail = isNotificationChannelEnabled(
+          task.assignee.notificationPrefsJson,
+          "email",
+          "taskOverdue",
+        );
         const notif = await deps.prisma.$transaction(async (tx) => {
           const stamped = await tx.task.updateMany({
             where: {
@@ -125,35 +187,41 @@ export async function runTaskReminderSweep(deps: {
           });
           if (stamped.count !== 1) return null;
 
-          const createdNotif = await deps.notificationService.create(tx, {
-            organizationId: task.organizationId,
-            recipientId: task.assigneeId,
-            actorId: null,
-            type: "TASK_OVERDUE",
-            title: `Overdue task: ${task.title}`,
-            body: `Was due at ${task.dueAt.toISOString()}`,
-            entityType: "TASK",
-            entityId: task.id,
-            actionUrl: "/tasks",
-          });
+          const createdNotif = allowInApp
+            ? await deps.notificationService.create(tx, {
+                organizationId: task.organizationId,
+                recipientId: task.assigneeId,
+                actorId: null,
+                type: "TASK_OVERDUE",
+                title: `Overdue task: ${task.title}`,
+                body: `Was due at ${task.dueAt.toISOString()}`,
+                entityType: "TASK",
+                entityId: task.id,
+                actionUrl: "/tasks",
+              })
+            : null;
 
-          const safeTitle = escapeHtml(task.title);
-          const taskUrl = `${deps.webPublicUrl}/tasks`;
-          await deps.outboxService.enqueue(tx, {
-            organizationId: task.organizationId,
-            toEmail: task.assignee.email,
-            subject: `Overdue Task: ${task.title}`,
-            htmlBody: `<p>Hi ${escapeHtml(task.assignee.fullName)},</p><p>Your task <strong>${safeTitle}</strong> is overdue (due ${task.dueAt.toISOString()}).</p><p><a href="${escapeHtml(taskUrl)}">Open Tasks</a></p>`,
-            textBody: `Hi ${task.assignee.fullName},\n\nYour task "${task.title}" is overdue (due ${task.dueAt.toISOString()}).\nOpen Tasks: ${taskUrl}`,
-            relatedEntityType: "TASK",
-            relatedEntityId: task.id,
-          });
+          if (allowEmail) {
+            const safeTitle = escapeHtml(task.title);
+            const taskUrl = `${deps.webPublicUrl}/tasks`;
+            await deps.outboxService.enqueue(tx, {
+              organizationId: task.organizationId,
+              toEmail: task.assignee.email,
+              subject: `Overdue Task: ${task.title}`,
+              htmlBody: `<p>Hi ${escapeHtml(task.assignee.fullName)},</p><p>Your task <strong>${safeTitle}</strong> is overdue (due ${task.dueAt.toISOString()}).</p><p><a href="${escapeHtml(taskUrl)}">Open Tasks</a></p>`,
+              textBody: `Hi ${task.assignee.fullName},\n\nYour task "${task.title}" is overdue (due ${task.dueAt.toISOString()}).\nOpen Tasks: ${taskUrl}`,
+              relatedEntityType: "TASK",
+              relatedEntityId: task.id,
+            });
+          }
 
           return createdNotif;
         });
 
         if (notif) {
           notificationsToEmit.push(notif);
+        }
+        if (allowInApp || allowEmail) {
           overdueAlertsSent += 1;
         }
       }
@@ -161,21 +229,22 @@ export async function runTaskReminderSweep(deps: {
 
     if (notificationsToEmit.length > 0) {
       await deps.notificationService.emitPostCommit(notificationsToEmit);
-      void orgUserRoom;
     }
 
-    const finishedAt = new Date();
-    await deps.prisma.jobExecutionLog.create({
-      data: {
-        jobName: "task-reminders",
-        status: "SUCCEEDED",
-        startedAt,
-        finishedAt,
-        durationMs: finishedAt.getTime() - startedAt.getTime(),
-        processedCount: remindersSent + overdueAlertsSent,
-        metadataJson: { remindersSent, overdueAlertsSent },
-      },
-    });
+    if (remindersSent + overdueAlertsSent > 0) {
+      const finishedAt = new Date();
+      await deps.prisma.jobExecutionLog.create({
+        data: {
+          jobName: "task-reminders",
+          status: "SUCCEEDED",
+          startedAt,
+          finishedAt,
+          durationMs: finishedAt.getTime() - startedAt.getTime(),
+          processedCount: remindersSent + overdueAlertsSent,
+          metadataJson: { remindersSent, overdueAlertsSent },
+        },
+      });
+    }
 
     return { remindersSent, overdueAlertsSent };
   } catch (error) {
