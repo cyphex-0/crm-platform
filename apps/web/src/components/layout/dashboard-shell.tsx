@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   Building2,
   BriefcaseBusiness,
   CheckSquare,
@@ -98,6 +99,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Quotas",
     icon: Target,
     requiredPermission: Permission.QUOTAS_READ,
+  },
+  {
+    href: "/analytics",
+    label: "Analytics",
+    icon: BarChart3,
+    requiredPermission: Permission.ANALYTICS_READ,
   },
   {
     href: "/settings",

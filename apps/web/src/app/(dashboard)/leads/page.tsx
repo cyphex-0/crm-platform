@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ScoreBreakdownPopover } from "../../../components/scoring/score-breakdown-popover";
+import { SavedViewsBar, type SavedViewItem } from "../../../components/crm/saved-views-bar";
 import {
   Badge,
   Button,
@@ -34,6 +35,7 @@ import {
   LeadDedupPolicy,
   LeadSource,
   LeadStatus,
+  SavedViewEntityType,
   useBulkAssignLeadsMutation,
   useBulkSoftDeleteLeadsMutation,
   useBulkTagLeadsMutation,
@@ -756,6 +758,24 @@ export default function LeadsPage() {
           <CardDescription>{pageInfo?.totalCount ?? 0} leads in this workspace</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <SavedViewsBar
+            entityType={SavedViewEntityType.Lead}
+            currentSearch={search}
+            onApplyView={(view: SavedViewItem | null) => {
+              const rawFilters = view?.filtersJson as Record<string, unknown> | undefined;
+              if (rawFilters && typeof rawFilters.search === "string") {
+                setSearch(rawFilters.search);
+              } else if (!view) {
+                setSearch("");
+              }
+              if (rawFilters && typeof rawFilters.status === "string") {
+                setStatusFilter(rawFilters.status as LeadStatus);
+              } else if (!view) {
+                setStatusFilter("");
+              }
+              setPage(1);
+            }}
+          />
           <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
             <div className="relative">
               <Search

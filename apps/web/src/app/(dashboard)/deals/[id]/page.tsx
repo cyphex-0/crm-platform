@@ -11,9 +11,14 @@ import {
   Trash2,
   UserRound,
 } from "lucide-react";
+import type {
+  DealPresenceParticipant,
+  DealPresenceSyncPayload,
+  SocketEventEnvelope,
+} from "@bizpilot/shared";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
   ActivityEntityType,
   AiSummaryEntityType,
@@ -29,6 +34,7 @@ import { useSocket } from "../../../../providers/socket-provider";
 import { useToast } from "../../../../providers/toast-provider";
 import { DraftEmailModal, DraftWithAiButton } from "../../../../components/ai/draft-email-modal";
 import { InteractionSummaryCard } from "../../../../components/ai/interaction-summary-card";
+import { PresenceAvatarStack } from "../../../../components/collaboration/presence-avatar-stack";
 import { ActivityTimelinePane } from "../../../../components/crm/activity-timeline-pane";
 import { AttachmentsPane } from "../../../../components/crm/attachments-pane";
 import { WinLossModal } from "../../../../components/pipeline/win-loss-modal";
@@ -59,8 +65,10 @@ function formatDuration(seconds?: number | null): string {
   return `${days}d ${hours % 24}h`;
 }
 
-export default function DealWorkspacePage() {
+function DealWorkspaceContent() {
   const params = useParams<{ id: string }>();
+  const searchParams = useSearchParams();
+  const highlightedActivityId = searchParams.get("activity");
   const dealId = params.id;
   const router = useRouter();
   const { user } = useAuth();
@@ -68,6 +76,7 @@ export default function DealWorkspacePage() {
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<WorkspaceTab>("timeline");
+  const [viewers, setViewers] = useState<DealPresenceParticipant[]>([]);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [aiEmailOpen, setAiEmailOpen] = useState(false);
@@ -106,6 +115,30 @@ export default function DealWorkspacePage() {
   const canAttachDelete = Boolean(user && hasPermission(user.role, Permission.ATTACHMENTS_DELETE));
   const canUseAi = Boolean(user && hasPermission(user.role, Permission.AI_USE));
   const canWriteTasks = Boolean(user && hasPermission(user.role, Permission.TASKS_WRITE));
+
+  useEffect(() => {
+    if (highlightedActivityId) {
+      setTab("timeline");
+    }
+  }, [highlightedActivityId]);
+
+  useEffect(() => {
+    if (!socket || !dealId) return;
+    socket.emit("deal:join", { dealId });
+
+    const handlePresence = (event: SocketEventEnvelope<DealPresenceSyncPayload>) => {
+      if (event.payload.dealId === dealId) {
+        setViewers(event.payload.viewers);
+      }
+    };
+    socket.on("deal:presence_sync", handlePresence);
+
+    return () => {
+      socket.emit("deal:leave", { dealId });
+      socket.off("deal:presence_sync", handlePresence);
+      setViewers([]);
+    };
+  }, [socket, dealId, lastReconnectedAt]);
 
   useEffect(() => {
     if (lastReconnectedAt) {
@@ -280,6 +313,7 @@ export default function DealWorkspacePage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <PresenceAvatarStack viewers={viewers} currentUserId={user?.id} />
           {canUseAi ? <DraftWithAiButton onClick={() => setAiEmailOpen(true)} /> : null}
           {canWrite ? (
             <Button variant="secondary" size="sm" onClick={openEditModal}>
@@ -454,6 +488,7 @@ export default function DealWorkspacePage() {
                 initialTotalCount={deal.timeline.totalCount}
                 initialHasNextPage={deal.timeline.pageInfo.hasNextPage}
                 initialEndCursor={deal.timeline.pageInfo.endCursor ?? null}
+                highlightedActivityId={highlightedActivityId}
                 onMutated={() => void refetch()}
               />
             </div>
@@ -588,5 +623,13 @@ export default function DealWorkspacePage() {
         onSent={() => void refetch()}
       />
     </div>
+  );
+}
+
+export default function DealWorkspacePage() {
+  return (
+    <Suspense fallback={<SkeletonTable rows={5} columns={3} />}>
+      <DealWorkspaceContent />
+    </Suspense>
   );
 }

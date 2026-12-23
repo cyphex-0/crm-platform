@@ -124,6 +124,23 @@ export enum AiSummaryEntityType {
   Lead = 'LEAD'
 }
 
+export type AnalyticsKpis = {
+  __typename?: 'AnalyticsKpis';
+  avgDealSizeBase: Scalars['Decimal']['output'];
+  dateFrom: Scalars['String']['output'];
+  dateTo: Scalars['String']['output'];
+  defaultCurrency: Scalars['String']['output'];
+  excludedUnconvertedCount: Scalars['Int']['output'];
+  lostDealsCount: Scalars['Int']['output'];
+  openDealsCount: Scalars['Int']['output'];
+  openPipelineBase: Scalars['Decimal']['output'];
+  timezone: Scalars['String']['output'];
+  weightedForecastBase: Scalars['Decimal']['output'];
+  winRatePercent: Scalars['Decimal']['output'];
+  wonDealsCount: Scalars['Int']['output'];
+  wonRevenueBase: Scalars['Decimal']['output'];
+};
+
 export type Attachment = {
   __typename?: 'Attachment';
   activityId?: Maybe<Scalars['UUID']['output']>;
@@ -623,6 +640,13 @@ export type CursorPageInfo = {
   hasNextPage: Scalars['Boolean']['output'];
 };
 
+export type CycleVelocity = {
+  __typename?: 'CycleVelocity';
+  meanDays: Scalars['Decimal']['output'];
+  medianDays: Scalars['Decimal']['output'];
+  sampleSize: Scalars['Int']['output'];
+};
+
 export type DeactivateStageResult = {
   __typename?: 'DeactivateStageResult';
   migratedDealCount: Scalars['Int']['output'];
@@ -790,6 +814,19 @@ export type EmailTemplate = {
   organizationId: Scalars['UUID']['output'];
   subjectTemplate: Scalars['String']['output'];
   updatedAt: Scalars['DateTime']['output'];
+};
+
+export type FunnelConversion = {
+  __typename?: 'FunnelConversion';
+  color: Scalars['String']['output'];
+  conversionRatePercent: Scalars['Decimal']['output'];
+  enteredDealCount: Scalars['Int']['output'];
+  nextStageId?: Maybe<Scalars['UUID']['output']>;
+  nextStageName?: Maybe<Scalars['String']['output']>;
+  order: Scalars['Int']['output'];
+  progressedDealCount: Scalars['Int']['output'];
+  stageId: Scalars['UUID']['output'];
+  stageName: Scalars['String']['output'];
 };
 
 export type GlobalSearchItem = {
@@ -993,6 +1030,17 @@ export enum LeadSource {
   Referral = 'REFERRAL',
   Website = 'WEBSITE'
 }
+
+export type LeadSourceRoi = {
+  __typename?: 'LeadSourceRoi';
+  conversionRatePercent: Scalars['Decimal']['output'];
+  convertedLeadsCount: Scalars['Int']['output'];
+  leadsCount: Scalars['Int']['output'];
+  pipelineAmountBase: Scalars['Decimal']['output'];
+  source: Scalars['String']['output'];
+  wonDealsCount: Scalars['Int']['output'];
+  wonRevenueBase: Scalars['Decimal']['output'];
+};
 
 export enum LeadStatus {
   Contacted = 'CONTACTED',
@@ -1781,6 +1829,7 @@ export type Query = {
   quotationsByDeal: Array<Quotation>;
   recycleBinItems: RecycleBinPage;
   routingRules: Array<RoutingRule>;
+  salesAnalyticsDashboard: SalesAnalyticsDashboard;
   salesQuotas: Array<SalesQuota>;
   savedViews: Array<SavedView>;
   serverTime: Scalars['DateTime']['output'];
@@ -1966,6 +2015,11 @@ export type QueryQuotationsByDealArgs = {
 export type QueryRecycleBinItemsArgs = {
   entityType: RecycleBinEntityType;
   pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QuerySalesAnalyticsDashboardArgs = {
+  filter?: InputMaybe<SalesAnalyticsFilterInput>;
 };
 
 
@@ -2229,6 +2283,25 @@ export enum RoutingStrategy {
   LeastActiveLoad = 'LEAST_ACTIVE_LOAD',
   RoundRobin = 'ROUND_ROBIN'
 }
+
+export type SalesAnalyticsDashboard = {
+  __typename?: 'SalesAnalyticsDashboard';
+  cycleVelocity: CycleVelocity;
+  funnelConversions: Array<FunnelConversion>;
+  kpis: AnalyticsKpis;
+  leadSourceRoi: Array<LeadSourceRoi>;
+  weightedForecastByMonth: Array<WeightedForecastByMonth>;
+  weightedForecastByStage: Array<WeightedForecastByStage>;
+  winLossBreakdown: Array<WinLossBreakdown>;
+};
+
+export type SalesAnalyticsFilterInput = {
+  dateFrom?: InputMaybe<Scalars['String']['input']>;
+  dateTo?: InputMaybe<Scalars['String']['input']>;
+  ownerId?: InputMaybe<Scalars['UUID']['input']>;
+  source?: InputMaybe<LeadSource>;
+  stageId?: InputMaybe<Scalars['UUID']['input']>;
+};
 
 export type SalesQuota = {
   __typename?: 'SalesQuota';
@@ -2759,6 +2832,35 @@ export type WebLeadFormWithSecret = {
   __typename?: 'WebLeadFormWithSecret';
   form: WebLeadForm;
   webhookSecretOnce: Scalars['String']['output'];
+};
+
+export type WeightedForecastByMonth = {
+  __typename?: 'WeightedForecastByMonth';
+  dealCount: Scalars['Int']['output'];
+  monthKey: Scalars['String']['output'];
+  nominalAmountBase: Scalars['Decimal']['output'];
+  weightedAmountBase: Scalars['Decimal']['output'];
+};
+
+export type WeightedForecastByStage = {
+  __typename?: 'WeightedForecastByStage';
+  color: Scalars['String']['output'];
+  dealCount: Scalars['Int']['output'];
+  nominalAmountBase: Scalars['Decimal']['output'];
+  order: Scalars['Int']['output'];
+  stageId: Scalars['UUID']['output'];
+  stageName: Scalars['String']['output'];
+  weightedAmountBase: Scalars['Decimal']['output'];
+  winProbability: Scalars['Decimal']['output'];
+};
+
+export type WinLossBreakdown = {
+  __typename?: 'WinLossBreakdown';
+  dealCount: Scalars['Int']['output'];
+  reasonLabel: Scalars['String']['output'];
+  reasonType: Scalars['String']['output'];
+  sharePercent: Scalars['Decimal']['output'];
+  totalAmountBase: Scalars['Decimal']['output'];
 };
 
 export type WinLossReason = {
@@ -3617,6 +3719,13 @@ export type CreateRenewalDealMutationVariables = Exact<{
 
 
 export type CreateRenewalDealMutation = { __typename?: 'Mutation', createRenewalDeal: { __typename?: 'Deal', id: string, title: string, value: string, amount?: string | null, baseAmount?: string | null, currency: string, status: DealStatus, stageId: string, companyId?: string | null, contactId?: string | null, sourceDealId?: string | null, expectedCloseDate?: string | null } };
+
+export type SalesAnalyticsDashboardQueryVariables = Exact<{
+  filter?: InputMaybe<SalesAnalyticsFilterInput>;
+}>;
+
+
+export type SalesAnalyticsDashboardQuery = { __typename?: 'Query', salesAnalyticsDashboard: { __typename?: 'SalesAnalyticsDashboard', kpis: { __typename?: 'AnalyticsKpis', defaultCurrency: string, timezone: string, dateFrom: string, dateTo: string, openDealsCount: number, wonDealsCount: number, lostDealsCount: number, excludedUnconvertedCount: number, openPipelineBase: string, weightedForecastBase: string, wonRevenueBase: string, winRatePercent: string, avgDealSizeBase: string }, weightedForecastByStage: Array<{ __typename?: 'WeightedForecastByStage', stageId: string, stageName: string, color: string, order: number, winProbability: string, dealCount: number, nominalAmountBase: string, weightedAmountBase: string }>, weightedForecastByMonth: Array<{ __typename?: 'WeightedForecastByMonth', monthKey: string, dealCount: number, nominalAmountBase: string, weightedAmountBase: string }>, funnelConversions: Array<{ __typename?: 'FunnelConversion', stageId: string, stageName: string, color: string, order: number, enteredDealCount: number, nextStageId?: string | null, nextStageName?: string | null, progressedDealCount: number, conversionRatePercent: string }>, cycleVelocity: { __typename?: 'CycleVelocity', sampleSize: number, meanDays: string, medianDays: string }, winLossBreakdown: Array<{ __typename?: 'WinLossBreakdown', reasonType: string, reasonLabel: string, dealCount: number, totalAmountBase: string, sharePercent: string }>, leadSourceRoi: Array<{ __typename?: 'LeadSourceRoi', source: string, leadsCount: number, convertedLeadsCount: number, wonDealsCount: number, conversionRatePercent: string, pipelineAmountBase: string, wonRevenueBase: string }> } };
 
 export type PipelineStagesQueryVariables = Exact<{
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
@@ -9259,6 +9368,111 @@ export function useCreateRenewalDealMutation(baseOptions?: Apollo.MutationHookOp
 export type CreateRenewalDealMutationHookResult = ReturnType<typeof useCreateRenewalDealMutation>;
 export type CreateRenewalDealMutationResult = Apollo.MutationResult<CreateRenewalDealMutation>;
 export type CreateRenewalDealMutationOptions = Apollo.BaseMutationOptions<CreateRenewalDealMutation, CreateRenewalDealMutationVariables>;
+export const SalesAnalyticsDashboardDocument = gql`
+    query SalesAnalyticsDashboard($filter: SalesAnalyticsFilterInput) {
+  salesAnalyticsDashboard(filter: $filter) {
+    kpis {
+      defaultCurrency
+      timezone
+      dateFrom
+      dateTo
+      openDealsCount
+      wonDealsCount
+      lostDealsCount
+      excludedUnconvertedCount
+      openPipelineBase
+      weightedForecastBase
+      wonRevenueBase
+      winRatePercent
+      avgDealSizeBase
+    }
+    weightedForecastByStage {
+      stageId
+      stageName
+      color
+      order
+      winProbability
+      dealCount
+      nominalAmountBase
+      weightedAmountBase
+    }
+    weightedForecastByMonth {
+      monthKey
+      dealCount
+      nominalAmountBase
+      weightedAmountBase
+    }
+    funnelConversions {
+      stageId
+      stageName
+      color
+      order
+      enteredDealCount
+      nextStageId
+      nextStageName
+      progressedDealCount
+      conversionRatePercent
+    }
+    cycleVelocity {
+      sampleSize
+      meanDays
+      medianDays
+    }
+    winLossBreakdown {
+      reasonType
+      reasonLabel
+      dealCount
+      totalAmountBase
+      sharePercent
+    }
+    leadSourceRoi {
+      source
+      leadsCount
+      convertedLeadsCount
+      wonDealsCount
+      conversionRatePercent
+      pipelineAmountBase
+      wonRevenueBase
+    }
+  }
+}
+    `;
+
+/**
+ * __useSalesAnalyticsDashboardQuery__
+ *
+ * To run a query within a React component, call `useSalesAnalyticsDashboardQuery` and pass it any options that fit your needs.
+ * When your component renders, `useSalesAnalyticsDashboardQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useSalesAnalyticsDashboardQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *   },
+ * });
+ */
+export function useSalesAnalyticsDashboardQuery(baseOptions?: Apollo.QueryHookOptions<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>(SalesAnalyticsDashboardDocument, options);
+      }
+export function useSalesAnalyticsDashboardLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>(SalesAnalyticsDashboardDocument, options);
+        }
+// @ts-ignore
+export function useSalesAnalyticsDashboardSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>): Apollo.UseSuspenseQueryResult<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>;
+export function useSalesAnalyticsDashboardSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>): Apollo.UseSuspenseQueryResult<SalesAnalyticsDashboardQuery | undefined, SalesAnalyticsDashboardQueryVariables>;
+export function useSalesAnalyticsDashboardSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>(SalesAnalyticsDashboardDocument, options);
+        }
+export type SalesAnalyticsDashboardQueryHookResult = ReturnType<typeof useSalesAnalyticsDashboardQuery>;
+export type SalesAnalyticsDashboardLazyQueryHookResult = ReturnType<typeof useSalesAnalyticsDashboardLazyQuery>;
+export type SalesAnalyticsDashboardSuspenseQueryHookResult = ReturnType<typeof useSalesAnalyticsDashboardSuspenseQuery>;
+export type SalesAnalyticsDashboardQueryResult = Apollo.QueryResult<SalesAnalyticsDashboardQuery, SalesAnalyticsDashboardQueryVariables>;
 export const PipelineStagesDocument = gql`
     query PipelineStages($includeInactive: Boolean = false) {
   pipelineStages(includeInactive: $includeInactive) {
