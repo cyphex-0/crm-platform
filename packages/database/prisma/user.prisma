@@ -82,7 +82,10 @@ model User {
   createdQuotations    Quotation[]          @relation("QuotationCreator")
   deletedQuotations    Quotation[]          @relation("QuotationDeletedBy")
   createdWebLeadForms  WebLeadForm[]        @relation("WebLeadFormCreator")
-  aiUsageLogs          AiUsageLog[]         @relation("AiUsageLogUser")
+  aiUsageLogs            AiUsageLog[]    @relation("AiUsageLogUser")
+  createdEmailTemplates  EmailTemplate[] @relation("EmailTemplateCreator")
+  deletedEmailTemplates  EmailTemplate[] @relation("EmailTemplateDeletedBy")
+  sentEmailMessages      EmailMessage[]  @relation("EmailMessageSender")
 
   @@index([organizationId, status, role])
 }

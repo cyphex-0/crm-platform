@@ -66,6 +66,11 @@ type Query {
   webLeadForms: [WebLeadForm!]!
   webLeadForm(id: UUID!): WebLeadForm!
   leadScoringRules: [LeadScoringRule!]!
+  emailTemplates(category: String): [EmailTemplate!]!
+  emailTemplate(id: UUID!): EmailTemplate
+  previewRenderedTemplate(input: PreviewRenderedTemplateInput!): RenderedTemplatePreview!
+  emailMessages(entityType: AiSummaryEntityType, entityId: UUID, limit: Int): [EmailMessageSummary!]!
+  upcomingRenewals(withinDays: Int, includeOverdue: Boolean, limit: Int): [UpcomingRenewal!]!
 }
 
 enum UserRole {
@@ -454,6 +459,11 @@ type Mutation {
   sendSalesEmail(input: SendSalesEmailInput!): SendSalesEmailResult!
   summarizeInteractions(entityType: AiSummaryEntityType!, entityId: UUID!, forceRefresh: Boolean): SummarizeInteractionsResult!
   createTaskFromAiAction(input: CreateTaskFromAiActionInput!): Task!
+  createEmailTemplate(input: CreateEmailTemplateInput!): EmailTemplate!
+  updateEmailTemplate(id: UUID!, input: UpdateEmailTemplateInput!): EmailTemplate!
+  softDeleteEmailTemplate(id: UUID!): SoftDeleteResult!
+  updateCompanyLifecycle(input: UpdateCompanyLifecycleInput!): Company!
+  createRenewalDeal(input: CreateRenewalDealInput!): Deal!
 }
 
 enum LeadStatus {
@@ -630,6 +640,11 @@ type Company {
   updatedAt: DateTime!
   contacts: [Contact!]!
   deals: [Deal!]!
+  lifecycleStatus: CompanyLifecycleStatus!
+  contractStartDate: Date
+  contractEndDate: Date
+  expectedRenewalAmount: Decimal
+  renewalAlertTierSent: String
 }
 
 type Contact {
@@ -688,6 +703,7 @@ type Deal {
   stageHistory: [DealStageHistory!]!
   attachments: [Attachment!]!
   timeline: ActivityTimelinePage!
+  sourceDealId: UUID
 }
 
 type Activity {
@@ -716,6 +732,7 @@ type Activity {
   editedAt: DateTime
   authorId: UUID
   author: User
+  metadataJson: JSONObject
 }
 
 type LeadDuplicateMatch {
@@ -1837,12 +1854,20 @@ input SendSalesEmailInput {
   subject: String!
   bodyText: String!
   bodyHtml: String
+  templateId: UUID
+  quotationId: UUID
+  includeQuotationLink: Boolean
+  trackedLinks: [TrackedLinkInput!]
+  trackOpens: Boolean
 }
 
 type SendSalesEmailResult {
   activityId: UUID!
   outboxId: UUID!
   status: String!
+  emailMessageId: UUID
+  trackingToken: String
+  trackedLinksCount: Int!
 }
 
 type AiRecommendedAction {
@@ -1878,4 +1903,116 @@ input CreateTaskFromAiActionInput {
   priority: TaskPriority
   dueAt: DateTime
   suggestedDueInDays: Int
+}
+
+type EmailTemplate {
+  id: UUID!
+  organizationId: UUID!
+  createdById: UUID!
+  name: String!
+  category: String!
+  subjectTemplate: String!
+  bodyHtmlTemplate: String!
+  isShared: Boolean!
+  deletedAt: DateTime
+  deletedById: UUID
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+input CreateEmailTemplateInput {
+  name: String!
+  category: String
+  subjectTemplate: String!
+  bodyHtmlTemplate: String!
+  isShared: Boolean
+}
+
+input UpdateEmailTemplateInput {
+  name: String
+  category: String
+  subjectTemplate: String
+  bodyHtmlTemplate: String
+  isShared: Boolean
+}
+
+input PreviewRenderedTemplateInput {
+  templateId: UUID
+  subjectTemplate: String
+  bodyHtmlTemplate: String
+  entityType: AiSummaryEntityType
+  entityId: UUID
+  quotationId: UUID
+  sampleVariables: JSONObject
+}
+
+type RenderedTemplatePreview {
+  subject: String!
+  bodyHtml: String!
+  bodyText: String!
+  variablesUsed: JSONObject!
+}
+
+input TrackedLinkInput {
+  url: String!
+  label: String
+}
+
+type EmailMessageSummary {
+  id: UUID!
+  toEmail: String!
+  subject: String!
+  openCount: Int!
+  clickCount: Int!
+  firstOpenedAt: DateTime
+  lastOpenedAt: DateTime
+  firstClickedAt: DateTime
+  sentAt: DateTime!
+  templateId: UUID
+  quotationId: UUID
+  dealId: UUID
+  contactId: UUID
+  leadId: UUID
+}
+
+enum CompanyLifecycleStatus {
+  PROSPECT
+  ACTIVE_CUSTOMER
+  CHURNED
+  INACTIVE
+}
+
+type UpcomingRenewal {
+  companyId: UUID!
+  companyName: String!
+  lifecycleStatus: CompanyLifecycleStatus!
+  contractStartDate: Date
+  contractEndDate: Date!
+  expectedRenewalAmount: Decimal
+  renewalAlertTierSent: String
+  daysRemaining: Int!
+  ownerId: UUID
+  version: Int!
+}
+
+input UpdateCompanyLifecycleInput {
+  companyId: UUID!
+  version: Int!
+  lifecycleStatus: CompanyLifecycleStatus!
+  contractStartDate: Date
+  contractEndDate: Date
+  expectedRenewalAmount: Decimal
+}
+
+input CreateRenewalDealInput {
+  companyId: UUID!
+  sourceDealId: UUID
+  contactId: UUID
+  stageId: UUID
+  title: String!
+  value: Decimal!
+  currency: String
+  expectedCloseDate: Date
+  ownerId: UUID
+  notes: String
 }

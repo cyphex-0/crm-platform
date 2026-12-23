@@ -47,6 +47,7 @@ describe("Phase 2 Recycle Bin adapters", () => {
       "TASK",
       "CATALOG_ITEM",
       "QUOTATION",
+      "EMAIL_TEMPLATE",
     ]);
   });
 

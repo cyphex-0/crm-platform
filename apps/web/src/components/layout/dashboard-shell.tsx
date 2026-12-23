@@ -10,6 +10,7 @@ import {
   Kanban,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
   Package,
   Route,
@@ -85,6 +86,12 @@ const NAV_ITEMS: readonly NavItem[] = [
     label: "Catalog",
     icon: Package,
     requiredPermission: Permission.CATALOG_READ,
+  },
+  {
+    href: "/email-templates",
+    label: "Email Templates",
+    icon: Mail,
+    requiredPermission: Permission.EMAIL_TEMPLATES_READ,
   },
   {
     href: "/quotas",

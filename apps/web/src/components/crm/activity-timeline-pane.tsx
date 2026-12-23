@@ -294,8 +294,23 @@ export function ActivityTimelinePane({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="primary">{item.type}</Badge>
+                      <Badge
+                        variant={item.type === ActivityType.EmailEngagement ? "success" : "primary"}
+                      >
+                        {item.type === ActivityType.EmailEngagement
+                          ? "EMAIL ENGAGEMENT"
+                          : item.type}
+                      </Badge>
                       {item.outcome ? <Badge variant="neutral">{item.outcome}</Badge> : null}
+                      {item.type === ActivityType.EmailEngagement &&
+                      item.metadataJson &&
+                      typeof item.metadataJson === "object" ? (
+                        <Badge variant="warning">
+                          {(item.metadataJson as Record<string, unknown>).eventType === "CLICK"
+                            ? `Clicked (${String((item.metadataJson as Record<string, unknown>).clickCount ?? 1)})`
+                            : `Opened (${String((item.metadataJson as Record<string, unknown>).openCount ?? 1)})`}
+                        </Badge>
+                      ) : null}
                       <span className="text-sm font-medium text-foreground">{item.subject}</span>
                     </div>
                     <p className="text-xs text-muted-foreground">

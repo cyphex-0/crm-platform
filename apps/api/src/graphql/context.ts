@@ -2,6 +2,9 @@ import type { BizPilotPrismaClient } from "@bizpilot/database";
 import type { Logger } from "pino";
 import type { AppEnv } from "../config/env.js";
 import type { AiCopilotService } from "../modules/ai-copilot/ai-copilot.service.js";
+import type { EmailTemplateService } from "../modules/email-engagement/email-template.service.js";
+import type { EmailTrackingService } from "../modules/email-engagement/email-tracking.service.js";
+import type { RenewalService } from "../modules/renewals/renewal.service.js";
 import type { AuditLogService } from "../modules/audit-recycle/audit-log.service.js";
 import type { RecycleBinService } from "../modules/audit-recycle/recycle-bin.service.js";
 import type { AuthService } from "../modules/auth/auth.service.js";
@@ -52,6 +55,9 @@ export interface GraphQLServices {
   webLeadFormService: WebLeadFormService;
   leadScoringService: LeadScoringService;
   aiCopilotService: AiCopilotService;
+  emailTemplateService: EmailTemplateService;
+  emailTrackingService: EmailTrackingService;
+  renewalService: RenewalService;
 }
 
 export interface GraphQLContext {

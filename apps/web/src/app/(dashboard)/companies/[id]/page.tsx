@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ActivityTimelinePane } from "../../../../components/crm/activity-timeline-pane";
 import { AttachmentsPane } from "../../../../components/crm/attachments-pane";
+import { ContractRenewalCard } from "../../../../components/renewals/contract-renewal-card";
 import {
   Badge,
   Card,
@@ -27,6 +28,7 @@ export default function Company360Page() {
   const canRead = user ? hasPermission(user.role, Permission.COMPANIES_READ) : false;
   const canWrite = user ? hasPermission(user.role, Permission.COMPANIES_WRITE) : false;
   const canDelete = user ? hasPermission(user.role, Permission.COMPANIES_DELETE) : false;
+  const canManageRenewals = user ? hasPermission(user.role, Permission.RENEWALS_MANAGE) : false;
 
   const { data, loading, error, refetch } = useCompany360Query({
     variables: { id: companyId },
@@ -135,6 +137,21 @@ export default function Company360Page() {
               ) : null}
             </CardContent>
           </Card>
+
+          <ContractRenewalCard
+            companyId={company.id}
+            companyName={company.name}
+            version={company.version}
+            lifecycleStatus={company.lifecycleStatus}
+            contractStartDate={company.contractStartDate}
+            contractEndDate={company.contractEndDate}
+            expectedRenewalAmount={company.expectedRenewalAmount}
+            renewalAlertTierSent={company.renewalAlertTierSent}
+            defaultContactId={contacts[0]?.id ?? null}
+            latestWonDealId={deals.find((d) => d.status === "WON")?.id ?? null}
+            canManage={canManageRenewals}
+            onUpdated={() => void refetch()}
+          />
 
           <Card>
             <CardHeader>

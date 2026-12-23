@@ -116,16 +116,25 @@ export class EmailOutboxService {
           headers,
         });
 
+        const sentAt = new Date();
         await this.prisma.emailOutbox.update({
           where: { id: item.id },
           data: {
             status: "SENT",
-            sentAt: new Date(),
+            sentAt,
             processingStartedAt: null,
             providerMessageId: result.providerMessageId,
             lastError: null,
           },
         });
+        if (item.emailMessageId) {
+          await this.prisma.emailMessage
+            .updateMany({
+              where: { id: item.emailMessageId, organizationId: item.organizationId },
+              data: { sentAt },
+            })
+            .catch(() => undefined);
+        }
         summary.sent += 1;
       } catch (error) {
         const nextAttempts = item.attempts + 1;

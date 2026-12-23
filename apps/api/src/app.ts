@@ -39,6 +39,10 @@ import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
 import { registerPhase2RecycleBinAdapters } from "./modules/audit-recycle/recycle-bin.adapters.js";
 import { ActivityService } from "./modules/activities/activity.service.js";
 import { AiCopilotService } from "./modules/ai-copilot/ai-copilot.service.js";
+import { EmailTemplateService } from "./modules/email-engagement/email-template.service.js";
+import { createEmailTrackingRouter } from "./modules/email-engagement/email-tracking.routes.js";
+import { EmailTrackingService } from "./modules/email-engagement/email-tracking.service.js";
+import { RenewalService } from "./modules/renewals/renewal.service.js";
 import { createAttachmentRouter } from "./modules/attachments/attachment.route.js";
 import { AttachmentService } from "./modules/attachments/attachment.service.js";
 import {
@@ -181,6 +185,22 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
           ? env.OPENAI_MODEL
           : "none",
   });
+  const emailTemplateService = new EmailTemplateService(prisma, auditLogService);
+  const emailTrackingService = new EmailTrackingService(
+    prisma,
+    notificationService,
+    env.API_PUBLIC_URL,
+    leadScoringService,
+  );
+  const renewalService = new RenewalService(
+    prisma,
+    auditLogService,
+    notificationService,
+    outboxService,
+    eventBus,
+    env.WEB_PUBLIC_URL,
+    logger,
+  );
   const aiCopilotService = new AiCopilotService(
     prisma,
     aiGatewayService,
@@ -189,6 +209,9 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     taskService,
     leadScoringService,
     eventBus,
+    emailTemplateService,
+    emailTrackingService,
+    env.API_PUBLIC_URL,
   );
   const quotaService = new QuotaService(prisma, auditLogService, eventBus);
   const pdfEngineService =
@@ -290,6 +313,9 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     webLeadFormService,
     leadScoringService,
     aiCopilotService,
+    emailTemplateService,
+    emailTrackingService,
+    renewalService,
   };
 
   const app = express();
@@ -342,7 +368,8 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     if (
       path.startsWith("/api/v1/public/web-to-lead/") ||
       path.startsWith("/api/v1/public/quotations/") ||
-      path.startsWith("/api/v1/webhooks/leads/")
+      path.startsWith("/api/v1/webhooks/leads/") ||
+      path.startsWith("/api/v1/track/")
     ) {
       next();
       return;
@@ -452,6 +479,22 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
       ingestionService: webLeadIngestionService,
       publicRateLimiter: publicLeadRateLimiter,
       appAllowedOrigins: env.CORS_ALLOWED_ORIGINS,
+    }),
+  );
+
+  const emailTrackingRateLimiter = createRateLimiter({
+    windowMs: 60_000,
+    max: 300,
+    prefix: "rl:track:",
+    redis,
+  });
+
+  app.use(
+    "/api/v1/track",
+    createEmailTrackingRouter({
+      trackingService: emailTrackingService,
+      rateLimiter: emailTrackingRateLimiter,
+      logger,
     }),
   );
 

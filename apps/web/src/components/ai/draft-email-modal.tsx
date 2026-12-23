@@ -1,17 +1,34 @@
 "use client";
 
 import { ApolloError } from "@apollo/client";
-import { AlertCircle, Mail, Send, Sparkles } from "lucide-react";
+import { AlertCircle, FileText, Link2, Mail, Send, Sparkles } from "lucide-react";
 import { createContext, useContext, useState, type ReactNode } from "react";
 import {
-  type AiSummaryEntityType,
+  AiSummaryEntityType,
   EmailDraftIntent,
   EmailDraftTone,
   useDraftSalesEmailMutation,
+  useEmailTemplatesQuery,
+  usePreviewRenderedTemplateLazyQuery,
+  useQuotationsByDealQuery,
   useSendSalesEmailMutation,
 } from "../../graphql/generated";
 import { useToast } from "../../providers/toast-provider";
-import { Button, Input, ModalDialog, SelectField } from "../ui";
+import { Button, Input, ModalDialog, SelectField, Textarea } from "../ui";
+
+interface ComposerTemplateOption {
+  id: string;
+  name: string;
+  category: string;
+}
+
+interface ComposerQuotationOption {
+  id: string;
+  quoteNumber: string;
+  version: number;
+  currency: string;
+  grandTotal: string;
+}
 
 interface DraftEmailContextValue {
   intent: EmailDraftIntent;
@@ -28,11 +45,24 @@ interface DraftEmailContextValue {
   setSubject: (v: string) => void;
   bodyText: string;
   setBodyText: (v: string) => void;
+  bodyHtml: string | null;
+  setBodyHtml: (v: string | null) => void;
+  templateId: string;
+  templates: ComposerTemplateOption[];
+  templatesLoading: boolean;
+  onSelectTemplate: (id: string) => Promise<void>;
+  quotationId: string;
+  setQuotationId: (id: string) => void;
+  includeQuotationLink: boolean;
+  setIncludeQuotationLink: (v: boolean) => void;
+  quotations: ComposerQuotationOption[];
+  trackOpens: boolean;
+  setTrackOpens: (v: boolean) => void;
   modelMeta: string | null;
   errorState: { title: string; message: string } | null;
   generating: boolean;
   sending: boolean;
-  hasDraft: boolean;
+  applyingTemplate: boolean;
   onGenerate: () => Promise<void>;
   onSend: () => Promise<void>;
   onClose: () => void;
@@ -63,7 +93,7 @@ function mapAiError(error: unknown): { title: string; message: string } {
         title: "AI Copilot unavailable",
         message:
           error.message ||
-          "AI Copilot is disabled or temporarily paused on this environment. You can still compose and send manually below.",
+          "AI Copilot is disabled or temporarily paused on this environment. You can still pick a template or compose manually below.",
       };
     }
   }
@@ -71,6 +101,43 @@ function mapAiError(error: unknown): { title: string; message: string } {
     title: "Could not generate draft",
     message: error instanceof Error ? error.message : "An unexpected error occurred.",
   };
+}
+
+function TemplatePicker() {
+  const { templateId, templates, templatesLoading, applyingTemplate, onSelectTemplate } =
+    useDraftEmailContext();
+
+  return (
+    <div className="space-y-1.5 rounded-md border border-border bg-muted/20 p-3">
+      <div className="flex items-center justify-between gap-2">
+        <label
+          htmlFor="composer-template-picker"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground"
+        >
+          <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          <span>Start from Email Template</span>
+        </label>
+        {applyingTemplate ? (
+          <span className="text-[11px] text-muted-foreground">Applying merge tags…</span>
+        ) : null}
+      </div>
+      <SelectField
+        id="composer-template-picker"
+        value={templateId}
+        disabled={templatesLoading || applyingTemplate}
+        onChange={(e) => void onSelectTemplate(e.target.value)}
+      >
+        <option value="">
+          {templatesLoading ? "Loading templates…" : "None (blank or AI draft)"}
+        </option>
+        {templates.map((tpl) => (
+          <option key={tpl.id} value={tpl.id}>
+            [{tpl.category}] {tpl.name}
+          </option>
+        ))}
+      </SelectField>
+    </div>
+  );
 }
 
 function DraftControls() {
@@ -94,7 +161,7 @@ function DraftControls() {
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor="ai-email-intent" className="text-xs font-medium text-foreground">
-            Intent
+            AI Intent
           </label>
           <SelectField
             id="ai-email-intent"
@@ -147,29 +214,29 @@ function DraftControls() {
           id="ai-email-notes"
           value={additionalNotes}
           onChange={(e) => setAdditionalNotes(e.target.value)}
-          placeholder="e.g. Mention Q1 onboarding availability"
+          placeholder="e.g. Mention Thursday 3 PM demo availability"
         />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Button type="button" size="sm" disabled={generating} onClick={() => void onGenerate()}>
+        <Button type="button" size="sm" onClick={() => void onGenerate()} disabled={generating}>
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>{generating ? "Generating..." : "Generate Draft"}</span>
+          <span>{generating ? "Drafting…" : "Draft with AI"}</span>
         </Button>
         {modelMeta ? (
-          <span className="text-[11px] text-muted-foreground">Drafted by {modelMeta}</span>
+          <span className="text-[11px] text-muted-foreground">Drafted via {modelMeta}</span>
         ) : null}
       </div>
 
       {errorState ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/10 p-2.5 text-xs text-destructive"
+          className="flex items-start gap-2 rounded-md border border-danger/40 bg-danger/10 p-2.5 text-xs text-danger"
         >
           <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-semibold">{errorState.title}</p>
-            <p className="mt-0.5">{errorState.message}</p>
+            <p>{errorState.message}</p>
           </div>
         </div>
       ) : null}
@@ -177,25 +244,87 @@ function DraftControls() {
   );
 }
 
+function TrackedLinksSection() {
+  const {
+    quotations,
+    quotationId,
+    setQuotationId,
+    includeQuotationLink,
+    setIncludeQuotationLink,
+    trackOpens,
+    setTrackOpens,
+  } = useDraftEmailContext();
+
+  return (
+    <div className="space-y-2.5 rounded-md border border-border bg-card p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-foreground">
+          <Link2 className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+          <span>Engagement Tracking</span>
+        </span>
+        <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+          <input
+            type="checkbox"
+            checked={trackOpens}
+            onChange={(e) => setTrackOpens(e.target.checked)}
+            className="h-3.5 w-3.5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+          />
+          <span>Track opens (1x1 pixel)</span>
+        </label>
+      </div>
+
+      {quotations.length > 0 ? (
+        <div className="space-y-2">
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+            <input
+              type="checkbox"
+              checked={includeQuotationLink}
+              onChange={(e) => setIncludeQuotationLink(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-border text-primary focus:ring-2 focus:ring-primary"
+            />
+            <span>Attach tracked quotation PDF link</span>
+          </label>
+          {includeQuotationLink ? (
+            <SelectField
+              aria-label="Select quotation to link"
+              value={quotationId}
+              onChange={(e) => setQuotationId(e.target.value)}
+            >
+              <option value="">Choose quotation…</option>
+              {quotations.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.quoteNumber} v{q.version} — {q.currency}{" "}
+                  {Number(q.grandTotal).toLocaleString()}
+                </option>
+              ))}
+            </SelectField>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function DraftPreviewEditor() {
-  const { toEmail, setToEmail, subject, setSubject, bodyText, setBodyText } =
+  const { toEmail, setToEmail, subject, setSubject, bodyText, setBodyText, setBodyHtml } =
     useDraftEmailContext();
 
   return (
     <div className="space-y-3">
       <div className="space-y-1">
         <label htmlFor="ai-email-to" className="text-xs font-medium text-foreground">
-          To
+          Recipient Email
         </label>
         <Input
           id="ai-email-to"
           type="email"
           value={toEmail}
           onChange={(e) => setToEmail(e.target.value)}
-          placeholder="recipient@company.com"
+          placeholder="prospect@company.com"
           required
         />
       </div>
+
       <div className="space-y-1">
         <label htmlFor="ai-email-subject" className="text-xs font-medium text-foreground">
           Subject
@@ -208,18 +337,22 @@ function DraftPreviewEditor() {
           required
         />
       </div>
+
       <div className="space-y-1">
         <label htmlFor="ai-email-body" className="text-xs font-medium text-foreground">
           Message Body
         </label>
-        <textarea
+        <Textarea
           id="ai-email-body"
-          rows={7}
+          rows={6}
           value={bodyText}
-          onChange={(e) => setBodyText(e.target.value)}
-          placeholder="Write your email or generate a grounded draft above..."
+          onChange={(e) => {
+            setBodyText(e.target.value);
+            // Once user edits plain text directly, re-derive safe HTML on send.
+            setBodyHtml(null);
+          }}
+          placeholder="Pick a template, generate a draft with AI, or compose directly..."
           required
-          className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         />
       </div>
     </div>
@@ -227,7 +360,7 @@ function DraftPreviewEditor() {
 }
 
 function DraftActions() {
-  const { sending, toEmail, subject, bodyText, onSend, onClose } = useDraftEmailContext();
+  const { toEmail, subject, bodyText, sending, onSend, onClose } = useDraftEmailContext();
   const canSend = Boolean(toEmail.trim() && subject.trim() && bodyText.trim());
   return (
     <div className="flex justify-end gap-2 border-t border-border pt-3">
@@ -236,7 +369,7 @@ function DraftActions() {
       </Button>
       <Button type="button" disabled={!canSend || sending} onClick={() => void onSend()}>
         <Send className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{sending ? "Queueing..." : "Send & Auto-Log"}</span>
+        <span>{sending ? "Queueing…" : "Send & Track"}</span>
       </Button>
     </div>
   );
@@ -269,11 +402,59 @@ export function DraftEmailModal({
   const [toEmail, setToEmail] = useState(defaultToEmail ?? "");
   const [subject, setSubject] = useState("");
   const [bodyText, setBodyText] = useState("");
+  const [bodyHtml, setBodyHtml] = useState<string | null>(null);
+  const [templateId, setTemplateId] = useState("");
+  const [quotationId, setQuotationId] = useState("");
+  const [includeQuotationLink, setIncludeQuotationLink] = useState(false);
+  const [trackOpens, setTrackOpens] = useState(true);
   const [modelMeta, setModelMeta] = useState<string | null>(null);
   const [errorState, setErrorState] = useState<{ title: string; message: string } | null>(null);
 
+  // Parallel fetches when modal opens (zero waterfalls).
+  const { data: templatesData, loading: templatesLoading } = useEmailTemplatesQuery({
+    skip: !open,
+    fetchPolicy: "cache-and-network",
+  });
+  const { data: quotesData } = useQuotationsByDealQuery({
+    variables: { dealId: entityId },
+    skip: !open || entityType !== AiSummaryEntityType.Deal,
+    fetchPolicy: "cache-and-network",
+  });
+  const [previewTemplate, { loading: applyingTemplate }] = usePreviewRenderedTemplateLazyQuery({
+    fetchPolicy: "network-only",
+  });
   const [draftEmail, { loading: generating }] = useDraftSalesEmailMutation();
   const [sendEmail, { loading: sending }] = useSendSalesEmailMutation();
+
+  const onSelectTemplate = async (nextId: string) => {
+    setTemplateId(nextId);
+    setErrorState(null);
+    if (!nextId) return;
+    try {
+      const res = await previewTemplate({
+        variables: {
+          input: {
+            templateId: nextId,
+            entityType,
+            entityId,
+            quotationId: includeQuotationLink && quotationId ? quotationId : undefined,
+          },
+        },
+      });
+      const rendered = res.data?.previewRenderedTemplate;
+      if (rendered) {
+        setSubject(rendered.subject);
+        setBodyText(rendered.bodyText);
+        setBodyHtml(rendered.bodyHtml);
+        setModelMeta(null);
+      }
+    } catch (error) {
+      setErrorState({
+        title: "Could not apply template",
+        message: error instanceof Error ? error.message : "Failed to render merge tags.",
+      });
+    }
+  };
 
   const onGenerate = async () => {
     setErrorState(null);
@@ -295,6 +476,7 @@ export function DraftEmailModal({
       if (result) {
         setSubject(result.subject);
         setBodyText(result.bodyText);
+        setBodyHtml(result.bodyHtml);
         if (!toEmail && result.suggestedToEmail) {
           setToEmail(result.suggestedToEmail);
         }
@@ -316,16 +498,25 @@ export function DraftEmailModal({
             toEmail: toEmail.trim(),
             subject: subject.trim(),
             bodyText: bodyText.trim(),
+            bodyHtml: bodyHtml ?? undefined,
+            templateId: templateId || undefined,
+            quotationId: includeQuotationLink && quotationId ? quotationId : undefined,
+            includeQuotationLink: Boolean(includeQuotationLink && quotationId),
+            trackOpens,
           },
         },
       });
       showToast({
-        title: "Email queued & logged",
-        description: "Dispatched via email outbox and recorded on the timeline.",
+        title: "Email queued & tracked",
+        description: "Dispatched via email outbox with engagement tracking and logged on timeline.",
         variant: "success",
       });
       setSubject("");
       setBodyText("");
+      setBodyHtml(null);
+      setTemplateId("");
+      setIncludeQuotationLink(false);
+      setQuotationId("");
       setModelMeta(null);
       onOpenChange(false);
       onSent?.();
@@ -362,11 +553,24 @@ export function DraftEmailModal({
     setSubject,
     bodyText,
     setBodyText,
+    bodyHtml,
+    setBodyHtml,
+    templateId,
+    templates: templatesData?.emailTemplates ?? [],
+    templatesLoading,
+    onSelectTemplate,
+    quotationId,
+    setQuotationId,
+    includeQuotationLink,
+    setIncludeQuotationLink,
+    quotations: quotesData?.quotationsByDeal ?? [],
+    trackOpens,
+    setTrackOpens,
     modelMeta,
     errorState,
     generating,
     sending,
-    hasDraft: Boolean(subject || bodyText),
+    applyingTemplate,
     onGenerate,
     onSend,
     onClose: () => handleOpenChange(false),
@@ -376,14 +580,16 @@ export function DraftEmailModal({
     <ModalDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title="Draft Sales Email"
-      description="Generate a grounded draft from recent CRM history, edit inline, and queue to send."
+      title="Email Composer"
+      description="Start from a template or AI draft, attach tracked quotation links, and log automatically."
     >
       <DraftEmailContext.Provider value={value}>
-        <div className="space-y-4">
+        <div className="space-y-3">
           {children ?? (
             <>
+              <TemplatePicker />
               <DraftControls />
+              <TrackedLinksSection />
               <DraftPreviewEditor />
               <DraftActions />
             </>
@@ -394,7 +600,9 @@ export function DraftEmailModal({
   );
 }
 
+DraftEmailModal.TemplatePicker = TemplatePicker;
 DraftEmailModal.Controls = DraftControls;
+DraftEmailModal.TrackedLinks = TrackedLinksSection;
 DraftEmailModal.Preview = DraftPreviewEditor;
 DraftEmailModal.Actions = DraftActions;
 
@@ -402,7 +610,7 @@ export function DraftWithAiButton({ onClick }: { onClick: () => void }) {
   return (
     <Button type="button" variant="secondary" size="sm" onClick={onClick}>
       <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-      <span>Draft with AI</span>
+      <span>Email / AI Draft</span>
     </Button>
   );
 }

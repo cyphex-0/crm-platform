@@ -55,6 +55,9 @@ mutation SendSalesEmail($input: SendSalesEmailInput!) {
     activityId
     outboxId
     status
+    emailMessageId
+    trackingToken
+    trackedLinksCount
   }
 }
 
