@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import {
   NotFoundError,
   Permission,
@@ -7,7 +8,6 @@ import {
   type AiSummaryEntityType,
 } from "@bizpilot/shared";
 import type { Prisma, BizPilotPrismaClient } from "@bizpilot/database";
-import sanitizeHtml from "sanitize-html";
 import type { EmailOutboxService } from "../../infrastructure/email/outbox.service.js";
 import {
   type AiGatewayService,
@@ -18,6 +18,12 @@ import type { AuthContext } from "../../types/express.d.js";
 import type { AuditLogService } from "../audit-recycle/audit-log.service.js";
 import { getRepVisibilityWhere } from "../common/rep-visibility.js";
 import type { RequestMeta } from "../common/request-meta.js";
+import {
+  type EmailTemplateService,
+  plainTextToSafeHtml,
+  sanitizeEmailBodyHtml,
+} from "../email-engagement/email-template.service.js";
+import type { EmailTrackingService } from "../email-engagement/email-tracking.service.js";
 import type { LeadScoringService } from "../scoring-risk/lead-scoring.service.js";
 import type { TaskService } from "../tasks/task.service.js";
 import type { TaskDto } from "../tasks/task.interface.js";
@@ -33,28 +39,12 @@ import {
 
 const EPOCH_DATE = new Date(0);
 
-function escapeHtmlText(raw: string): string {
-  return raw
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
-
 function sanitizeEmailHtml(html: string): string {
-  return sanitizeHtml(html, {
-    allowedTags: ["p", "br", "strong", "b", "em", "i", "ul", "ol", "li", "a"],
-    allowedAttributes: { a: ["href"] },
-    allowedSchemes: ["http", "https", "mailto"],
-  });
+  return sanitizeEmailBodyHtml(html);
 }
 
 function plainTextToHtml(text: string): string {
-  return text
-    .split(/\r?\n\r?\n/)
-    .map((para) => `<p>${escapeHtmlText(para).replaceAll(/\r?\n/g, "<br/>")}</p>`)
-    .join("");
+  return plainTextToSafeHtml(text);
 }
 
 export interface DraftSalesEmailResult {
@@ -70,6 +60,9 @@ export interface SendSalesEmailResult {
   activityId: string;
   outboxId: string;
   status: "QUEUED";
+  emailMessageId: string | null;
+  trackingToken: string | null;
+  trackedLinksCount: number;
 }
 
 export interface SummarizeInteractionsResult {
@@ -103,6 +96,9 @@ export class AiCopilotService {
     private readonly taskService: TaskService,
     private readonly leadScoringService?: LeadScoringService,
     private readonly eventBus?: RealtimeEventBus,
+    private readonly emailTemplateService?: EmailTemplateService,
+    private readonly emailTrackingService?: EmailTrackingService,
+    private readonly apiPublicUrl?: string,
   ) {}
 
   private async resolveEntityContext(
@@ -315,22 +311,114 @@ export class AiCopilotService {
     assertPermission(actor.role, Permission.ACTIVITIES_WRITE);
     const context = await this.resolveEntityContext(actor, input.entityType, input.entityId);
 
-    const safeHtml = input.bodyHtml
-      ? sanitizeEmailHtml(input.bodyHtml)
-      : plainTextToHtml(input.bodyText);
-    const plainText = input.bodyText.trim();
+    const apiBaseUrl = (this.apiPublicUrl ?? "").replace(/\/+$/, "");
+
+    // Validate optional template access up front.
+    let validatedTemplateId: string | null = null;
+    if (input.templateId && this.emailTemplateService) {
+      const tpl = await this.emailTemplateService.getById(actor, input.templateId);
+      validatedTemplateId = tpl.id;
+    }
+
+    // Resolve merge tags & sanitize HTML BEFORE any tracking pixel injection or link rewriting.
+    const rawBodyHtml = input.bodyHtml ? input.bodyHtml : plainTextToHtml(input.bodyText);
+    let finalSubject = input.subject.trim();
+    let sanitizedHtml = sanitizeEmailHtml(rawBodyHtml);
+    let plainText = input.bodyText.trim();
+
+    if (
+      this.emailTemplateService &&
+      (validatedTemplateId || /\{\{\s*[a-zA-Z0-9_]+\s*\}\}/.test(`${finalSubject} ${rawBodyHtml}`))
+    ) {
+      const variables = await this.emailTemplateService.resolveMergeVariables(
+        actor,
+        input.entityType,
+        input.entityId,
+        input.quotationId,
+      );
+      const rendered = this.emailTemplateService.renderAndSanitize(
+        finalSubject,
+        rawBodyHtml,
+        variables,
+      );
+      finalSubject = rendered.subject || finalSubject;
+      sanitizedHtml = rendered.bodyHtml;
+      plainText = rendered.bodyText || plainText;
+    }
+
+    const trackedLinks = [...(input.trackedLinks ?? [])];
     const now = new Date();
 
     const txResult = await this.prisma.$transaction(async (tx) => {
+      let resolvedQuotationId: string | null = null;
+      if (input.quotationId) {
+        const quote = await tx.quotation.findFirst({
+          where: {
+            id: input.quotationId,
+            organizationId: actor.organizationId,
+            deletedAt: null,
+          },
+          select: { id: true, quoteNumber: true, version: true, publicShareToken: true },
+        });
+        if (!quote) {
+          throw new NotFoundError("Quotation not found", { quotationId: input.quotationId });
+        }
+        resolvedQuotationId = quote.id;
+
+        if (input.includeQuotationLink && apiBaseUrl) {
+          let shareToken = quote.publicShareToken;
+          if (!shareToken) {
+            shareToken = randomBytes(24).toString("base64url");
+            await tx.quotation.update({
+              where: { id: quote.id },
+              data: { publicShareToken: shareToken },
+            });
+          }
+          trackedLinks.push({
+            url: `${apiBaseUrl}/api/v1/public/quotations/${shareToken}/pdf`,
+            label: `View Proposal ${quote.quoteNumber} (v${quote.version}) PDF`,
+          });
+        }
+      }
+
+      let emailMessageId: string | null = null;
+      let trackingToken: string | null = null;
+      let trackedLinksCount = 0;
+      let outboxHtmlBody = sanitizedHtml;
+
+      if (this.emailTrackingService) {
+        const tracked = await this.emailTrackingService.createTrackedMessage(tx, {
+          organizationId: actor.organizationId,
+          senderId: actor.userId,
+          dealId: context.dealId,
+          contactId: context.contactId,
+          companyId: context.companyId,
+          leadId: context.leadId,
+          quotationId: resolvedQuotationId,
+          templateId: validatedTemplateId,
+          toEmail: input.toEmail,
+          subject: finalSubject,
+          sanitizedBodyHtml: sanitizedHtml,
+          trackedLinks,
+          trackOpens: input.trackOpens ?? true,
+          sentAt: now,
+        });
+        emailMessageId = tracked.emailMessageId;
+        trackingToken = tracked.trackingToken;
+        trackedLinksCount = tracked.trackedLinksCount;
+        outboxHtmlBody = tracked.outboxHtmlBody;
+      }
+
       const outbox = await this.outboxService.enqueue(tx, {
         organizationId: actor.organizationId,
         toEmail: input.toEmail,
-        subject: input.subject.trim(),
-        htmlBody: safeHtml,
+        subject: finalSubject,
+        htmlBody: outboxHtmlBody,
         textBody: plainText,
         replyTo: actor.email,
         relatedEntityType: context.entityType,
         relatedEntityId: context.entityId,
+        emailMessageId,
       });
 
       const activity = await tx.activity.create({
@@ -338,12 +426,16 @@ export class AiCopilotService {
           organizationId: actor.organizationId,
           type: "EMAIL",
           outcome: "Email Queued",
-          subject: input.subject.trim().slice(0, 200),
+          subject: finalSubject.slice(0, 200),
           body: plainText,
           metadataJson: {
             toEmail: input.toEmail,
             outboxId: outbox.id,
-            source: "AI_COPILOT",
+            emailMessageId,
+            templateId: validatedTemplateId,
+            quotationId: resolvedQuotationId,
+            trackedLinksCount,
+            source: validatedTemplateId ? "EMAIL_TEMPLATE" : "AI_COPILOT",
           } as Prisma.InputJsonValue,
           occurredAt: now,
           actorId: actor.userId,
@@ -415,14 +507,24 @@ export class AiCopilotService {
         entityId: context.entityId,
         afterJson: {
           toEmail: input.toEmail,
-          subject: input.subject,
+          subject: finalSubject,
           outboxId: outbox.id,
           activityId: activity.id,
+          emailMessageId,
+          templateId: validatedTemplateId,
+          trackedLinksCount,
         },
         ...meta,
       });
 
-      return { activityId: activity.id, outboxId: outbox.id, clearedRiskDealId };
+      return {
+        activityId: activity.id,
+        outboxId: outbox.id,
+        emailMessageId,
+        trackingToken,
+        trackedLinksCount,
+        clearedRiskDealId,
+      };
     });
 
     if (txResult.clearedRiskDealId && this.eventBus) {
@@ -453,6 +555,9 @@ export class AiCopilotService {
       activityId: txResult.activityId,
       outboxId: txResult.outboxId,
       status: "QUEUED",
+      emailMessageId: txResult.emailMessageId,
+      trackingToken: txResult.trackingToken,
+      trackedLinksCount: txResult.trackedLinksCount,
     };
   }
 

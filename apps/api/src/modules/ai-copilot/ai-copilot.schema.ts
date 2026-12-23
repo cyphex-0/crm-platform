@@ -5,6 +5,7 @@ import {
   TASK_PRIORITIES,
   TASK_TYPES,
   emailSchema,
+  isSafeHttpUrl,
   nonEmptyStringSchema,
   uuidSchema,
 } from "@bizpilot/shared";
@@ -31,7 +32,22 @@ export const sendSalesEmailInputSchema = z.object({
   toEmail: emailSchema,
   subject: nonEmptyStringSchema.max(300),
   bodyText: nonEmptyStringSchema.max(10000),
-  bodyHtml: z.string().trim().max(15000).optional(),
+  bodyHtml: z.string().trim().max(30000).optional(),
+  templateId: uuidSchema.optional(),
+  quotationId: uuidSchema.optional(),
+  includeQuotationLink: z.boolean().optional().default(false),
+  trackedLinks: z
+    .array(
+      z.object({
+        url: nonEmptyStringSchema
+          .max(2048)
+          .refine((value) => isSafeHttpUrl(value), "Tracked link URL must use http:// or https://"),
+        label: z.string().trim().max(160).optional(),
+      }),
+    )
+    .max(10)
+    .optional(),
+  trackOpens: z.boolean().optional().default(true),
 });
 
 export const summarizeInteractionsInputSchema = z.object({

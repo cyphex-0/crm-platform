@@ -620,6 +620,90 @@ export function registerPhase2RecycleBinAdapters(registry: RecycleBinRegistry): 
         },
       }),
     }),
+    {
+      entityType: "EMAIL_TEMPLATE",
+      async listDeleted(prisma, organizationId, page, pageSize) {
+        const where = { organizationId, deletedAt: { not: null } };
+        const [totalCount, records] = await Promise.all([
+          prisma.emailTemplate.count({ where }),
+          prisma.emailTemplate.findMany({
+            where,
+            orderBy: [{ deletedAt: "desc" }, { id: "asc" }],
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+          }),
+        ]);
+        return {
+          items: records.map((record) => ({
+            id: record.id,
+            entityType: "EMAIL_TEMPLATE",
+            displayName: record.name,
+            subtitle: `${record.category}${record.isShared ? " | Shared" : " | Private"}`,
+            deletedAt: requireDeletedAt("EmailTemplate", record.deletedAt),
+            deletedById: record.deletedById,
+            metadataJson: {
+              category: record.category,
+              isShared: record.isShared,
+              createdById: record.createdById,
+            },
+          })),
+          totalCount,
+          page,
+          pageSize,
+          totalPages: totalCount === 0 ? 0 : Math.ceil(totalCount / pageSize),
+        };
+      },
+      async restore(tx, organizationId, id) {
+        const record = await tx.emailTemplate.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+        });
+        if (!record) {
+          throw new NotFoundError("Soft-deleted email template not found");
+        }
+        const updated = await tx.emailTemplate.updateMany({
+          where: { id, organizationId, deletedAt: { not: null } },
+          data: { deletedAt: null, deletedById: null },
+        });
+        if (updated.count !== 1) {
+          throw new ConflictError("Email template changed while it was being restored");
+        }
+        const deletedAt = requireDeletedAt("EmailTemplate", record.deletedAt);
+        return {
+          displayName: record.name,
+          beforeJson: {
+            deletedAt: deletedAt.toISOString(),
+            deletedById: record.deletedById,
+          },
+          afterJson: {
+            deletedAt: null,
+            deletedById: null,
+          },
+        };
+      },
+      async purge(tx, organizationId, id) {
+        const record = await tx.emailTemplate.findFirst({
+          where: { id, organizationId, deletedAt: { not: null } },
+        });
+        if (!record) {
+          throw new NotFoundError("Soft-deleted email template not found");
+        }
+        const deletedAt = requireDeletedAt("EmailTemplate", record.deletedAt);
+        const deleted = await tx.emailTemplate.deleteMany({
+          where: { id, organizationId, deletedAt: { not: null } },
+        });
+        if (deleted.count !== 1) {
+          throw new ConflictError("Email template changed while it was being purged");
+        }
+        return {
+          displayName: record.name,
+          beforeJson: {
+            displayName: record.name,
+            deletedAt: deletedAt.toISOString(),
+            deletedById: record.deletedById,
+          },
+        };
+      },
+    },
   ];
 
   for (const adapter of adapters) {
