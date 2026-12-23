@@ -1,8 +1,8 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-8a-email-tracking-renewals` (branched from `origin/main` `ec2c75d` after PR #11 merged Phase 7)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6`, `Phase 7`, `Phase 8A` (+ free-tier production deployment & demo experience on `main`)
-- **Overall Status:** Phase 8A is 100% implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO` `bizpilot-assets`, `Mailpit`): **14/14** forward-only migrations (empty `migrate diff` on both fresh `14/14` and upgrade `13/13 → 14/14` DBs), **19/19** API test files (**76/76** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, **29** routes compiled, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`.
+- **Active Feature Branch:** `phase-8b-deal-collab-analytics` (branched from `origin/main` `33e06c2` after PR #12 merged Phase 8A)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6`, `Phase 7`, `Phase 8A`, `Phase 8B` (+ free-tier production deployment & demo experience on `main`)
+- **Overall Status:** **Phase 8 (8A + 8B) is 100% complete** and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO` `bizpilot-assets`, `Mailpit`): **15/15** forward-only migrations (empty `migrate diff`), **21/21** API test files (**82/82** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, **30** routes compiled including `/analytics`, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`, then **Phase 9** hardening.
 
 ---
 
@@ -21,6 +21,7 @@
 | **Phase 6**           | Product/Service Catalog, Branded PDF Quotations & Web-to-Lead Capture               | Complete | `20261223081612_phase_6_catalog_quotations_web_to_lead`, `apps/api/src/modules/{catalog-quotations,web-to-lead}/`, `apps/web/src/app/(dashboard)/{catalog,settings/web-forms}/`, `(public)/forms/[publicKey]/` |
 | **Phase 7**           | Weighted Lead Scoring, Stale Deal Risk Detection & AI Copilot                       | Complete | `20261223083936_phase_7_intelligence_ai_copilot`, `docs/adr/0004-phase7-scoring-risk-ai-gateway.md`, `apps/api/src/modules/{scoring-risk,ai-copilot}/`, `apps/api/src/infrastructure/ai/`, `/settings/scoring` |
 | **Phase 8A**          | Email Templates & Open/Click Tracking (F13) + Post-Sale Renewals & Lifecycle (F14)  | Complete | `20261223092103_phase_8a_email_templates_tracking`, `apps/api/src/modules/{email-engagement,renewals}/`, `apps/api/src/jobs/renewal-alerts.job.ts`, `/email-templates`, Company 360° Contract & Renewal widget |
+| **Phase 8B**          | Live Deal Presence & `@mentions` (F15) + CTE Analytics & CSV/PDF Exports (F11)      | Complete | `20261223094053_phase_8b_deal_mentions_analytics`, `apps/api/src/realtime/`, `apps/api/src/modules/analytics/`, `/analytics`, `/deals/[id]` Presence & `@mentions`, `/leads` `SavedViewsBar`                   |
 
 ---
 
@@ -262,6 +263,28 @@
 
 ---
 
+## Phase 8B Deliverables Summary
+
+### Database, Schema & Forward-Only Migration (`packages/database`)
+
+- Added `ActivityMention` model (`organizationId`, `activityId` FK `ON DELETE CASCADE`, `mentionedUserId` FK `ON DELETE CASCADE`, unique `(activityId, mentionedUserId)`, descending index `(organizationId, mentionedUserId, createdAt DESC)`) plus analytics supporting indexes on `Deal`, `DealStageHistory`, and `Lead`.
+- Applied forward-only migration `20261223094053_phase_8b_deal_mentions_analytics` (15/15 total, empty `migrate diff`) and re-exported `ActivityMention` from `packages/database/src/index.ts`.
+
+### Backend — Live Deal Presence, Validated `@mentions` & Executive Analytics (`apps/api`)
+
+- **Deal Presence (`apps/api/src/realtime/`):** Upgraded `presence.service.ts` with `RedisPresenceService` (Redis hash + reverse socket index + 1h TTL) alongside `InMemoryPresenceService` (`REDIS_REQUIRED=false`) via `createPresenceService`; added `authorizeDealRoomJoin` in `room-authorizer.ts` verifying UUID, `DEALS_READ`, tenant deal existence, and `repVisibilityScope`; wired `deal:join`, `deal:leave`, and `disconnect` cleanup in `socket-server.ts` broadcasting deduplicated `deal:presence_sync`.
+- **Validated `@mentions` (`apps/api/src/modules/activities/`):** Added `mention.helper.ts` parsing `@[Name](uuid)` tokens, validating strictly against `ACTIVE` same-org users, skipping self-mentions for notifications, inserting `ActivityMention` with `skipDuplicates: true`, and creating `MENTION` `Notification` rows with deep links (`/deals/:dealId?activity=:activityId`) only for newly added mentions across both `ActivityService.create` and `updateNote`, emitting post-commit via `NotificationService.emitPostCommit`.
+- **CTE Analytics & Exports (`apps/api/src/modules/analytics/`, `apps/api/src/infrastructure/pdf/pdf-engine.service.ts`):** Implemented `AnalyticsService` with parameterized PostgreSQL CTEs (`Prisma.sql`), `decimal.js` (`ROUND_HALF_UP`), strict `baseAmount` currency isolation (falling back to `COALESCE(amount, value)` only when `currency = defaultCurrency`, reporting `excludedUnconvertedCount`), empty-set safe `AVG`/`PERCENTILE_CONT(0.5)`/denominators, `OrganizationSettings.timezone` boundaries, GraphQL `salesAnalyticsDashboard(filter)` (`ANALYTICS_READ`), and REST `GET /api/v1/reports/export?format=csv|pdf` (`REPORTS_EXPORT`) streaming `sanitizeCsvCell`-protected CSV or Semaphore-bounded SSRF-safe `pdfmake` Executive PDF.
+
+### Frontend (`apps/web`) & Carry-Over Closure
+
+- Added `apps/web/src/graphql/phase8b-collab-analytics.graphql`, regenerated `schema.graphql` and `generated.ts` with zero drift.
+- Built `PresenceAvatarStack` (high-contrast initials avatars + tooltips + live indicator) and keyboard-navigable `MentionComposerTextarea` (`role="listbox"`, `aria-activedescendant`, `ArrowUp`/`ArrowDown`/`Enter`/`Escape`); integrated into `ActivityTimelinePane` (with safe JSX `@Name` mention chips and smooth-scroll `?activity=<id>` highlight) and `/deals/[id]` (with `<Suspense>`-wrapped `useSearchParams()`).
+- Built `/analytics` (date presets/custom range, rep/stage/source filters, KPI strip, cycle velocity pill, dynamically loaded Recharts grid via `next/dynamic` `ssr: false`, unconverted currency warning banner, same-origin Export CSV/PDF actions with `503 Retry-After` handling) and added `Analytics` nav item in `DashboardShell` gated by `ANALYTICS_READ`.
+- Closed carry-over: wired `SavedViewsBar` (`entityType={SavedViewEntityType.Lead}`) onto `/leads` (`SavedViewsBar` was already wired on `/pipeline`).
+
+---
+
 ## Forward-Compatible Extension Hooks Status
 
 | Hook / Registry                                         | Registration Location                                            | Current Status                                                                                             |
@@ -277,7 +300,7 @@
 
 ## Latest Verification Results (Local Isolated Docker DB, No Browsers)
 
-- **Prisma Validate, Generate, Deploy & Diff:** **14 / 14** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `14/14` and Phase 0–7 upgrade `13/13 → 14/14` databases):
+- **Prisma Validate, Generate, Deploy & Diff:** **15 / 15** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on fresh `15/15` DB):
   1. `000000000000_init_extensions`
   2. `20261216152929_phase_1_auth_tenancy_governance`
   3. `20261218093931_phase2_crm_indexes`
@@ -292,17 +315,18 @@
   12. `20261223081612_phase_6_catalog_quotations_web_to_lead`
   13. `20261223083936_phase_7_intelligence_ai_copilot`
   14. `20261223092103_phase_8a_email_templates_tracking`
+  15. `20261223094053_phase_8b_deal_mentions_analytics`
 - **Automated Checks (`NODE_OPTIONS` unset on production build, synthetic `API_PROXY_TARGET` & `NEXT_PUBLIC_SOCKET_URL`, unset `NEXT_PUBLIC_API_URL`):**
   - `pnpm format:check`: exit `0`
   - `graphql:schema` & `codegen`: exit `0` (zero drift)
   - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
   - `@bizpilot/database:test`: **9 / 9** (`1/1` file)
   - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file)
-  - `@bizpilot/api:test`: **76 / 76** (`19/19` files, exit `0`, incl. `phase8a-email-tracking.test.ts` **2/2**, `phase8a-renewals.test.ts` **2/2**, `phase2-recycle-bin-adapters.test.ts` **6/6**, and `phase7-ai-copilot.test.ts` **4/4**)
+  - `@bizpilot/api:test`: **82 / 82** (`21/21` files, exit `0`, incl. `phase8b-deal-collaboration.test.ts` **4/4**, `phase8b-analytics.test.ts` **2/2**, `phase8a-email-tracking.test.ts` **2/2**, `phase8a-renewals.test.ts` **2/2**)
   - `@bizpilot/api:typecheck` & `@bizpilot/api:lint`: exit `0`
   - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
   - `@bizpilot/web:typecheck` & `@bizpilot/web:lint`: exit `0`
-  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`1m20.496s`, **29** static/dynamic routes compiled including `/email-templates`, Middleware `35 kB`).
+  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`1m1.756s`, **30** static/dynamic routes compiled including `/analytics`, Middleware `35 kB`).
 
 ---
 
@@ -313,9 +337,9 @@
 
 ---
 
-## Phase 8B Handoff Notes
+## Phase 9 Handoff Notes
 
-- Ready to merge `phase-8a-email-tracking-renewals` into `main` and begin **Phase 8B** (`implementation_plan.md` §12 — **Feature 15:** Internal Deal Collaboration `@mentions` & Live Presence + **Feature 11:** Sales Analytics, Weighted Forecasting & Streamed CSV/PDF Executive Exports).
-- Zero new mandatory Render or Vercel environment variables were introduced in Phase 8A (`API_PUBLIC_URL`, `WEB_PUBLIC_URL`, and `RENEWAL_ALERT_CRON` already existed in `env.ts` and `turbo.json`).
-- Add `ActivityMention` model in Phase 8B via forward-only migration #15 (not added in Phase 8A).
+- **Phase 8 (8A + 8B) is 100% complete** and ready to merge into `main` before beginning **Phase 9** (`implementation_plan.md` §13 — 3-Role E2E Journeys, `k6` load/stress tests, OWASP & tenant-isolation audit, Prometheus metrics, soft-deleted `Attachment` `CLEANUP_CRON` S3/B2 purge lifecycle, backup/DR drill, and deployment sign-off).
+- Zero new mandatory Render or Vercel environment variables were introduced in Phase 8B (`REDIS_URL`, `REDIS_REQUIRED`, `REDIS_KEY_PREFIX`, and `PDF_MAX_CONCURRENT_RENDERS` already existed in `env.ts` and `turbo.json`).
+- `RedisPresenceService` uses a practical 1-hour TTL (`DEFAULT_PRESENCE_ROOM_TTL_SECONDS = 3600`) refreshed on join/leave to prevent premature eviction while guaranteeing crash cleanup.
 - Regenerate `apps/api/src/graphql/schema.graphql` (`pnpm --filter @bizpilot/api graphql:schema`) and `apps/web/src/graphql/generated.ts` (`pnpm --filter @bizpilot/web codegen`) after every GraphQL schema change.
