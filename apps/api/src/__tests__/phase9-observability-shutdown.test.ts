@@ -171,8 +171,14 @@ describe("Phase 9: Prometheus Observability (/metrics) & Graceful Shutdown Drill
       jobs: [],
     });
 
+    let requestReceivedResolve!: () => void;
+    const requestReceived = new Promise<void>((resolve) => {
+      requestReceivedResolve = resolve;
+    });
+
     // Simulate an in-flight HTTP request taking 120ms to finish cleanly on drain
     const server = createServer((_req, res) => {
+      requestReceivedResolve();
       setTimeout(() => {
         res.statusCode = 200;
         res.setHeader("Content-Type", "application/json");
@@ -192,11 +198,12 @@ describe("Phase 9: Prometheus Observability (/metrics) & Graceful Shutdown Drill
     });
     await lockAcquired;
 
-    // Start an in-flight HTTP request right before shutdown begins
+    // Start an in-flight HTTP request and wait until the server has accepted it before shutdown
     const inflightHttpPromise = fetch(`http://127.0.0.1:${port}/health`).then(async (r) => ({
       status: r.status,
       body: await r.json(),
     }));
+    await requestReceived;
 
     // Initiate graceful shutdown sequence (stop accepting new requests, drain active work, release lock)
     const shutdownPromise = (async () => {
