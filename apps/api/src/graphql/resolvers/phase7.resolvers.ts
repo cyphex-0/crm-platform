@@ -1,4 +1,10 @@
 import { Permission, uuidSchema } from "@bizpilot/shared";
+import {
+  createTaskFromAiActionInputSchema,
+  draftSalesEmailInputSchema,
+  sendSalesEmailInputSchema,
+  summarizeInteractionsInputSchema,
+} from "../../modules/ai-copilot/ai-copilot.schema.js";
 import { upsertLeadScoringRuleSchema } from "../../modules/scoring-risk/scoring.schema.js";
 import { requireGqlPermission } from "../auth-guards.js";
 import type { GraphQLContext } from "../context.js";
@@ -35,6 +41,46 @@ export const phase7Resolvers = {
         auth,
         ctx.requestMeta,
       );
+    },
+    draftSalesEmail: async (
+      _parent: unknown,
+      args: { input: Record<string, unknown> },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.AI_USE);
+      const input = draftSalesEmailInputSchema.parse(args.input);
+      return ctx.services.aiCopilotService.draftSalesEmail(auth, input);
+    },
+    sendSalesEmail: async (
+      _parent: unknown,
+      args: { input: Record<string, unknown> },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.ACTIVITIES_WRITE);
+      const input = sendSalesEmailInputSchema.parse(args.input);
+      return ctx.services.aiCopilotService.sendSalesEmail(auth, input, ctx.requestMeta);
+    },
+    summarizeInteractions: async (
+      _parent: unknown,
+      args: { entityType: string; entityId: string; forceRefresh?: boolean | null },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.AI_USE);
+      const input = summarizeInteractionsInputSchema.parse({
+        entityType: args.entityType,
+        entityId: args.entityId,
+        forceRefresh: args.forceRefresh ?? false,
+      });
+      return ctx.services.aiCopilotService.summarizeInteractions(auth, input);
+    },
+    createTaskFromAiAction: async (
+      _parent: unknown,
+      args: { input: Record<string, unknown> },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.TASKS_WRITE);
+      const input = createTaskFromAiActionInputSchema.parse(args.input);
+      return ctx.services.aiCopilotService.createTaskFromAiAction(auth, input, ctx.requestMeta);
     },
   },
 };

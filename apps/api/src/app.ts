@@ -17,8 +17,15 @@ import { createDataLoaders } from "./graphql/dataloaders.js";
 import { createDepthComplexityValidationRule } from "./graphql/plugins/complexity.plugin.js";
 import { createGraphQLErrorFormatter } from "./graphql/plugins/error-formatter.js";
 import { buildGraphQLSchema } from "./graphql/schema.js";
+import {
+  AiGatewayService,
+  createAiUserRateLimiter,
+  createLlmProviderAdapter,
+} from "./infrastructure/ai/ai-gateway.service.js";
+import type { LlmProviderAdapter } from "./infrastructure/ai/llm.interface.js";
 import { createEmailProvider } from "./infrastructure/email/email.factory.js";
 import type { EmailProviderAdapter } from "./infrastructure/email/email.interface.js";
+import { EmailOutboxService } from "./infrastructure/email/outbox.service.js";
 import type { AppMetrics } from "./infrastructure/metrics.js";
 import { PdfEngineService } from "./infrastructure/pdf/pdf-engine.service.js";
 import type { RedisClient } from "./infrastructure/redis.js";
@@ -31,6 +38,7 @@ import { requestIdMiddleware } from "./middleware/request-id.js";
 import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
 import { registerPhase2RecycleBinAdapters } from "./modules/audit-recycle/recycle-bin.adapters.js";
 import { ActivityService } from "./modules/activities/activity.service.js";
+import { AiCopilotService } from "./modules/ai-copilot/ai-copilot.service.js";
 import { createAttachmentRouter } from "./modules/attachments/attachment.route.js";
 import { AttachmentService } from "./modules/attachments/attachment.service.js";
 import {
@@ -82,6 +90,7 @@ export interface AppDependencies {
   checkPostgres?: () => Promise<void>;
   storageProvider?: StorageProvider;
   emailProvider?: EmailProviderAdapter;
+  llmProvider?: LlmProviderAdapter | null;
   disconnectUserSockets?: (organizationId: string, userId: string) => Promise<void>;
   eventBus?: RealtimeEventBus;
   pdfEngineService?: PdfEngineService;
@@ -146,6 +155,42 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   );
   const routingService = new RoutingService(prisma, auditLogService, notificationService);
   const taskService = new TaskService(prisma, auditLogService, env.GRAPHQL_MAX_PAGE_SIZE, eventBus);
+  const outboxService = new EmailOutboxService(
+    prisma,
+    emailProvider,
+    logger,
+    env.EMAIL_FROM_NAME,
+    env.EMAIL_FROM_ADDRESS,
+    env.OUTBOX_MAX_ATTEMPTS,
+    env.OUTBOX_BATCH_SIZE,
+  );
+  const aiGatewayService = new AiGatewayService({
+    prisma,
+    provider:
+      deps.llmProvider !== undefined ? deps.llmProvider : createLlmProviderAdapter(env),
+    rateLimiter: createAiUserRateLimiter(redis),
+    logger,
+    requestTimeoutMs: env.AI_REQUEST_TIMEOUT_MS,
+    maxCallsPerUserHour: env.AI_MAX_CALLS_PER_USER_HOUR,
+    circuitBreakerThreshold: env.AI_CIRCUIT_BREAKER_THRESHOLD,
+    circuitBreakerCooldownMs: env.AI_CIRCUIT_BREAKER_COOLDOWN_MS,
+    configuredProviderLabel: env.AI_PROVIDER,
+    configuredModelLabel:
+      env.AI_PROVIDER === "gemini"
+        ? env.GEMINI_MODEL
+        : env.AI_PROVIDER === "openai"
+          ? env.OPENAI_MODEL
+          : "none",
+  });
+  const aiCopilotService = new AiCopilotService(
+    prisma,
+    aiGatewayService,
+    outboxService,
+    auditLogService,
+    taskService,
+    leadScoringService,
+    eventBus,
+  );
   const quotaService = new QuotaService(prisma, auditLogService, eventBus);
   const pdfEngineService =
     deps.pdfEngineService ??
@@ -245,6 +290,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     quotationService,
     webLeadFormService,
     leadScoringService,
+    aiCopilotService,
   };
 
   const app = express();

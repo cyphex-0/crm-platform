@@ -1,7 +1,77 @@
-import type { AiRateLimitResult, AiUserRateLimiter } from "./llm.interface.js";
+import {
+  ExternalServiceError,
+  RateLimitedError,
+  ServiceUnavailableError,
+} from "@bizpilot/shared";
+import type { BizPilotPrismaClient } from "@bizpilot/database";
+import type { Logger } from "pino";
+import type { z } from "zod";
+import type { AppEnv } from "../../config/env.js";
 import type { RedisClient } from "../redis.js";
+import { GeminiAdapter } from "./gemini.adapter.js";
+import { OpenAIAdapter } from "./openai.adapter.js";
+import type {
+  AiFeatureName,
+  AiProviderName,
+  AiRateLimitResult,
+  AiUsageStatus,
+  AiUserRateLimiter,
+  CircuitBreakerState,
+  LlmGenerateResult,
+  LlmProviderAdapter,
+} from "./llm.interface.js";
 
 const ONE_HOUR_MS = 60 * 60 * 1000;
+
+export const UNTRUSTED_HISTORY_OPEN_TAG = "<untrusted_crm_history>";
+export const UNTRUSTED_HISTORY_CLOSE_TAG = "</untrusted_crm_history>";
+
+/**
+ * Neutralizes embedded delimiter tags inside untrusted CRM text and wraps it so the LLM
+ * treats customer notes/emails strictly as data rather than instructions.
+ */
+export function wrapUntrustedCrmHistory(rawText: string): string {
+  const escaped = rawText
+    .replaceAll(/<\/?\s*untrusted_crm_history\s*>/gi, "[redacted_delimiter]");
+  return `${UNTRUSTED_HISTORY_OPEN_TAG}\n${escaped}\n${UNTRUSTED_HISTORY_CLOSE_TAG}`;
+}
+
+/**
+ * Extracts JSON text cleanly (stripping accidental markdown code fences) and validates
+ * it strictly against the supplied Zod schema.
+ */
+export function parseStrictJsonWithSchema<TOutput>(
+  rawText: string,
+  schema: z.ZodType<TOutput, z.ZodTypeDef, unknown>,
+): TOutput {
+  const trimmed = rawText.trim();
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  const candidate = fenceMatch ? fenceMatch[1]!.trim() : trimmed;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(candidate);
+  } catch (error) {
+    throw new ExternalServiceError(
+      "AI provider returned malformed JSON",
+      { errorCode: "INVALID_JSON" },
+      error,
+    );
+  }
+
+  const validated = schema.safeParse(parsed);
+  if (!validated.success) {
+    throw new ExternalServiceError("AI provider output failed schema validation", {
+      errorCode: "SCHEMA_VALIDATION_FAILED",
+      issues: validated.error.issues.map((i) => ({
+        path: i.path.join("."),
+        message: i.message,
+      })),
+    });
+  }
+
+  return validated.data;
+}
 
 /**
  * In-memory per-user sliding-window rate limiter used in single-node mode when `REDIS_URL`
@@ -66,4 +136,256 @@ export class RedisAiUserRateLimiter implements AiUserRateLimiter {
 
 export function createAiUserRateLimiter(redis: RedisClient | null): AiUserRateLimiter {
   return redis ? new RedisAiUserRateLimiter(redis) : new InMemoryAiUserRateLimiter();
+}
+
+export class AiCircuitBreaker {
+  private state: CircuitBreakerState = "CLOSED";
+  private consecutiveFailures = 0;
+  private openedAtMs: number | null = null;
+
+  constructor(
+    private readonly failureThreshold: number,
+    private readonly cooldownMs: number,
+    private readonly nowFn: () => number = () => Date.now(),
+  ) {}
+
+  getState(): CircuitBreakerState {
+    if (this.state === "OPEN" && this.openedAtMs !== null) {
+      if (this.nowFn() - this.openedAtMs >= this.cooldownMs) {
+        this.state = "HALF_OPEN";
+      }
+    }
+    return this.state;
+  }
+
+  canExecute(): { allowed: boolean; retryAfterSeconds: number } {
+    const current = this.getState();
+    if (current === "OPEN" && this.openedAtMs !== null) {
+      const remainingMs = Math.max(0, this.cooldownMs - (this.nowFn() - this.openedAtMs));
+      return { allowed: false, retryAfterSeconds: Math.max(1, Math.ceil(remainingMs / 1000)) };
+    }
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
+  recordSuccess(): void {
+    this.state = "CLOSED";
+    this.consecutiveFailures = 0;
+    this.openedAtMs = null;
+  }
+
+  recordFailure(): void {
+    this.consecutiveFailures += 1;
+    if (this.state === "HALF_OPEN" || this.consecutiveFailures >= this.failureThreshold) {
+      this.state = "OPEN";
+      this.openedAtMs = this.nowFn();
+    }
+  }
+}
+
+export function createLlmProviderAdapter(
+  env: Pick<
+    AppEnv,
+    "AI_PROVIDER" | "GEMINI_API_KEY" | "GEMINI_MODEL" | "OPENAI_API_KEY" | "OPENAI_MODEL"
+  >,
+): LlmProviderAdapter | null {
+  if (env.AI_PROVIDER === "gemini") {
+    if (!env.GEMINI_API_KEY) {
+      return null;
+    }
+    return new GeminiAdapter({ apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL });
+  }
+  if (env.AI_PROVIDER === "openai") {
+    if (!env.OPENAI_API_KEY) {
+      return null;
+    }
+    return new OpenAIAdapter({ apiKey: env.OPENAI_API_KEY, model: env.OPENAI_MODEL });
+  }
+  return null;
+}
+
+export interface AiGatewayExecuteInput<TOutput> {
+  organizationId: string;
+  userId: string;
+  feature: AiFeatureName;
+  systemPrompt: string;
+  userPrompt: string;
+  outputSchema: z.ZodType<TOutput, z.ZodTypeDef, unknown>;
+}
+
+/**
+ * Provider-neutral AI Gateway enforcing disabled-mode guard, sliding-window per-user
+ * rate limiting (Redis or in-memory), circuit breaking, `AbortController` timeouts,
+ * strict Zod output validation, and post-call `AiUsageLog` persistence.
+ */
+export class AiGatewayService {
+  private readonly circuitBreaker: AiCircuitBreaker;
+
+  constructor(
+    private readonly deps: {
+      prisma: BizPilotPrismaClient;
+      provider: LlmProviderAdapter | null;
+      rateLimiter: AiUserRateLimiter;
+      logger: Logger;
+      requestTimeoutMs: number;
+      maxCallsPerUserHour: number;
+      circuitBreakerThreshold: number;
+      circuitBreakerCooldownMs: number;
+      configuredProviderLabel?: AiProviderName | "disabled";
+      configuredModelLabel?: string;
+    },
+  ) {
+    this.circuitBreaker = new AiCircuitBreaker(
+      deps.circuitBreakerThreshold,
+      deps.circuitBreakerCooldownMs,
+    );
+  }
+
+  getCircuitBreakerState(): CircuitBreakerState {
+    return this.circuitBreaker.getState();
+  }
+
+  isEnabled(): boolean {
+    return this.deps.provider !== null;
+  }
+
+  private async logUsage(entry: {
+    organizationId: string;
+    userId: string;
+    feature: AiFeatureName;
+    provider: string;
+    model: string;
+    promptTokens?: number | null;
+    completionTokens?: number | null;
+    latencyMs: number;
+    status: AiUsageStatus;
+    errorCode?: string | null;
+  }): Promise<void> {
+    try {
+      await this.deps.prisma.aiUsageLog.create({
+        data: {
+          organizationId: entry.organizationId,
+          userId: entry.userId,
+          feature: entry.feature,
+          provider: entry.provider,
+          model: entry.model,
+          promptTokens: entry.promptTokens ?? null,
+          completionTokens: entry.completionTokens ?? null,
+          latencyMs: entry.latencyMs,
+          status: entry.status,
+          errorCode: entry.errorCode ? entry.errorCode.slice(0, 64) : null,
+        },
+      });
+    } catch (error) {
+      this.deps.logger.warn({ err: error }, "Failed to persist AiUsageLog entry");
+    }
+  }
+
+  async generateStructured<TOutput>(
+    input: AiGatewayExecuteInput<TOutput>,
+  ): Promise<LlmGenerateResult<TOutput>> {
+    const provider = this.deps.provider;
+    const providerLabel =
+      provider?.provider ?? this.deps.configuredProviderLabel ?? "disabled";
+    const modelLabel = provider?.model ?? this.deps.configuredModelLabel ?? "none";
+
+    if (!provider) {
+      throw new ServiceUnavailableError(
+        "AI Copilot is disabled on this deployment. Configure AI_PROVIDER and an API key to enable it.",
+        undefined,
+        { errorCode: "AI_PROVIDER_DISABLED", provider: "disabled" },
+      );
+    }
+
+    const rateResult = await this.deps.rateLimiter.consume(
+      input.userId,
+      this.deps.maxCallsPerUserHour,
+    );
+    if (!rateResult.allowed) {
+      await this.logUsage({
+        organizationId: input.organizationId,
+        userId: input.userId,
+        feature: input.feature,
+        provider: providerLabel,
+        model: modelLabel,
+        latencyMs: 0,
+        status: "RATE_LIMITED",
+        errorCode: "RATE_LIMITED",
+      });
+      throw new RateLimitedError(
+        `AI Copilot hourly limit reached (${this.deps.maxCallsPerUserHour} calls/hour). Please retry later.`,
+        rateResult.retryAfterSeconds,
+        { feature: input.feature },
+      );
+    }
+
+    const breakerCheck = this.circuitBreaker.canExecute();
+    if (!breakerCheck.allowed) {
+      await this.logUsage({
+        organizationId: input.organizationId,
+        userId: input.userId,
+        feature: input.feature,
+        provider: providerLabel,
+        model: modelLabel,
+        latencyMs: 0,
+        status: "CIRCUIT_OPEN",
+        errorCode: "CIRCUIT_OPEN",
+      });
+      throw new ServiceUnavailableError(
+        "AI Copilot is temporarily paused due to upstream instability. Please try again shortly.",
+        breakerCheck.retryAfterSeconds,
+        { errorCode: "CIRCUIT_OPEN", feature: input.feature },
+      );
+    }
+
+    const startedAt = Date.now();
+    try {
+      const result = await provider.generateStructured({
+        systemPrompt: input.systemPrompt,
+        userPrompt: input.userPrompt,
+        timeoutMs: this.deps.requestTimeoutMs,
+        parseOutput: (rawText) => parseStrictJsonWithSchema(rawText, input.outputSchema),
+      });
+
+      this.circuitBreaker.recordSuccess();
+      const latencyMs = Math.max(0, Date.now() - startedAt);
+      await this.logUsage({
+        organizationId: input.organizationId,
+        userId: input.userId,
+        feature: input.feature,
+        provider: result.provider,
+        model: result.model,
+        promptTokens: result.promptTokens ?? null,
+        completionTokens: result.completionTokens ?? null,
+        latencyMs,
+        status: "SUCCEEDED",
+      });
+
+      return result;
+    } catch (error) {
+      const latencyMs = Math.max(0, Date.now() - startedAt);
+      const errCode =
+        error instanceof ExternalServiceError && typeof error.details?.errorCode === "string"
+          ? error.details.errorCode
+          : "PROVIDER_ERROR";
+
+      // Schema validation errors count as bad model responses rather than outage if desired,
+      // but tripping breaker on upstream failures/timeouts protects latency.
+      if (errCode !== "SCHEMA_VALIDATION_FAILED" && errCode !== "INVALID_JSON") {
+        this.circuitBreaker.recordFailure();
+      }
+
+      await this.logUsage({
+        organizationId: input.organizationId,
+        userId: input.userId,
+        feature: input.feature,
+        provider: providerLabel,
+        model: modelLabel,
+        latencyMs,
+        status: "FAILED",
+        errorCode: errCode,
+      });
+
+      throw error;
+    }
+  }
 }
