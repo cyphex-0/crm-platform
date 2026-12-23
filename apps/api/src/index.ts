@@ -11,10 +11,13 @@ import { createEmailProvider } from "./infrastructure/email/email.factory.js";
 import { EmailOutboxService } from "./infrastructure/email/outbox.service.js";
 import { closeRedisClient, createRedisClient } from "./infrastructure/redis.js";
 import { runEmailOutboxSweep } from "./jobs/email-outbox.job.js";
+import { runRenewalAlertsSweep } from "./jobs/renewal-alerts.job.js";
 import { JobScheduler } from "./jobs/scheduler.js";
 import { runStaleDealsSweep } from "./jobs/stale-deals.job.js";
 import { runTaskReminderSweep } from "./jobs/task-reminders.job.js";
+import { AuditLogService } from "./modules/audit-recycle/audit-log.service.js";
 import { NotificationService } from "./modules/notifications/notification.service.js";
+import { RenewalService } from "./modules/renewals/renewal.service.js";
 import { StaleDealRiskService } from "./modules/scoring-risk/stale-deal-risk.service.js";
 import { RealtimeEventBus } from "./realtime/event-bus.js";
 import { createSocketServer, type SocketRuntime } from "./realtime/socket-server.js";
@@ -84,6 +87,16 @@ async function bootstrap(): Promise<void> {
     env.OUTBOX_MAX_ATTEMPTS,
     env.OUTBOX_BATCH_SIZE,
   );
+  const auditLogService = new AuditLogService(prisma, env.GRAPHQL_MAX_PAGE_SIZE);
+  const renewalService = new RenewalService(
+    prisma,
+    auditLogService,
+    notificationService,
+    outboxService,
+    eventBus,
+    env.WEB_PUBLIC_URL,
+    logger,
+  );
 
   const scheduler = new JobScheduler({
     env,
@@ -125,6 +138,18 @@ async function bootstrap(): Promise<void> {
           await runStaleDealsSweep({
             prisma,
             staleDealRiskService,
+            logger,
+          });
+        },
+      },
+      {
+        name: "renewal-alerts",
+        lockKey: "job:renewal-alerts",
+        cronExpression: env.RENEWAL_ALERT_CRON,
+        handler: async () => {
+          await runRenewalAlertsSweep({
+            prisma,
+            renewalService,
             logger,
           });
         },

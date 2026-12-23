@@ -8,6 +8,11 @@ export interface CompanyDto {
   normalizedPhone: string | null;
   address: string | null;
   notes: string | null;
+  lifecycleStatus: "PROSPECT" | "ACTIVE_CUSTOMER" | "CHURNED" | "INACTIVE";
+  contractStartDate: Date | null;
+  contractEndDate: Date | null;
+  expectedRenewalAmount: string | null;
+  renewalAlertTierSent: string | null;
   ownerId: string | null;
   version: number;
   deletedAt: Date | null;

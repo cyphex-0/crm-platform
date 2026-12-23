@@ -42,6 +42,7 @@ import { AiCopilotService } from "./modules/ai-copilot/ai-copilot.service.js";
 import { EmailTemplateService } from "./modules/email-engagement/email-template.service.js";
 import { createEmailTrackingRouter } from "./modules/email-engagement/email-tracking.routes.js";
 import { EmailTrackingService } from "./modules/email-engagement/email-tracking.service.js";
+import { RenewalService } from "./modules/renewals/renewal.service.js";
 import { createAttachmentRouter } from "./modules/attachments/attachment.route.js";
 import { AttachmentService } from "./modules/attachments/attachment.service.js";
 import {
@@ -191,6 +192,15 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     env.API_PUBLIC_URL,
     leadScoringService,
   );
+  const renewalService = new RenewalService(
+    prisma,
+    auditLogService,
+    notificationService,
+    outboxService,
+    eventBus,
+    env.WEB_PUBLIC_URL,
+    logger,
+  );
   const aiCopilotService = new AiCopilotService(
     prisma,
     aiGatewayService,
@@ -305,6 +315,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     aiCopilotService,
     emailTemplateService,
     emailTrackingService,
+    renewalService,
   };
 
   const app = express();

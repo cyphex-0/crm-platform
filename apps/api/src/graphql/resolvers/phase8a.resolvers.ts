@@ -5,6 +5,11 @@ import {
   previewRenderedTemplateInputSchema,
   updateEmailTemplateInputSchema,
 } from "../../modules/email-engagement/email-engagement.schema.js";
+import {
+  createRenewalDealInputSchema,
+  upcomingRenewalsFilterSchema,
+  updateCompanyLifecycleInputSchema,
+} from "../../modules/renewals/renewal.schema.js";
 import { requireGqlPermission } from "../auth-guards.js";
 import type { GraphQLContext } from "../context.js";
 
@@ -50,6 +55,19 @@ export const phase8aResolvers = {
         filter.limit,
       );
     },
+    upcomingRenewals: async (
+      _parent: unknown,
+      args: { withinDays?: number | null; includeOverdue?: boolean | null; limit?: number | null },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.COMPANIES_READ);
+      const filter = upcomingRenewalsFilterSchema.parse({
+        withinDays: args.withinDays ?? undefined,
+        includeOverdue: args.includeOverdue ?? undefined,
+        limit: args.limit ?? undefined,
+      });
+      return ctx.services.renewalService.listUpcomingRenewals(auth, filter);
+    },
   },
   Mutation: {
     createEmailTemplate: async (
@@ -80,6 +98,32 @@ export const phase8aResolvers = {
       const id = uuidSchema.parse(args.id);
       const result = await ctx.services.emailTemplateService.softDelete(auth, id, ctx.requestMeta);
       return { id: result.id, deletedAt: result.deletedAt, version: 1 };
+    },
+    updateCompanyLifecycle: async (
+      _parent: unknown,
+      args: { input: Record<string, unknown> },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.RENEWALS_MANAGE);
+      const input = updateCompanyLifecycleInputSchema.parse(args.input);
+      const updated = await ctx.services.renewalService.updateCompanyLifecycle(
+        auth,
+        input,
+        ctx.requestMeta,
+      );
+      return {
+        ...updated,
+        expectedRenewalAmount: updated.expectedRenewalAmount?.toFixed(2) ?? null,
+      };
+    },
+    createRenewalDeal: async (
+      _parent: unknown,
+      args: { input: Record<string, unknown> },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.RENEWALS_MANAGE);
+      const input = createRenewalDealInputSchema.parse(args.input);
+      return ctx.services.renewalService.createRenewalDeal(auth, input, ctx.requestMeta);
     },
   },
 };

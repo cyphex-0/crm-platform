@@ -87,16 +87,73 @@ export const phase8aTypeDefs = /* GraphQL */ `
     metadataJson: JSONObject
   }
 
+  enum CompanyLifecycleStatus {
+    PROSPECT
+    ACTIVE_CUSTOMER
+    CHURNED
+    INACTIVE
+  }
+
+  extend type Company {
+    lifecycleStatus: CompanyLifecycleStatus!
+    contractStartDate: Date
+    contractEndDate: Date
+    expectedRenewalAmount: Decimal
+    renewalAlertTierSent: String
+  }
+
+  extend type Deal {
+    sourceDealId: UUID
+  }
+
+  type UpcomingRenewal {
+    companyId: UUID!
+    companyName: String!
+    lifecycleStatus: CompanyLifecycleStatus!
+    contractStartDate: Date
+    contractEndDate: Date!
+    expectedRenewalAmount: Decimal
+    renewalAlertTierSent: String
+    daysRemaining: Int!
+    ownerId: UUID
+    version: Int!
+  }
+
+  input UpdateCompanyLifecycleInput {
+    companyId: UUID!
+    version: Int!
+    lifecycleStatus: CompanyLifecycleStatus!
+    contractStartDate: Date
+    contractEndDate: Date
+    expectedRenewalAmount: Decimal
+  }
+
+  input CreateRenewalDealInput {
+    companyId: UUID!
+    sourceDealId: UUID
+    contactId: UUID
+    stageId: UUID
+    title: String!
+    value: Decimal!
+    currency: String
+    expectedCloseDate: Date
+    ownerId: UUID
+    notes: String
+  }
+
   extend type Query {
     emailTemplates(category: String): [EmailTemplate!]!
     emailTemplate(id: UUID!): EmailTemplate
     previewRenderedTemplate(input: PreviewRenderedTemplateInput!): RenderedTemplatePreview!
     emailMessages(entityType: AiSummaryEntityType, entityId: UUID, limit: Int): [EmailMessageSummary!]!
+    upcomingRenewals(withinDays: Int, includeOverdue: Boolean, limit: Int): [UpcomingRenewal!]!
   }
 
   extend type Mutation {
     createEmailTemplate(input: CreateEmailTemplateInput!): EmailTemplate!
     updateEmailTemplate(id: UUID!, input: UpdateEmailTemplateInput!): EmailTemplate!
     softDeleteEmailTemplate(id: UUID!): SoftDeleteResult!
+    updateCompanyLifecycle(input: UpdateCompanyLifecycleInput!): Company!
+    createRenewalDeal(input: CreateRenewalDealInput!): Deal!
   }
 `;
