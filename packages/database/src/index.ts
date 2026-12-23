@@ -40,6 +40,8 @@ export {
   type Quotation,
   type QuotationLineItem,
   type WebLeadForm,
+  type AISummaryCache,
+  type AiUsageLog,
   SavedViewEntityType,
   NotificationType,
   RoutingStrategy,
@@ -51,5 +53,8 @@ export {
   QuotaPeriodType,
   QuotationStatus,
   DuplicatePolicy,
+  AiSummaryEntityType,
+  AiFeature,
+  AiUsageStatus,
 } from "@prisma/client";
 export { Pool, type PoolClient } from "pg";

@@ -5,6 +5,18 @@ enum EmailOutboxStatus {
   DEAD_LETTER
 }
 
+enum AiFeature {
+  EMAIL_DRAFT
+  INTERACTION_SUMMARY
+}
+
+enum AiUsageStatus {
+  SUCCEEDED
+  FAILED
+  RATE_LIMITED
+  CIRCUIT_OPEN
+}
+
 model JobExecutionLog {
   id             String    @id @default(uuid()) @db.Uuid
   jobName        String    @db.VarChar(100)
@@ -47,4 +59,24 @@ model EmailOutbox {
   @@index([status, nextAttemptAt])
   @@index([status, processingStartedAt])
   @@index([organizationId, createdAt(sort: Desc)])
+}
+
+model AiUsageLog {
+  id               String        @id @default(uuid()) @db.Uuid
+  organizationId   String        @db.Uuid
+  userId           String        @db.Uuid
+  feature          AiFeature
+  provider         String        @db.VarChar(40)
+  model            String        @db.VarChar(120)
+  promptTokens     Int?
+  completionTokens Int?
+  latencyMs        Int
+  status           AiUsageStatus
+  errorCode        String?       @db.VarChar(64)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation("AiUsageLogUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, userId, createdAt(sort: Desc)])
 }

@@ -130,6 +130,12 @@ enum DuplicatePolicy {
   CREATE_NEW_LEAD
 }
 
+enum AiSummaryEntityType {
+  LEAD
+  CONTACT
+  DEAL
+}
+
 model Company {
   id                    String                 @id @default(uuid()) @db.Uuid
   organizationId        String                 @db.Uuid
@@ -684,4 +690,20 @@ model WebLeadForm {
   createdBy    User         @relation("WebLeadFormCreator", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([organizationId, isActive])
+}
+
+model AISummaryCache {
+  id                   String              @id @default(uuid()) @db.Uuid
+  organizationId       String              @db.Uuid
+  entityType           AiSummaryEntityType
+  entityId             String              @db.Uuid
+  sourceLastActivityAt DateTime            @db.Timestamptz(6)
+  modelUsed            String              @db.VarChar(120)
+  summaryJson          Json                @db.JsonB
+  createdAt            DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime            @updatedAt @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, entityType, entityId])
 }
