@@ -9,6 +9,10 @@ export interface AnalyticsReportRouterDeps {
   analyticsService: AnalyticsService;
 }
 
+function sanitizeHeaderFilename(filename: string): string {
+  return filename.replace(/[\r\n"\\]/g, "_").slice(0, 180) || "report.pdf";
+}
+
 export function createAnalyticsReportRouter(deps: AnalyticsReportRouterDeps): Router {
   const router = Router();
   const requireAuth = createRequireAuth(deps.prisma);
@@ -39,7 +43,10 @@ export function createAnalyticsReportRouter(deps: AnalyticsReportRouterDeps): Ro
 
       const { buffer, filename } = await deps.analyticsService.exportPdfBuffer(req.auth!, filter);
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+      res.setHeader(
+        "Content-Disposition",
+        `attachment; filename="${sanitizeHeaderFilename(filename)}"`,
+      );
       res.setHeader("X-Content-Type-Options", "nosniff");
       res.setHeader("Cache-Control", "private, no-store");
       res.status(200).send(buffer);

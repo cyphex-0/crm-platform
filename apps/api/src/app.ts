@@ -329,10 +329,19 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const app = express();
   app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
-  // 1. Security headers
+  // 1. Security headers (strict API CSP in production; cross-origin CORP for logos/pixels)
   app.use(
     helmet({
-      contentSecurityPolicy: isProduction ? undefined : false,
+      contentSecurityPolicy: isProduction
+        ? {
+            directives: {
+              defaultSrc: ["'none'"],
+              frameAncestors: ["'none'"],
+              baseUri: ["'none'"],
+              formAction: ["'none'"],
+            },
+          }
+        : false,
       crossOriginResourcePolicy: { policy: "cross-origin" },
     }),
   );

@@ -246,7 +246,7 @@ export default function QuotasPage() {
 
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className={`h-full transition-all ${onTrack ? "bg-success" : "bg-primary"}`}
+                      className={`h-full transition-[width] ${onTrack ? "bg-success" : "bg-primary"}`}
                       style={{ width: `${pct}%` }}
                     />
                   </div>

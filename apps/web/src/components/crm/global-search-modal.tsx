@@ -175,7 +175,7 @@ export function GlobalSearchTrigger() {
             onKeyDown={handleDialogKeyDown}
             className="w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-2xl"
           >
-            <div className="flex items-center gap-3 border-b border-border px-4 py-3">
+            <div className="flex items-center gap-3 border-b border-border px-4 py-3 focus-within:ring-2 focus-within:ring-inset focus-within:ring-primary">
               <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <label htmlFor="global-search-input" className="sr-only">
                 Search leads, contacts, companies, and deals
@@ -205,7 +205,11 @@ export function GlobalSearchTrigger() {
               </button>
             </div>
 
-            <div className="max-h-96 overflow-y-auto p-2" id="global-search-listbox" role="listbox">
+            <div
+              className="max-h-96 overflow-y-auto overscroll-contain p-2"
+              id="global-search-listbox"
+              role="listbox"
+            >
               {debouncedQuery.length === 0 ? (
                 <p className="px-3 py-8 text-center text-sm text-muted-foreground">
                   Type to search across Leads, Contacts, Companies, and Deals.

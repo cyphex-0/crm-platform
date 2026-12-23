@@ -268,7 +268,7 @@ export default function DashboardPage() {
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                         <div
-                          className={`h-full transition-all ${
+                          className={`h-full transition-[width] ${
                             onTrack ? "bg-success" : "bg-primary"
                           }`}
                           style={{ width: `${pct}%` }}
