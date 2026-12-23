@@ -6,6 +6,7 @@ import type {
   Organization,
   PipelineStage,
   Prisma,
+  QuotationLineItem,
   User,
   WinLossReason,
 } from "@bizpilot/database";
@@ -59,6 +60,11 @@ export interface AppDataLoaders {
   >;
   readonly attachmentsByEntityLoader: DataLoader<TenantEntityKey, Attachment[], string>;
   readonly dealStageHistoryByDealLoader: DataLoader<TenantEntityKey, DealStageHistory[], string>;
+  readonly quotationLineItemsByQuotationLoader: DataLoader<
+    TenantEntityKey,
+    QuotationLineItem[],
+    string
+  >;
   readonly openTasksCountLoader: DataLoader<TenantEntityKey, number, string>;
   readonly firstTimelinePageByEntityLoader: DataLoader<TenantEntityKey, TimelineCursorPage, string>;
 }
@@ -503,5 +509,36 @@ export function createDataLoaders(deps: DataLoaderRegistryDeps): AppDataLoaders 
     ),
     openTasksCountLoader,
     firstTimelinePageByEntityLoader,
+    quotationLineItemsByQuotationLoader: new DataLoader<
+      TenantEntityKey,
+      QuotationLineItem[],
+      string
+    >(
+      async (keys) => {
+        const organizationId = deps.organizationId;
+        if (!organizationId) return keys.map(() => []);
+        const quotationIds = Array.from(
+          new Set(keys.filter((key) => key.orgId === organizationId).map((key) => key.id)),
+        );
+        const rows =
+          quotationIds.length > 0
+            ? await deps.prisma.quotationLineItem.findMany({
+                where: {
+                  quotationId: { in: quotationIds },
+                  quotation: { organizationId },
+                },
+                orderBy: [{ sortOrder: "asc" }, { id: "asc" }],
+              })
+            : [];
+        const grouped = new Map<string, QuotationLineItem[]>();
+        for (const row of rows) {
+          const list = grouped.get(row.quotationId) ?? [];
+          list.push(row);
+          grouped.set(row.quotationId, list);
+        }
+        return keys.map((key) => (key.orgId === organizationId ? (grouped.get(key.id) ?? []) : []));
+      },
+      { cacheKeyFn: (key) => `${key.orgId}:${key.id}` },
+    ),
   };
 }

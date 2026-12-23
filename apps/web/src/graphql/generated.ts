@@ -191,6 +191,41 @@ export enum BulkTagMode {
   Remove = 'REMOVE'
 }
 
+export type CatalogItem = {
+  __typename?: 'CatalogItem';
+  category?: Maybe<Scalars['String']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  currency: Scalars['String']['output'];
+  defaultTaxRate: Scalars['Decimal']['output'];
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  description?: Maybe<Scalars['String']['output']>;
+  id: Scalars['UUID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  maxDiscountPercent: Scalars['Decimal']['output'];
+  name: Scalars['String']['output'];
+  organizationId: Scalars['UUID']['output'];
+  sku: Scalars['String']['output'];
+  unit: Scalars['String']['output'];
+  unitPrice: Scalars['Decimal']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  version: Scalars['Int']['output'];
+};
+
+export type CatalogItemFilterInput = {
+  category?: InputMaybe<Scalars['String']['input']>;
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type CatalogItemPage = {
+  __typename?: 'CatalogItemPage';
+  items: Array<CatalogItem>;
+  page: Scalars['Int']['output'];
+  pageSize: Scalars['Int']['output'];
+  totalCount: Scalars['Int']['output'];
+  totalPages: Scalars['Int']['output'];
+};
+
 export type Company = {
   __typename?: 'Company';
   address?: Maybe<Scalars['String']['output']>;
@@ -313,6 +348,19 @@ export type CreateActivityInput = {
   type: ActivityType;
 };
 
+export type CreateCatalogItemInput = {
+  category?: InputMaybe<Scalars['String']['input']>;
+  currency?: InputMaybe<Scalars['String']['input']>;
+  defaultTaxRate?: InputMaybe<Scalars['Decimal']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  maxDiscountPercent?: InputMaybe<Scalars['Decimal']['input']>;
+  name: Scalars['String']['input'];
+  sku: Scalars['String']['input'];
+  unit: Scalars['String']['input'];
+  unitPrice: Scalars['Decimal']['input'];
+};
+
 export type CreateCompanyInput = {
   address?: InputMaybe<Scalars['String']['input']>;
   industry?: InputMaybe<Scalars['String']['input']>;
@@ -377,6 +425,19 @@ export type CreatePipelineStageInput = {
   winProbability: Scalars['Decimal']['input'];
 };
 
+export type CreateQuotationInput = {
+  companyId?: InputMaybe<Scalars['UUID']['input']>;
+  contactId?: InputMaybe<Scalars['UUID']['input']>;
+  currency?: InputMaybe<Scalars['String']['input']>;
+  dealId: Scalars['UUID']['input'];
+  lineItems: Array<QuotationLineItemInput>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  overrideReason?: InputMaybe<Scalars['String']['input']>;
+  paymentTerms?: InputMaybe<Scalars['String']['input']>;
+  syncDealAmount?: InputMaybe<Scalars['Boolean']['input']>;
+  validUntil?: InputMaybe<Scalars['Date']['input']>;
+};
+
 export type CreateSavedViewInput = {
   columnsJson?: InputMaybe<Array<Scalars['String']['input']>>;
   entityType: SavedViewEntityType;
@@ -398,6 +459,19 @@ export type CreateTaskInput = {
   reminderMinutesBefore?: InputMaybe<Scalars['Int']['input']>;
   title: Scalars['String']['input'];
   type: TaskType;
+};
+
+export type CreateWebLeadFormInput = {
+  allowedOriginsJson?: InputMaybe<Array<Scalars['String']['input']>>;
+  autoAssign?: InputMaybe<Scalars['Boolean']['input']>;
+  defaultSource?: InputMaybe<LeadSource>;
+  duplicatePolicy?: InputMaybe<DuplicatePolicy>;
+  fieldsSchemaJson: Array<WebFormFieldConfigInput>;
+  honeypotFieldName?: InputMaybe<Scalars['String']['input']>;
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  name: Scalars['String']['input'];
+  routingRuleId?: InputMaybe<Scalars['UUID']['input']>;
+  stylingJson?: InputMaybe<WebFormStylingConfigInput>;
 };
 
 export type CrossEntityLeadDuplicateMatch = {
@@ -577,6 +651,11 @@ export type DeleteSavedViewResult = {
   deleted: Scalars['Boolean']['output'];
   id: Scalars['UUID']['output'];
 };
+
+export enum DuplicatePolicy {
+  AttachNoteAndNotify = 'ATTACH_NOTE_AND_NOTIFY',
+  CreateNewLead = 'CREATE_NEW_LEAD'
+}
 
 export type GlobalSearchItem = {
   __typename?: 'GlobalSearchItem';
@@ -805,13 +884,16 @@ export type Mutation = {
   completeTask: Task;
   convertLeadToDeal: LeadConversionResult;
   createActivity: Activity;
+  createCatalogItem: CatalogItem;
   createCompany: Company;
   createContact: Contact;
   createDeal: Deal;
   createLead: LeadCreateResult;
   createPipelineStage: PipelineStage;
+  createQuotation: Quotation;
   createSavedView: SavedView;
   createTask: Task;
+  createWebLeadForm: WebLeadFormWithSecret;
   deactivatePipelineStage: DeactivateStageResult;
   deactivateUser: DeactivateUserResult;
   deleteActivity: SoftDeleteResult;
@@ -821,6 +903,8 @@ export type Mutation = {
   deleteLead: SoftDeleteResult;
   deleteSalesQuota: Scalars['Boolean']['output'];
   deleteSavedView: DeleteSavedViewResult;
+  deleteWebLeadForm: Scalars['Boolean']['output'];
+  generateQuotationShareToken: Quotation;
   inviteUser: Invitation;
   linkContactCompany: Contact;
   linkContactToCompany: Scalars['Boolean']['output'];
@@ -834,16 +918,21 @@ export type Mutation = {
   reassignLeadOwner: Lead;
   reorderPipelineStages: Array<PipelineStage>;
   restoreSoftDeletedRecord: RecycleBinActionResult;
+  reviseQuotation: Quotation;
   revokeInvitation: Invitation;
+  rotateWebLeadFormSecret: WebLeadFormWithSecret;
   softDeleteActivity: SoftDeleteResult;
   softDeleteAttachment: SoftDeleteResult;
+  softDeleteCatalogItem: SoftDeleteResult;
   softDeleteCompany: SoftDeleteResult;
   softDeleteContact: SoftDeleteResult;
   softDeleteDeal: SoftDeleteResult;
+  softDeleteQuotation: SoftDeleteResult;
   softDeleteTask: SoftDeleteResult;
   toggleMyRoutingAvailability: User;
   updateActivity: Activity;
   updateActivityNote: Activity;
+  updateCatalogItem: CatalogItem;
   updateCompany: Company;
   updateContact: Contact;
   updateDeal: Deal;
@@ -852,9 +941,11 @@ export type Mutation = {
   updateOrganizationProfile: Organization;
   updateOrganizationSettings: OrganizationSettings;
   updatePipelineStage: PipelineStage;
+  updateQuotationStatus: Quotation;
   updateSavedView: SavedView;
   updateTask: Task;
   updateUserRole: User;
+  updateWebLeadForm: WebLeadForm;
   upsertCurrencyRate: OrganizationCurrencyRate;
   upsertRoutingRule: RoutingRule;
   upsertSalesQuota: SalesQuota;
@@ -900,6 +991,11 @@ export type MutationCreateActivityArgs = {
 };
 
 
+export type MutationCreateCatalogItemArgs = {
+  input: CreateCatalogItemInput;
+};
+
+
 export type MutationCreateCompanyArgs = {
   input: CreateCompanyInput;
 };
@@ -925,6 +1021,11 @@ export type MutationCreatePipelineStageArgs = {
 };
 
 
+export type MutationCreateQuotationArgs = {
+  input: CreateQuotationInput;
+};
+
+
 export type MutationCreateSavedViewArgs = {
   input: CreateSavedViewInput;
 };
@@ -932,6 +1033,11 @@ export type MutationCreateSavedViewArgs = {
 
 export type MutationCreateTaskArgs = {
   input: CreateTaskInput;
+};
+
+
+export type MutationCreateWebLeadFormArgs = {
+  input: CreateWebLeadFormInput;
 };
 
 
@@ -982,6 +1088,16 @@ export type MutationDeleteSalesQuotaArgs = {
 
 
 export type MutationDeleteSavedViewArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationDeleteWebLeadFormArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type MutationGenerateQuotationShareTokenArgs = {
   id: Scalars['UUID']['input'];
 };
 
@@ -1055,8 +1171,18 @@ export type MutationRestoreSoftDeletedRecordArgs = {
 };
 
 
+export type MutationReviseQuotationArgs = {
+  input: ReviseQuotationInput;
+};
+
+
 export type MutationRevokeInvitationArgs = {
   invitationId: Scalars['UUID']['input'];
+};
+
+
+export type MutationRotateWebLeadFormSecretArgs = {
+  id: Scalars['UUID']['input'];
 };
 
 
@@ -1067,6 +1193,12 @@ export type MutationSoftDeleteActivityArgs = {
 
 export type MutationSoftDeleteAttachmentArgs = {
   id: Scalars['UUID']['input'];
+};
+
+
+export type MutationSoftDeleteCatalogItemArgs = {
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
 };
 
 
@@ -1085,6 +1217,11 @@ export type MutationSoftDeleteContactArgs = {
 export type MutationSoftDeleteDealArgs = {
   id: Scalars['UUID']['input'];
   version: Scalars['Int']['input'];
+};
+
+
+export type MutationSoftDeleteQuotationArgs = {
+  id: Scalars['UUID']['input'];
 };
 
 
@@ -1108,6 +1245,12 @@ export type MutationUpdateActivityArgs = {
 export type MutationUpdateActivityNoteArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateActivityNoteInput;
+};
+
+
+export type MutationUpdateCatalogItemArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateCatalogItemInput;
 };
 
 
@@ -1156,6 +1299,12 @@ export type MutationUpdatePipelineStageArgs = {
 };
 
 
+export type MutationUpdateQuotationStatusArgs = {
+  id: Scalars['UUID']['input'];
+  status: QuotationStatus;
+};
+
+
 export type MutationUpdateSavedViewArgs = {
   id: Scalars['UUID']['input'];
   input: UpdateSavedViewInput;
@@ -1171,6 +1320,12 @@ export type MutationUpdateTaskArgs = {
 export type MutationUpdateUserRoleArgs = {
   role: UserRole;
   userId: Scalars['UUID']['input'];
+};
+
+
+export type MutationUpdateWebLeadFormArgs = {
+  id: Scalars['UUID']['input'];
+  input: UpdateWebLeadFormInput;
 };
 
 
@@ -1355,6 +1510,7 @@ export type Query = {
   activities: ActivityPage;
   activity?: Maybe<Activity>;
   auditLogs: AuditLogPage;
+  catalogItems: CatalogItemPage;
   companies: CompanyPage;
   company?: Maybe<Company>;
   company360?: Maybe<Company360>;
@@ -1379,6 +1535,8 @@ export type Query = {
   pipelineBoard: PipelineBoard;
   pipelineStages: Array<PipelineStage>;
   quotaLeaderboard: Array<QuotaProgress>;
+  quotation: Quotation;
+  quotationsByDeal: Array<Quotation>;
   recycleBinItems: RecycleBinPage;
   routingRules: Array<RoutingRule>;
   salesQuotas: Array<SalesQuota>;
@@ -1388,6 +1546,8 @@ export type Query = {
   task: Task;
   tasks: TaskPage;
   unreadNotificationCount: Scalars['Int']['output'];
+  webLeadForm: WebLeadForm;
+  webLeadForms: Array<WebLeadForm>;
   winLossReasons: Array<WinLossReason>;
 };
 
@@ -1410,6 +1570,12 @@ export type QueryActivityArgs = {
 
 export type QueryAuditLogsArgs = {
   filter?: InputMaybe<AuditLogsFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+};
+
+
+export type QueryCatalogItemsArgs = {
+  filter?: InputMaybe<CatalogItemFilterInput>;
   pagination?: InputMaybe<OffsetPaginationInput>;
 };
 
@@ -1522,6 +1688,16 @@ export type QueryQuotaLeaderboardArgs = {
 };
 
 
+export type QueryQuotationArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
+export type QueryQuotationsByDealArgs = {
+  dealId: Scalars['UUID']['input'];
+};
+
+
 export type QueryRecycleBinItemsArgs = {
   entityType: RecycleBinEntityType;
   pagination?: InputMaybe<OffsetPaginationInput>;
@@ -1557,6 +1733,11 @@ export type QueryTasksArgs = {
 };
 
 
+export type QueryWebLeadFormArgs = {
+  id: Scalars['UUID']['input'];
+};
+
+
 export type QueryWinLossReasonsArgs = {
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
   type?: InputMaybe<WinLossType>;
@@ -1581,6 +1762,81 @@ export type QuotaProgress = {
 export enum QuotaScope {
   Individual = 'INDIVIDUAL',
   Team = 'TEAM'
+}
+
+export type Quotation = {
+  __typename?: 'Quotation';
+  company?: Maybe<Company>;
+  companyId?: Maybe<Scalars['UUID']['output']>;
+  contact?: Maybe<Contact>;
+  contactId?: Maybe<Scalars['UUID']['output']>;
+  createdAt: Scalars['DateTime']['output'];
+  createdBy?: Maybe<User>;
+  createdById: Scalars['UUID']['output'];
+  currency: Scalars['String']['output'];
+  deal?: Maybe<Deal>;
+  dealId: Scalars['UUID']['output'];
+  deletedAt?: Maybe<Scalars['DateTime']['output']>;
+  discountTotal: Scalars['Decimal']['output'];
+  exchangeRateToBase: Scalars['Decimal']['output'];
+  grandTotal: Scalars['Decimal']['output'];
+  grandTotalBase: Scalars['Decimal']['output'];
+  id: Scalars['UUID']['output'];
+  lineItems: Array<QuotationLineItem>;
+  notes?: Maybe<Scalars['String']['output']>;
+  organizationId: Scalars['UUID']['output'];
+  paymentTerms?: Maybe<Scalars['String']['output']>;
+  publicShareToken?: Maybe<Scalars['String']['output']>;
+  quoteGroupId: Scalars['UUID']['output'];
+  quoteNumber: Scalars['String']['output'];
+  status: QuotationStatus;
+  subtotal: Scalars['Decimal']['output'];
+  syncDealAmount: Scalars['Boolean']['output'];
+  taxTotal: Scalars['Decimal']['output'];
+  updatedAt: Scalars['DateTime']['output'];
+  validUntil?: Maybe<Scalars['Date']['output']>;
+  version: Scalars['Int']['output'];
+};
+
+export type QuotationLineItem = {
+  __typename?: 'QuotationLineItem';
+  catalogItemId?: Maybe<Scalars['UUID']['output']>;
+  descriptionSnapshot?: Maybe<Scalars['String']['output']>;
+  discountPercent: Scalars['Decimal']['output'];
+  id: Scalars['UUID']['output'];
+  lineDiscount: Scalars['Decimal']['output'];
+  lineSubtotal: Scalars['Decimal']['output'];
+  lineTax: Scalars['Decimal']['output'];
+  lineTotal: Scalars['Decimal']['output'];
+  nameSnapshot: Scalars['String']['output'];
+  quantity: Scalars['Decimal']['output'];
+  quotationId: Scalars['UUID']['output'];
+  skuSnapshot?: Maybe<Scalars['String']['output']>;
+  sortOrder: Scalars['Int']['output'];
+  taxRate: Scalars['Decimal']['output'];
+  unitPrice: Scalars['Decimal']['output'];
+  unitSnapshot: Scalars['String']['output'];
+};
+
+export type QuotationLineItemInput = {
+  catalogItemId?: InputMaybe<Scalars['UUID']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  discountPercent?: InputMaybe<Scalars['Decimal']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  quantity: Scalars['Decimal']['input'];
+  sku?: InputMaybe<Scalars['String']['input']>;
+  taxRate?: InputMaybe<Scalars['Decimal']['input']>;
+  unit?: InputMaybe<Scalars['String']['input']>;
+  unitPrice?: InputMaybe<Scalars['Decimal']['input']>;
+};
+
+export enum QuotationStatus {
+  Accepted = 'ACCEPTED',
+  Draft = 'DRAFT',
+  Expired = 'EXPIRED',
+  Rejected = 'REJECTED',
+  Sent = 'SENT',
+  Viewed = 'VIEWED'
 }
 
 export type RecycleBinActionResult = {
@@ -1627,6 +1883,17 @@ export enum RepVisibilityScope {
   OwnAssigned = 'OWN_ASSIGNED',
   TeamAll = 'TEAM_ALL'
 }
+
+export type ReviseQuotationInput = {
+  currency?: InputMaybe<Scalars['String']['input']>;
+  lineItems: Array<QuotationLineItemInput>;
+  notes?: InputMaybe<Scalars['String']['input']>;
+  overrideReason?: InputMaybe<Scalars['String']['input']>;
+  paymentTerms?: InputMaybe<Scalars['String']['input']>;
+  sourceQuotationId: Scalars['UUID']['input'];
+  syncDealAmount?: InputMaybe<Scalars['Boolean']['input']>;
+  validUntil?: InputMaybe<Scalars['Date']['input']>;
+};
 
 export type RolePolicies = {
   __typename?: 'RolePolicies';
@@ -1847,6 +2114,20 @@ export type UpdateActivityNoteInput = {
   subject?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type UpdateCatalogItemInput = {
+  category?: InputMaybe<Scalars['String']['input']>;
+  currency?: InputMaybe<Scalars['String']['input']>;
+  defaultTaxRate?: InputMaybe<Scalars['Decimal']['input']>;
+  description?: InputMaybe<Scalars['String']['input']>;
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  maxDiscountPercent?: InputMaybe<Scalars['Decimal']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  sku?: InputMaybe<Scalars['String']['input']>;
+  unit?: InputMaybe<Scalars['String']['input']>;
+  unitPrice?: InputMaybe<Scalars['Decimal']['input']>;
+  version: Scalars['Int']['input'];
+};
+
 export type UpdateCompanyInput = {
   address?: InputMaybe<Scalars['String']['input']>;
   industry?: InputMaybe<Scalars['String']['input']>;
@@ -1964,6 +2245,19 @@ export type UpdateTaskInput = {
   version: Scalars['Int']['input'];
 };
 
+export type UpdateWebLeadFormInput = {
+  allowedOriginsJson?: InputMaybe<Array<Scalars['String']['input']>>;
+  autoAssign?: InputMaybe<Scalars['Boolean']['input']>;
+  defaultSource?: InputMaybe<LeadSource>;
+  duplicatePolicy?: InputMaybe<DuplicatePolicy>;
+  fieldsSchemaJson?: InputMaybe<Array<WebFormFieldConfigInput>>;
+  honeypotFieldName?: InputMaybe<Scalars['String']['input']>;
+  isActive?: InputMaybe<Scalars['Boolean']['input']>;
+  name?: InputMaybe<Scalars['String']['input']>;
+  routingRuleId?: InputMaybe<Scalars['UUID']['input']>;
+  stylingJson?: InputMaybe<WebFormStylingConfigInput>;
+};
+
 export type UpsertCurrencyRateInput = {
   currencyCode: Scalars['String']['input'];
   rateToBase: Scalars['Decimal']['input'];
@@ -2028,6 +2322,76 @@ export enum UserStatus {
   Deactivated = 'DEACTIVATED',
   Invited = 'INVITED'
 }
+
+export type WebFormFieldConfig = {
+  __typename?: 'WebFormFieldConfig';
+  enabled: Scalars['Boolean']['output'];
+  key: Scalars['String']['output'];
+  label: Scalars['String']['output'];
+  placeholder?: Maybe<Scalars['String']['output']>;
+  required: Scalars['Boolean']['output'];
+  type: WebFormFieldType;
+};
+
+export type WebFormFieldConfigInput = {
+  enabled?: InputMaybe<Scalars['Boolean']['input']>;
+  key: Scalars['String']['input'];
+  label: Scalars['String']['input'];
+  placeholder?: InputMaybe<Scalars['String']['input']>;
+  required?: InputMaybe<Scalars['Boolean']['input']>;
+  type: WebFormFieldType;
+};
+
+export enum WebFormFieldType {
+  Email = 'email',
+  Phone = 'phone',
+  Text = 'text',
+  Textarea = 'textarea'
+}
+
+export type WebFormStylingConfig = {
+  __typename?: 'WebFormStylingConfig';
+  accentColor: Scalars['String']['output'];
+  buttonLabel: Scalars['String']['output'];
+  heading: Scalars['String']['output'];
+  subheading: Scalars['String']['output'];
+  thankYouMessage: Scalars['String']['output'];
+};
+
+export type WebFormStylingConfigInput = {
+  accentColor?: InputMaybe<Scalars['String']['input']>;
+  buttonLabel?: InputMaybe<Scalars['String']['input']>;
+  heading?: InputMaybe<Scalars['String']['input']>;
+  subheading?: InputMaybe<Scalars['String']['input']>;
+  thankYouMessage?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type WebLeadForm = {
+  __typename?: 'WebLeadForm';
+  allowedOriginsJson: Array<Scalars['String']['output']>;
+  autoAssign: Scalars['Boolean']['output'];
+  createdAt: Scalars['DateTime']['output'];
+  createdById: Scalars['UUID']['output'];
+  defaultSource: LeadSource;
+  duplicatePolicy: DuplicatePolicy;
+  fieldsSchemaJson: Array<WebFormFieldConfig>;
+  honeypotFieldName: Scalars['String']['output'];
+  id: Scalars['UUID']['output'];
+  isActive: Scalars['Boolean']['output'];
+  name: Scalars['String']['output'];
+  organizationId: Scalars['UUID']['output'];
+  publicKey: Scalars['String']['output'];
+  routingRuleId?: Maybe<Scalars['UUID']['output']>;
+  stylingJson: WebFormStylingConfig;
+  updatedAt: Scalars['DateTime']['output'];
+  webhookSecretPreview: Scalars['String']['output'];
+};
+
+export type WebLeadFormWithSecret = {
+  __typename?: 'WebLeadFormWithSecret';
+  form: WebLeadForm;
+  webhookSecretOnce: Scalars['String']['output'];
+};
 
 export type WinLossReason = {
   __typename?: 'WinLossReason';
@@ -2655,6 +3019,114 @@ export type DeleteSalesQuotaMutationVariables = Exact<{
 
 
 export type DeleteSalesQuotaMutation = { __typename?: 'Mutation', deleteSalesQuota: boolean };
+
+export type CatalogItemsQueryVariables = Exact<{
+  filter?: InputMaybe<CatalogItemFilterInput>;
+  pagination?: InputMaybe<OffsetPaginationInput>;
+}>;
+
+
+export type CatalogItemsQuery = { __typename?: 'Query', catalogItems: { __typename?: 'CatalogItemPage', totalCount: number, page: number, pageSize: number, totalPages: number, items: Array<{ __typename?: 'CatalogItem', id: string, organizationId: string, sku: string, name: string, description?: string | null, category?: string | null, unit: string, unitPrice: string, currency: string, defaultTaxRate: string, maxDiscountPercent: string, isActive: boolean, version: number, createdAt: string, updatedAt: string }> } };
+
+export type CreateCatalogItemMutationVariables = Exact<{
+  input: CreateCatalogItemInput;
+}>;
+
+
+export type CreateCatalogItemMutation = { __typename?: 'Mutation', createCatalogItem: { __typename?: 'CatalogItem', id: string, sku: string, name: string, unitPrice: string, currency: string, defaultTaxRate: string, maxDiscountPercent: string, isActive: boolean, version: number } };
+
+export type UpdateCatalogItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateCatalogItemInput;
+}>;
+
+
+export type UpdateCatalogItemMutation = { __typename?: 'Mutation', updateCatalogItem: { __typename?: 'CatalogItem', id: string, sku: string, name: string, unitPrice: string, currency: string, defaultTaxRate: string, maxDiscountPercent: string, isActive: boolean, version: number } };
+
+export type SoftDeleteCatalogItemMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  version: Scalars['Int']['input'];
+}>;
+
+
+export type SoftDeleteCatalogItemMutation = { __typename?: 'Mutation', softDeleteCatalogItem: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string } };
+
+export type QuotationsByDealQueryVariables = Exact<{
+  dealId: Scalars['UUID']['input'];
+}>;
+
+
+export type QuotationsByDealQuery = { __typename?: 'Query', quotationsByDeal: Array<{ __typename?: 'Quotation', id: string, quoteGroupId: string, quoteNumber: string, version: number, publicShareToken?: string | null, dealId: string, companyId?: string | null, contactId?: string | null, status: QuotationStatus, currency: string, exchangeRateToBase: string, subtotal: string, discountTotal: string, taxTotal: string, grandTotal: string, grandTotalBase: string, validUntil?: string | null, paymentTerms?: string | null, notes?: string | null, syncDealAmount: boolean, createdAt: string, updatedAt: string, createdBy?: { __typename?: 'User', id: string, fullName: string } | null, lineItems: Array<{ __typename?: 'QuotationLineItem', id: string, catalogItemId?: string | null, sortOrder: number, skuSnapshot?: string | null, nameSnapshot: string, descriptionSnapshot?: string | null, unitSnapshot: string, quantity: string, unitPrice: string, discountPercent: string, taxRate: string, lineSubtotal: string, lineDiscount: string, lineTax: string, lineTotal: string }> }> };
+
+export type CreateQuotationMutationVariables = Exact<{
+  input: CreateQuotationInput;
+}>;
+
+
+export type CreateQuotationMutation = { __typename?: 'Mutation', createQuotation: { __typename?: 'Quotation', id: string, quoteNumber: string, version: number, status: QuotationStatus, grandTotal: string, currency: string } };
+
+export type ReviseQuotationMutationVariables = Exact<{
+  input: ReviseQuotationInput;
+}>;
+
+
+export type ReviseQuotationMutation = { __typename?: 'Mutation', reviseQuotation: { __typename?: 'Quotation', id: string, quoteNumber: string, version: number, status: QuotationStatus, grandTotal: string, currency: string } };
+
+export type UpdateQuotationStatusMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  status: QuotationStatus;
+}>;
+
+
+export type UpdateQuotationStatusMutation = { __typename?: 'Mutation', updateQuotationStatus: { __typename?: 'Quotation', id: string, status: QuotationStatus } };
+
+export type GenerateQuotationShareTokenMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type GenerateQuotationShareTokenMutation = { __typename?: 'Mutation', generateQuotationShareToken: { __typename?: 'Quotation', id: string, publicShareToken?: string | null } };
+
+export type SoftDeleteQuotationMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type SoftDeleteQuotationMutation = { __typename?: 'Mutation', softDeleteQuotation: { __typename?: 'SoftDeleteResult', id: string, deletedAt: string } };
+
+export type WebLeadFormsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type WebLeadFormsQuery = { __typename?: 'Query', webLeadForms: Array<{ __typename?: 'WebLeadForm', id: string, name: string, publicKey: string, webhookSecretPreview: string, allowedOriginsJson: Array<string>, defaultSource: LeadSource, routingRuleId?: string | null, autoAssign: boolean, duplicatePolicy: DuplicatePolicy, honeypotFieldName: string, isActive: boolean, createdAt: string, updatedAt: string, fieldsSchemaJson: Array<{ __typename?: 'WebFormFieldConfig', key: string, label: string, type: WebFormFieldType, required: boolean, placeholder?: string | null, enabled: boolean }>, stylingJson: { __typename?: 'WebFormStylingConfig', heading: string, subheading: string, buttonLabel: string, accentColor: string, thankYouMessage: string } }> };
+
+export type CreateWebLeadFormMutationVariables = Exact<{
+  input: CreateWebLeadFormInput;
+}>;
+
+
+export type CreateWebLeadFormMutation = { __typename?: 'Mutation', createWebLeadForm: { __typename?: 'WebLeadFormWithSecret', webhookSecretOnce: string, form: { __typename?: 'WebLeadForm', id: string, name: string, publicKey: string, webhookSecretPreview: string, isActive: boolean } } };
+
+export type UpdateWebLeadFormMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+  input: UpdateWebLeadFormInput;
+}>;
+
+
+export type UpdateWebLeadFormMutation = { __typename?: 'Mutation', updateWebLeadForm: { __typename?: 'WebLeadForm', id: string, name: string, isActive: boolean, updatedAt: string } };
+
+export type RotateWebLeadFormSecretMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type RotateWebLeadFormSecretMutation = { __typename?: 'Mutation', rotateWebLeadFormSecret: { __typename?: 'WebLeadFormWithSecret', webhookSecretOnce: string, form: { __typename?: 'WebLeadForm', id: string, webhookSecretPreview: string } } };
+
+export type DeleteWebLeadFormMutationVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type DeleteWebLeadFormMutation = { __typename?: 'Mutation', deleteWebLeadForm: boolean };
 
 export type PipelineStagesQueryVariables = Exact<{
   includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
@@ -6882,6 +7354,666 @@ export function useDeleteSalesQuotaMutation(baseOptions?: Apollo.MutationHookOpt
 export type DeleteSalesQuotaMutationHookResult = ReturnType<typeof useDeleteSalesQuotaMutation>;
 export type DeleteSalesQuotaMutationResult = Apollo.MutationResult<DeleteSalesQuotaMutation>;
 export type DeleteSalesQuotaMutationOptions = Apollo.BaseMutationOptions<DeleteSalesQuotaMutation, DeleteSalesQuotaMutationVariables>;
+export const CatalogItemsDocument = gql`
+    query CatalogItems($filter: CatalogItemFilterInput, $pagination: OffsetPaginationInput) {
+  catalogItems(filter: $filter, pagination: $pagination) {
+    items {
+      id
+      organizationId
+      sku
+      name
+      description
+      category
+      unit
+      unitPrice
+      currency
+      defaultTaxRate
+      maxDiscountPercent
+      isActive
+      version
+      createdAt
+      updatedAt
+    }
+    totalCount
+    page
+    pageSize
+    totalPages
+  }
+}
+    `;
+
+/**
+ * __useCatalogItemsQuery__
+ *
+ * To run a query within a React component, call `useCatalogItemsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useCatalogItemsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useCatalogItemsQuery({
+ *   variables: {
+ *      filter: // value for 'filter'
+ *      pagination: // value for 'pagination'
+ *   },
+ * });
+ */
+export function useCatalogItemsQuery(baseOptions?: Apollo.QueryHookOptions<CatalogItemsQuery, CatalogItemsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<CatalogItemsQuery, CatalogItemsQueryVariables>(CatalogItemsDocument, options);
+      }
+export function useCatalogItemsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<CatalogItemsQuery, CatalogItemsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<CatalogItemsQuery, CatalogItemsQueryVariables>(CatalogItemsDocument, options);
+        }
+// @ts-ignore
+export function useCatalogItemsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<CatalogItemsQuery, CatalogItemsQueryVariables>): Apollo.UseSuspenseQueryResult<CatalogItemsQuery, CatalogItemsQueryVariables>;
+export function useCatalogItemsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CatalogItemsQuery, CatalogItemsQueryVariables>): Apollo.UseSuspenseQueryResult<CatalogItemsQuery | undefined, CatalogItemsQueryVariables>;
+export function useCatalogItemsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<CatalogItemsQuery, CatalogItemsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<CatalogItemsQuery, CatalogItemsQueryVariables>(CatalogItemsDocument, options);
+        }
+export type CatalogItemsQueryHookResult = ReturnType<typeof useCatalogItemsQuery>;
+export type CatalogItemsLazyQueryHookResult = ReturnType<typeof useCatalogItemsLazyQuery>;
+export type CatalogItemsSuspenseQueryHookResult = ReturnType<typeof useCatalogItemsSuspenseQuery>;
+export type CatalogItemsQueryResult = Apollo.QueryResult<CatalogItemsQuery, CatalogItemsQueryVariables>;
+export const CreateCatalogItemDocument = gql`
+    mutation CreateCatalogItem($input: CreateCatalogItemInput!) {
+  createCatalogItem(input: $input) {
+    id
+    sku
+    name
+    unitPrice
+    currency
+    defaultTaxRate
+    maxDiscountPercent
+    isActive
+    version
+  }
+}
+    `;
+export type CreateCatalogItemMutationFn = Apollo.MutationFunction<CreateCatalogItemMutation, CreateCatalogItemMutationVariables>;
+
+/**
+ * __useCreateCatalogItemMutation__
+ *
+ * To run a mutation, you first call `useCreateCatalogItemMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateCatalogItemMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createCatalogItemMutation, { data, loading, error }] = useCreateCatalogItemMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateCatalogItemMutation(baseOptions?: Apollo.MutationHookOptions<CreateCatalogItemMutation, CreateCatalogItemMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateCatalogItemMutation, CreateCatalogItemMutationVariables>(CreateCatalogItemDocument, options);
+      }
+export type CreateCatalogItemMutationHookResult = ReturnType<typeof useCreateCatalogItemMutation>;
+export type CreateCatalogItemMutationResult = Apollo.MutationResult<CreateCatalogItemMutation>;
+export type CreateCatalogItemMutationOptions = Apollo.BaseMutationOptions<CreateCatalogItemMutation, CreateCatalogItemMutationVariables>;
+export const UpdateCatalogItemDocument = gql`
+    mutation UpdateCatalogItem($id: UUID!, $input: UpdateCatalogItemInput!) {
+  updateCatalogItem(id: $id, input: $input) {
+    id
+    sku
+    name
+    unitPrice
+    currency
+    defaultTaxRate
+    maxDiscountPercent
+    isActive
+    version
+  }
+}
+    `;
+export type UpdateCatalogItemMutationFn = Apollo.MutationFunction<UpdateCatalogItemMutation, UpdateCatalogItemMutationVariables>;
+
+/**
+ * __useUpdateCatalogItemMutation__
+ *
+ * To run a mutation, you first call `useUpdateCatalogItemMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateCatalogItemMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateCatalogItemMutation, { data, loading, error }] = useUpdateCatalogItemMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateCatalogItemMutation(baseOptions?: Apollo.MutationHookOptions<UpdateCatalogItemMutation, UpdateCatalogItemMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateCatalogItemMutation, UpdateCatalogItemMutationVariables>(UpdateCatalogItemDocument, options);
+      }
+export type UpdateCatalogItemMutationHookResult = ReturnType<typeof useUpdateCatalogItemMutation>;
+export type UpdateCatalogItemMutationResult = Apollo.MutationResult<UpdateCatalogItemMutation>;
+export type UpdateCatalogItemMutationOptions = Apollo.BaseMutationOptions<UpdateCatalogItemMutation, UpdateCatalogItemMutationVariables>;
+export const SoftDeleteCatalogItemDocument = gql`
+    mutation SoftDeleteCatalogItem($id: UUID!, $version: Int!) {
+  softDeleteCatalogItem(id: $id, version: $version) {
+    id
+    deletedAt
+  }
+}
+    `;
+export type SoftDeleteCatalogItemMutationFn = Apollo.MutationFunction<SoftDeleteCatalogItemMutation, SoftDeleteCatalogItemMutationVariables>;
+
+/**
+ * __useSoftDeleteCatalogItemMutation__
+ *
+ * To run a mutation, you first call `useSoftDeleteCatalogItemMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSoftDeleteCatalogItemMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [softDeleteCatalogItemMutation, { data, loading, error }] = useSoftDeleteCatalogItemMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      version: // value for 'version'
+ *   },
+ * });
+ */
+export function useSoftDeleteCatalogItemMutation(baseOptions?: Apollo.MutationHookOptions<SoftDeleteCatalogItemMutation, SoftDeleteCatalogItemMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SoftDeleteCatalogItemMutation, SoftDeleteCatalogItemMutationVariables>(SoftDeleteCatalogItemDocument, options);
+      }
+export type SoftDeleteCatalogItemMutationHookResult = ReturnType<typeof useSoftDeleteCatalogItemMutation>;
+export type SoftDeleteCatalogItemMutationResult = Apollo.MutationResult<SoftDeleteCatalogItemMutation>;
+export type SoftDeleteCatalogItemMutationOptions = Apollo.BaseMutationOptions<SoftDeleteCatalogItemMutation, SoftDeleteCatalogItemMutationVariables>;
+export const QuotationsByDealDocument = gql`
+    query QuotationsByDeal($dealId: UUID!) {
+  quotationsByDeal(dealId: $dealId) {
+    id
+    quoteGroupId
+    quoteNumber
+    version
+    publicShareToken
+    dealId
+    companyId
+    contactId
+    status
+    currency
+    exchangeRateToBase
+    subtotal
+    discountTotal
+    taxTotal
+    grandTotal
+    grandTotalBase
+    validUntil
+    paymentTerms
+    notes
+    syncDealAmount
+    createdAt
+    updatedAt
+    createdBy {
+      id
+      fullName
+    }
+    lineItems {
+      id
+      catalogItemId
+      sortOrder
+      skuSnapshot
+      nameSnapshot
+      descriptionSnapshot
+      unitSnapshot
+      quantity
+      unitPrice
+      discountPercent
+      taxRate
+      lineSubtotal
+      lineDiscount
+      lineTax
+      lineTotal
+    }
+  }
+}
+    `;
+
+/**
+ * __useQuotationsByDealQuery__
+ *
+ * To run a query within a React component, call `useQuotationsByDealQuery` and pass it any options that fit your needs.
+ * When your component renders, `useQuotationsByDealQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useQuotationsByDealQuery({
+ *   variables: {
+ *      dealId: // value for 'dealId'
+ *   },
+ * });
+ */
+export function useQuotationsByDealQuery(baseOptions: Apollo.QueryHookOptions<QuotationsByDealQuery, QuotationsByDealQueryVariables> & ({ variables: QuotationsByDealQueryVariables; skip?: boolean; } | { skip: boolean; }) ) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<QuotationsByDealQuery, QuotationsByDealQueryVariables>(QuotationsByDealDocument, options);
+      }
+export function useQuotationsByDealLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<QuotationsByDealQuery, QuotationsByDealQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<QuotationsByDealQuery, QuotationsByDealQueryVariables>(QuotationsByDealDocument, options);
+        }
+// @ts-ignore
+export function useQuotationsByDealSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<QuotationsByDealQuery, QuotationsByDealQueryVariables>): Apollo.UseSuspenseQueryResult<QuotationsByDealQuery, QuotationsByDealQueryVariables>;
+export function useQuotationsByDealSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<QuotationsByDealQuery, QuotationsByDealQueryVariables>): Apollo.UseSuspenseQueryResult<QuotationsByDealQuery | undefined, QuotationsByDealQueryVariables>;
+export function useQuotationsByDealSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<QuotationsByDealQuery, QuotationsByDealQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<QuotationsByDealQuery, QuotationsByDealQueryVariables>(QuotationsByDealDocument, options);
+        }
+export type QuotationsByDealQueryHookResult = ReturnType<typeof useQuotationsByDealQuery>;
+export type QuotationsByDealLazyQueryHookResult = ReturnType<typeof useQuotationsByDealLazyQuery>;
+export type QuotationsByDealSuspenseQueryHookResult = ReturnType<typeof useQuotationsByDealSuspenseQuery>;
+export type QuotationsByDealQueryResult = Apollo.QueryResult<QuotationsByDealQuery, QuotationsByDealQueryVariables>;
+export const CreateQuotationDocument = gql`
+    mutation CreateQuotation($input: CreateQuotationInput!) {
+  createQuotation(input: $input) {
+    id
+    quoteNumber
+    version
+    status
+    grandTotal
+    currency
+  }
+}
+    `;
+export type CreateQuotationMutationFn = Apollo.MutationFunction<CreateQuotationMutation, CreateQuotationMutationVariables>;
+
+/**
+ * __useCreateQuotationMutation__
+ *
+ * To run a mutation, you first call `useCreateQuotationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateQuotationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createQuotationMutation, { data, loading, error }] = useCreateQuotationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateQuotationMutation(baseOptions?: Apollo.MutationHookOptions<CreateQuotationMutation, CreateQuotationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateQuotationMutation, CreateQuotationMutationVariables>(CreateQuotationDocument, options);
+      }
+export type CreateQuotationMutationHookResult = ReturnType<typeof useCreateQuotationMutation>;
+export type CreateQuotationMutationResult = Apollo.MutationResult<CreateQuotationMutation>;
+export type CreateQuotationMutationOptions = Apollo.BaseMutationOptions<CreateQuotationMutation, CreateQuotationMutationVariables>;
+export const ReviseQuotationDocument = gql`
+    mutation ReviseQuotation($input: ReviseQuotationInput!) {
+  reviseQuotation(input: $input) {
+    id
+    quoteNumber
+    version
+    status
+    grandTotal
+    currency
+  }
+}
+    `;
+export type ReviseQuotationMutationFn = Apollo.MutationFunction<ReviseQuotationMutation, ReviseQuotationMutationVariables>;
+
+/**
+ * __useReviseQuotationMutation__
+ *
+ * To run a mutation, you first call `useReviseQuotationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useReviseQuotationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [reviseQuotationMutation, { data, loading, error }] = useReviseQuotationMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useReviseQuotationMutation(baseOptions?: Apollo.MutationHookOptions<ReviseQuotationMutation, ReviseQuotationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ReviseQuotationMutation, ReviseQuotationMutationVariables>(ReviseQuotationDocument, options);
+      }
+export type ReviseQuotationMutationHookResult = ReturnType<typeof useReviseQuotationMutation>;
+export type ReviseQuotationMutationResult = Apollo.MutationResult<ReviseQuotationMutation>;
+export type ReviseQuotationMutationOptions = Apollo.BaseMutationOptions<ReviseQuotationMutation, ReviseQuotationMutationVariables>;
+export const UpdateQuotationStatusDocument = gql`
+    mutation UpdateQuotationStatus($id: UUID!, $status: QuotationStatus!) {
+  updateQuotationStatus(id: $id, status: $status) {
+    id
+    status
+  }
+}
+    `;
+export type UpdateQuotationStatusMutationFn = Apollo.MutationFunction<UpdateQuotationStatusMutation, UpdateQuotationStatusMutationVariables>;
+
+/**
+ * __useUpdateQuotationStatusMutation__
+ *
+ * To run a mutation, you first call `useUpdateQuotationStatusMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateQuotationStatusMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateQuotationStatusMutation, { data, loading, error }] = useUpdateQuotationStatusMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      status: // value for 'status'
+ *   },
+ * });
+ */
+export function useUpdateQuotationStatusMutation(baseOptions?: Apollo.MutationHookOptions<UpdateQuotationStatusMutation, UpdateQuotationStatusMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateQuotationStatusMutation, UpdateQuotationStatusMutationVariables>(UpdateQuotationStatusDocument, options);
+      }
+export type UpdateQuotationStatusMutationHookResult = ReturnType<typeof useUpdateQuotationStatusMutation>;
+export type UpdateQuotationStatusMutationResult = Apollo.MutationResult<UpdateQuotationStatusMutation>;
+export type UpdateQuotationStatusMutationOptions = Apollo.BaseMutationOptions<UpdateQuotationStatusMutation, UpdateQuotationStatusMutationVariables>;
+export const GenerateQuotationShareTokenDocument = gql`
+    mutation GenerateQuotationShareToken($id: UUID!) {
+  generateQuotationShareToken(id: $id) {
+    id
+    publicShareToken
+  }
+}
+    `;
+export type GenerateQuotationShareTokenMutationFn = Apollo.MutationFunction<GenerateQuotationShareTokenMutation, GenerateQuotationShareTokenMutationVariables>;
+
+/**
+ * __useGenerateQuotationShareTokenMutation__
+ *
+ * To run a mutation, you first call `useGenerateQuotationShareTokenMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useGenerateQuotationShareTokenMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [generateQuotationShareTokenMutation, { data, loading, error }] = useGenerateQuotationShareTokenMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useGenerateQuotationShareTokenMutation(baseOptions?: Apollo.MutationHookOptions<GenerateQuotationShareTokenMutation, GenerateQuotationShareTokenMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<GenerateQuotationShareTokenMutation, GenerateQuotationShareTokenMutationVariables>(GenerateQuotationShareTokenDocument, options);
+      }
+export type GenerateQuotationShareTokenMutationHookResult = ReturnType<typeof useGenerateQuotationShareTokenMutation>;
+export type GenerateQuotationShareTokenMutationResult = Apollo.MutationResult<GenerateQuotationShareTokenMutation>;
+export type GenerateQuotationShareTokenMutationOptions = Apollo.BaseMutationOptions<GenerateQuotationShareTokenMutation, GenerateQuotationShareTokenMutationVariables>;
+export const SoftDeleteQuotationDocument = gql`
+    mutation SoftDeleteQuotation($id: UUID!) {
+  softDeleteQuotation(id: $id) {
+    id
+    deletedAt
+  }
+}
+    `;
+export type SoftDeleteQuotationMutationFn = Apollo.MutationFunction<SoftDeleteQuotationMutation, SoftDeleteQuotationMutationVariables>;
+
+/**
+ * __useSoftDeleteQuotationMutation__
+ *
+ * To run a mutation, you first call `useSoftDeleteQuotationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useSoftDeleteQuotationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [softDeleteQuotationMutation, { data, loading, error }] = useSoftDeleteQuotationMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useSoftDeleteQuotationMutation(baseOptions?: Apollo.MutationHookOptions<SoftDeleteQuotationMutation, SoftDeleteQuotationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<SoftDeleteQuotationMutation, SoftDeleteQuotationMutationVariables>(SoftDeleteQuotationDocument, options);
+      }
+export type SoftDeleteQuotationMutationHookResult = ReturnType<typeof useSoftDeleteQuotationMutation>;
+export type SoftDeleteQuotationMutationResult = Apollo.MutationResult<SoftDeleteQuotationMutation>;
+export type SoftDeleteQuotationMutationOptions = Apollo.BaseMutationOptions<SoftDeleteQuotationMutation, SoftDeleteQuotationMutationVariables>;
+export const WebLeadFormsDocument = gql`
+    query WebLeadForms {
+  webLeadForms {
+    id
+    name
+    publicKey
+    webhookSecretPreview
+    fieldsSchemaJson {
+      key
+      label
+      type
+      required
+      placeholder
+      enabled
+    }
+    stylingJson {
+      heading
+      subheading
+      buttonLabel
+      accentColor
+      thankYouMessage
+    }
+    allowedOriginsJson
+    defaultSource
+    routingRuleId
+    autoAssign
+    duplicatePolicy
+    honeypotFieldName
+    isActive
+    createdAt
+    updatedAt
+  }
+}
+    `;
+
+/**
+ * __useWebLeadFormsQuery__
+ *
+ * To run a query within a React component, call `useWebLeadFormsQuery` and pass it any options that fit your needs.
+ * When your component renders, `useWebLeadFormsQuery` returns an object from Apollo Client that contains loading, error, and data properties
+ * you can use to render your UI.
+ *
+ * @param baseOptions options that will be passed into the query, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options;
+ *
+ * @example
+ * const { data, loading, error } = useWebLeadFormsQuery({
+ *   variables: {
+ *   },
+ * });
+ */
+export function useWebLeadFormsQuery(baseOptions?: Apollo.QueryHookOptions<WebLeadFormsQuery, WebLeadFormsQueryVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useQuery<WebLeadFormsQuery, WebLeadFormsQueryVariables>(WebLeadFormsDocument, options);
+      }
+export function useWebLeadFormsLazyQuery(baseOptions?: Apollo.LazyQueryHookOptions<WebLeadFormsQuery, WebLeadFormsQueryVariables>) {
+          const options = {...defaultOptions, ...baseOptions}
+          return Apollo.useLazyQuery<WebLeadFormsQuery, WebLeadFormsQueryVariables>(WebLeadFormsDocument, options);
+        }
+// @ts-ignore
+export function useWebLeadFormsSuspenseQuery(baseOptions?: Apollo.SuspenseQueryHookOptions<WebLeadFormsQuery, WebLeadFormsQueryVariables>): Apollo.UseSuspenseQueryResult<WebLeadFormsQuery, WebLeadFormsQueryVariables>;
+export function useWebLeadFormsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<WebLeadFormsQuery, WebLeadFormsQueryVariables>): Apollo.UseSuspenseQueryResult<WebLeadFormsQuery | undefined, WebLeadFormsQueryVariables>;
+export function useWebLeadFormsSuspenseQuery(baseOptions?: Apollo.SkipToken | Apollo.SuspenseQueryHookOptions<WebLeadFormsQuery, WebLeadFormsQueryVariables>) {
+          const options = baseOptions === Apollo.skipToken ? baseOptions : {...defaultOptions, ...baseOptions}
+          return Apollo.useSuspenseQuery<WebLeadFormsQuery, WebLeadFormsQueryVariables>(WebLeadFormsDocument, options);
+        }
+export type WebLeadFormsQueryHookResult = ReturnType<typeof useWebLeadFormsQuery>;
+export type WebLeadFormsLazyQueryHookResult = ReturnType<typeof useWebLeadFormsLazyQuery>;
+export type WebLeadFormsSuspenseQueryHookResult = ReturnType<typeof useWebLeadFormsSuspenseQuery>;
+export type WebLeadFormsQueryResult = Apollo.QueryResult<WebLeadFormsQuery, WebLeadFormsQueryVariables>;
+export const CreateWebLeadFormDocument = gql`
+    mutation CreateWebLeadForm($input: CreateWebLeadFormInput!) {
+  createWebLeadForm(input: $input) {
+    form {
+      id
+      name
+      publicKey
+      webhookSecretPreview
+      isActive
+    }
+    webhookSecretOnce
+  }
+}
+    `;
+export type CreateWebLeadFormMutationFn = Apollo.MutationFunction<CreateWebLeadFormMutation, CreateWebLeadFormMutationVariables>;
+
+/**
+ * __useCreateWebLeadFormMutation__
+ *
+ * To run a mutation, you first call `useCreateWebLeadFormMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useCreateWebLeadFormMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [createWebLeadFormMutation, { data, loading, error }] = useCreateWebLeadFormMutation({
+ *   variables: {
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useCreateWebLeadFormMutation(baseOptions?: Apollo.MutationHookOptions<CreateWebLeadFormMutation, CreateWebLeadFormMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<CreateWebLeadFormMutation, CreateWebLeadFormMutationVariables>(CreateWebLeadFormDocument, options);
+      }
+export type CreateWebLeadFormMutationHookResult = ReturnType<typeof useCreateWebLeadFormMutation>;
+export type CreateWebLeadFormMutationResult = Apollo.MutationResult<CreateWebLeadFormMutation>;
+export type CreateWebLeadFormMutationOptions = Apollo.BaseMutationOptions<CreateWebLeadFormMutation, CreateWebLeadFormMutationVariables>;
+export const UpdateWebLeadFormDocument = gql`
+    mutation UpdateWebLeadForm($id: UUID!, $input: UpdateWebLeadFormInput!) {
+  updateWebLeadForm(id: $id, input: $input) {
+    id
+    name
+    isActive
+    updatedAt
+  }
+}
+    `;
+export type UpdateWebLeadFormMutationFn = Apollo.MutationFunction<UpdateWebLeadFormMutation, UpdateWebLeadFormMutationVariables>;
+
+/**
+ * __useUpdateWebLeadFormMutation__
+ *
+ * To run a mutation, you first call `useUpdateWebLeadFormMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useUpdateWebLeadFormMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [updateWebLeadFormMutation, { data, loading, error }] = useUpdateWebLeadFormMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *      input: // value for 'input'
+ *   },
+ * });
+ */
+export function useUpdateWebLeadFormMutation(baseOptions?: Apollo.MutationHookOptions<UpdateWebLeadFormMutation, UpdateWebLeadFormMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<UpdateWebLeadFormMutation, UpdateWebLeadFormMutationVariables>(UpdateWebLeadFormDocument, options);
+      }
+export type UpdateWebLeadFormMutationHookResult = ReturnType<typeof useUpdateWebLeadFormMutation>;
+export type UpdateWebLeadFormMutationResult = Apollo.MutationResult<UpdateWebLeadFormMutation>;
+export type UpdateWebLeadFormMutationOptions = Apollo.BaseMutationOptions<UpdateWebLeadFormMutation, UpdateWebLeadFormMutationVariables>;
+export const RotateWebLeadFormSecretDocument = gql`
+    mutation RotateWebLeadFormSecret($id: UUID!) {
+  rotateWebLeadFormSecret(id: $id) {
+    form {
+      id
+      webhookSecretPreview
+    }
+    webhookSecretOnce
+  }
+}
+    `;
+export type RotateWebLeadFormSecretMutationFn = Apollo.MutationFunction<RotateWebLeadFormSecretMutation, RotateWebLeadFormSecretMutationVariables>;
+
+/**
+ * __useRotateWebLeadFormSecretMutation__
+ *
+ * To run a mutation, you first call `useRotateWebLeadFormSecretMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useRotateWebLeadFormSecretMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [rotateWebLeadFormSecretMutation, { data, loading, error }] = useRotateWebLeadFormSecretMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useRotateWebLeadFormSecretMutation(baseOptions?: Apollo.MutationHookOptions<RotateWebLeadFormSecretMutation, RotateWebLeadFormSecretMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<RotateWebLeadFormSecretMutation, RotateWebLeadFormSecretMutationVariables>(RotateWebLeadFormSecretDocument, options);
+      }
+export type RotateWebLeadFormSecretMutationHookResult = ReturnType<typeof useRotateWebLeadFormSecretMutation>;
+export type RotateWebLeadFormSecretMutationResult = Apollo.MutationResult<RotateWebLeadFormSecretMutation>;
+export type RotateWebLeadFormSecretMutationOptions = Apollo.BaseMutationOptions<RotateWebLeadFormSecretMutation, RotateWebLeadFormSecretMutationVariables>;
+export const DeleteWebLeadFormDocument = gql`
+    mutation DeleteWebLeadForm($id: UUID!) {
+  deleteWebLeadForm(id: $id)
+}
+    `;
+export type DeleteWebLeadFormMutationFn = Apollo.MutationFunction<DeleteWebLeadFormMutation, DeleteWebLeadFormMutationVariables>;
+
+/**
+ * __useDeleteWebLeadFormMutation__
+ *
+ * To run a mutation, you first call `useDeleteWebLeadFormMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useDeleteWebLeadFormMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [deleteWebLeadFormMutation, { data, loading, error }] = useDeleteWebLeadFormMutation({
+ *   variables: {
+ *      id: // value for 'id'
+ *   },
+ * });
+ */
+export function useDeleteWebLeadFormMutation(baseOptions?: Apollo.MutationHookOptions<DeleteWebLeadFormMutation, DeleteWebLeadFormMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<DeleteWebLeadFormMutation, DeleteWebLeadFormMutationVariables>(DeleteWebLeadFormDocument, options);
+      }
+export type DeleteWebLeadFormMutationHookResult = ReturnType<typeof useDeleteWebLeadFormMutation>;
+export type DeleteWebLeadFormMutationResult = Apollo.MutationResult<DeleteWebLeadFormMutation>;
+export type DeleteWebLeadFormMutationOptions = Apollo.BaseMutationOptions<DeleteWebLeadFormMutation, DeleteWebLeadFormMutationVariables>;
 export const PipelineStagesDocument = gql`
     query PipelineStages($includeInactive: Boolean = false) {
   pipelineStages(includeInactive: $includeInactive) {

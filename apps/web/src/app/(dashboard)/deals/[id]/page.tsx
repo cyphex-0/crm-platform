@@ -29,6 +29,7 @@ import { useToast } from "../../../../providers/toast-provider";
 import { ActivityTimelinePane } from "../../../../components/crm/activity-timeline-pane";
 import { AttachmentsPane } from "../../../../components/crm/attachments-pane";
 import { WinLossModal } from "../../../../components/pipeline/win-loss-modal";
+import { DealQuotationsTab } from "../../../../components/quotations/deal-quotations-tab";
 import {
   Badge,
   Button,
@@ -42,7 +43,7 @@ import {
   SkeletonTable,
 } from "../../../../components/ui";
 
-type WorkspaceTab = "timeline" | "attachments" | "history";
+type WorkspaceTab = "timeline" | "attachments" | "quotations" | "history";
 
 function formatDuration(seconds?: number | null): string {
   if (seconds === null || seconds === undefined) return "—";
@@ -409,6 +410,7 @@ export default function DealWorkspacePage() {
               [
                 { id: "timeline", label: `Timeline (${deal.timeline.totalCount})` },
                 { id: "attachments", label: `Attachments (${deal.attachments.length})` },
+                { id: "quotations", label: "Quotations" },
                 { id: "history", label: `Stage History (${deal.stageHistory.length})` },
               ] as const
             ).map((item) => (
@@ -447,6 +449,14 @@ export default function DealWorkspacePage() {
               canWrite={canAttachWrite}
               canDelete={canAttachDelete}
               onMutated={() => void refetch()}
+            />
+          ) : null}
+
+          {tab === "quotations" ? (
+            <DealQuotationsTab
+              dealId={deal.id}
+              dealCurrency={deal.currency}
+              onDealSynced={() => void refetch()}
             />
           ) : null}
 

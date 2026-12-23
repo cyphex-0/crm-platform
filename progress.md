@@ -1,24 +1,24 @@
 # BizPilot CRM — Engineering Progress Tracker
 
-- **Active Feature Branch:** `phase-4-kanban-notifications/utsho` (branched from `origin/main` `45246d5`)
-- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5` (+ free-tier production deployment & demo experience on `main`)
-- **PR Compare URL:** <https://github.com/cyphex-0/crm-platform/compare/main...phase-4-kanban-notifications/utsho>
-- **Overall Status:** Phase 4 & Phase 5 are 100% implemented, hardened, and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO`, `Mailpit`): **11/11** forward-only migrations (empty `migrate diff` on both fresh and Phase 0–3 upgrade DBs), **13/13** API test files (**58/58** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, zero GraphQL schema/codegen drift). Ready for PR merge into `main` and handoff to Phase 6.
+- **Active Feature Branch:** `phase-6-catalog-quotations-web-to-lead` (branched from `origin/main` `1f1f926`)
+- **Completed Phases:** `Phase 0A`, `Phase 0B`, `Phase 1`, `Phase 2`, `Phase 3`, `Phase 4`, `Phase 5`, `Phase 6` (+ free-tier production deployment & demo experience on `main`)
+- **Overall Status:** Phase 6 is 100% implemented and verified against live local Docker services (`PostgreSQL`, `Redis`, `MinIO`, `Mailpit`): **12/12** forward-only migrations (empty `migrate diff` on both fresh and Phase 0–5 upgrade DBs), **15/15** API test files (**65/65** tests passing), **14/14** shared tests, **9/9** DB unit tests, **4/4** DB integration tests, full `lint`/`typecheck`/`build` passing (`NODE_OPTIONS` unset, zero GraphQL schema/codegen drift, zero merge conflicts with `origin/main`). Ready for PR review and merge into `main`.
 
 ---
 
 ## Completed Phases & Milestones
 
-| Phase / Milestone     | Scope                                                                               | Status   | Key Artifact / Migration                                                                                                                                                          |
-| :-------------------- | :---------------------------------------------------------------------------------- | :------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase 0A**          | Monorepo foundation, shared primitives, fail-fast env, DB client & extensions       | Complete | `packages/database/prisma/migrations/000000000000_init_extensions/migration.sql`, `docs/adr/0001-monorepo-and-hybrid-api.md`                                                      |
-| **Phase 0B**          | Hybrid Express + Apollo GraphQL + Socket.IO scaffold, Next.js shell, CI & E2E smoke | Complete | `apps/api/src/app.ts`, `.github/workflows/ci.yml`, `tests/e2e/smoke.spec.ts`                                                                                                      |
-| **Phase 1**           | Multi-Tenant Auth, RBAC, Workspace Bootstrap, Audit Log & Recycle Bin               | Complete | `packages/database/prisma/migrations/20261216152929_phase_1_auth_tenancy_governance/migration.sql`, `docs/adr/0002-phase1-auth-tenancy-and-extension-hooks.md`                    |
-| **Phase 2**           | Lead Management, Deduplication, Streaming S3 CSV Import/Export & Atomic Conversion  | Complete | `packages/database/prisma/migrations/20261219132500_phase_2_hardening_and_indexes/migration.sql`, `apps/api/src/modules/leads/`, `apps/web/src/app/(dashboard)/leads/`            |
-| **Production & Demo** | Free-tier Vercel + Render + Neon + B2 deployment, 3-role demo seed & public landing | Complete | `render.yaml`, `apps/web/vercel.json`, `docs/operations/vercel-render-deployment.md`, `packages/database/src/bootstrap/demo-seed.ts` (`origin/main` `eeb8d12`)                    |
-| **Phase 3**           | 360° Profiles, Unified Timeline, S3 Attachments, `Ctrl+K` Search & Saved Views      | Complete | `20261220160723_phase_3_attachments_saved_views_search`, `20261221153333_phase_3_saved_view_presets_unique_index`, `docs/adr/0003-phase3-profiles-attachments-search.md`          |
-| **Phase 4**           | Real-Time Kanban Pipeline, Deal Lifecycle, Socket.IO Sync & Notification Center     | Complete | `20261222192624_phase_4_kanban_notifications`, `apps/api/src/modules/deals/`, `apps/api/src/modules/notifications/`, `apps/web/src/app/(dashboard)/pipeline/`                     |
-| **Phase 5**           | Automated Lead Routing, Follow-Up Tasks, `node-cron` Reminders, Outbox & Quotas     | Complete | `20261223063946_phase_5_routing_tasks_quotas`, `20261223075220_phase_5_hardening_quota_unique_outbox_lease`, `apps/api/src/modules/{routing,tasks,quotas}/`, `apps/api/src/jobs/` |
+| Phase / Milestone     | Scope                                                                               | Status   | Key Artifact / Migration                                                                                                                                                                                       |
+| :-------------------- | :---------------------------------------------------------------------------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 0A**          | Monorepo foundation, shared primitives, fail-fast env, DB client & extensions       | Complete | `packages/database/prisma/migrations/000000000000_init_extensions/migration.sql`, `docs/adr/0001-monorepo-and-hybrid-api.md`                                                                                   |
+| **Phase 0B**          | Hybrid Express + Apollo GraphQL + Socket.IO scaffold, Next.js shell, CI & E2E smoke | Complete | `apps/api/src/app.ts`, `.github/workflows/ci.yml`, `tests/e2e/smoke.spec.ts`                                                                                                                                   |
+| **Phase 1**           | Multi-Tenant Auth, RBAC, Workspace Bootstrap, Audit Log & Recycle Bin               | Complete | `packages/database/prisma/migrations/20261216152929_phase_1_auth_tenancy_governance/migration.sql`, `docs/adr/0002-phase1-auth-tenancy-and-extension-hooks.md`                                                 |
+| **Phase 2**           | Lead Management, Deduplication, Streaming S3 CSV Import/Export & Atomic Conversion  | Complete | `packages/database/prisma/migrations/20261219132500_phase_2_hardening_and_indexes/migration.sql`, `apps/api/src/modules/leads/`, `apps/web/src/app/(dashboard)/leads/`                                         |
+| **Production & Demo** | Free-tier Vercel + Render + Neon + B2 deployment, 3-role demo seed & public landing | Complete | `render.yaml`, `apps/web/vercel.json`, `docs/operations/vercel-render-deployment.md`, `packages/database/src/bootstrap/demo-seed.ts` (`origin/main` `eeb8d12`)                                                 |
+| **Phase 3**           | 360° Profiles, Unified Timeline, S3 Attachments, `Ctrl+K` Search & Saved Views      | Complete | `20261220160723_phase_3_attachments_saved_views_search`, `20261221153333_phase_3_saved_view_presets_unique_index`, `docs/adr/0003-phase3-profiles-attachments-search.md`                                       |
+| **Phase 4**           | Real-Time Kanban Pipeline, Deal Lifecycle, Socket.IO Sync & Notification Center     | Complete | `20261222192624_phase_4_kanban_notifications`, `apps/api/src/modules/deals/`, `apps/api/src/modules/notifications/`, `apps/web/src/app/(dashboard)/pipeline/`                                                  |
+| **Phase 5**           | Automated Lead Routing, Follow-Up Tasks, `node-cron` Reminders, Outbox & Quotas     | Complete | `20261223063946_phase_5_routing_tasks_quotas`, `20261223075220_phase_5_hardening_quota_unique_outbox_lease`, `apps/api/src/modules/{routing,tasks,quotas}/`, `apps/api/src/jobs/`                              |
+| **Phase 6**           | Product/Service Catalog, Branded PDF Quotations & Web-to-Lead Capture               | Complete | `20261223081612_phase_6_catalog_quotations_web_to_lead`, `apps/api/src/modules/{catalog-quotations,web-to-lead}/`, `apps/web/src/app/(dashboard)/{catalog,settings/web-forms}/`, `(public)/forms/[publicKey]/` |
 
 ---
 
@@ -193,13 +193,36 @@
 
 ---
 
+## Phase 6 Deliverables Summary
+
+### Database, Schema & Forward-Only Migration (`packages/database`)
+
+- Added `QuotationStatus` and `DuplicatePolicy` enums plus `CatalogItem`, `Quotation` (nullable `companyId`/`contactId` aligned with `Deal`), `QuotationLineItem`, and `WebLeadForm` (AES-256-GCM encrypted secret columns + preview) across `crm.prisma`, `organization.prisma`, and `user.prisma`; re-exported from `packages/database/src/index.ts`.
+- Applied forward-only migration `20261223081612_phase_6_catalog_quotations_web_to_lead` with manually appended raw SQL partial unique index `CatalogItem_organizationId_sku_active_key` (`WHERE "deletedAt" IS NULL`).
+- Fixed pre-existing PostgreSQL enum cast in `packages/database/src/sequences.ts` (`${sequenceType}::"SequenceType"`).
+
+### Backend — Catalog, Quotations, PDF Engine & Web-to-Lead (`apps/api`)
+
+- **`CatalogService` & `QuotationService` (`apps/api/src/modules/catalog-quotations/`):** CRUD + soft-delete (`CATALOG_MANAGE`), atomic sequential `QT-YYYY-NNNN` numbering via `nextOrgSequence`, catalog item snapshotting, `decimal.js` totals & multi-currency `grandTotalBase`, dual discount caps (`maxDiscountPercent` + `rolePoliciesJson`, auditing `QUOTATION_DISCOUNT_OVERRIDDEN` on Manager/Admin override), `reviseQuotation` (`v+1`), optional `syncDealAmount` (incrementing `Deal.version` + emitting post-commit `deal:updated` / `quota:updated`), public share tokens (`SENT` → `VIEWED`), and `CATALOG_ITEM` + `QUOTATION` adapters in `recycle-bin.adapters.ts`.
+- **`PdfEngineService` (`apps/api/src/infrastructure/pdf/pdf-engine.service.ts`):** `pdfmake` 0.2.23 pure data nodes (XSS/injection immune), built-in `Helvetica` font descriptors (low RAM for Render Free), private S3 PNG/JPEG logo embedding (graceful WebP skip, zero external URLs), and `PdfRenderSemaphore` (`PDF_MAX_CONCURRENT_RENDERS` / `PDF_RENDER_TIMEOUT_MS` returning `503 Retry-After`).
+- **`WebLeadFormService` & `WebLeadIngestionService` (`apps/api/src/modules/web-to-lead/`):** AES-256-GCM encrypted webhook secret management with one-time reveal & rotation (`WEBFORMS_MANAGE`), HTML stripping (`sanitize-html`), pre-transaction `OrganizationSettings` + email/E.164 phone normalization, `{ maxWait: 20_000, timeout: 20_000 }` routing transaction safety, `duplicatePolicy` (`ATTACH_NOTE_AND_NOTIFY` | `CREATE_NEW_LEAD`), silent honeypot drop, per-form CORS without credentials, rate limiting (`RATE_LIMIT_PUBLIC_LEAD_*`, works with `REDIS_REQUIRED=false`), `rawBody` HMAC-SHA256 verification (±300s replay window), and Phase 7 `LeadScoringHook` seam.
+- Added `phase6TypeDefs`, `phase6Resolvers`, `quotationLineItemsByQuotationLoader`, REST routes (`GET /api/v1/quotations/:id/pdf`, `GET /api/v1/public/quotations/:shareToken/pdf`, `GET /api/v1/public/web-to-lead/:publicKey/schema`, `POST /api/v1/public/web-to-lead/:publicKey`, `POST /api/v1/webhooks/leads/:publicKey`).
+
+### Frontend (`apps/web`)
+
+- Added `apps/web/src/graphql/phase6-catalog-quotes-forms.graphql` and regenerated `schema.graphql` + `generated.ts` with zero drift.
+- Built `/catalog`, Deal Workspace Quotations tab (`DealQuotationsTab` with `503 Retry-After` toast handling, PDF download, share link, revisions, status changes) + compound `QuotationBuilderModal` (live `decimal.js` preview via `@bizpilot/shared`), `/settings/web-forms` (Form Builder, embed snippet modal, one-time secret modal), and responsive accessible hosted form `/forms/[publicKey]`.
+
+---
+
 ## Forward-Compatible Extension Hooks Status
 
-| Hook / Registry                                         | Registration Location                                        | Current Status                                                                                             |
-| :------------------------------------------------------ | :----------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
-| `PortfolioReassignmentRegistry`                         | `apps/api/src/modules/organizations/phase2-hooks.ts`         | Registered (`leads` + `deals` ownership reassignment inside `deactivateUser`'s `$transaction`).            |
-| `StageDealMigrationRegistry` (`StageDealMigrationHook`) | `apps/api/src/modules/organizations/phase2-hooks.ts`         | Registered (active Deal count + stage migration with `DealStageHistory` inside `deactivatePipelineStage`). |
-| `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts` | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK` with `deletedById` & active parent checks).       |
+| Hook / Registry                                         | Registration Location                                            | Current Status                                                                                             |
+| :------------------------------------------------------ | :--------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------- |
+| `PortfolioReassignmentRegistry`                         | `apps/api/src/modules/organizations/phase2-hooks.ts`             | Registered (`leads` + `deals` ownership reassignment inside `deactivateUser`'s `$transaction`).            |
+| `StageDealMigrationRegistry` (`StageDealMigrationHook`) | `apps/api/src/modules/organizations/phase2-hooks.ts`             | Registered (active Deal count + stage migration with `DealStageHistory` inside `deactivatePipelineStage`). |
+| `RecycleBinRegistry` (`RecycleBinAdapter`)              | `apps/api/src/modules/audit-recycle/recycle-bin.adapters.ts`     | Registered (`LEAD`, `CONTACT`, `COMPANY`, `DEAL`, `TASK`, `CATALOG_ITEM`, `QUOTATION`).                    |
+| `LeadScoringHook`                                       | `apps/api/src/modules/web-to-lead/web-lead-ingestion.service.ts` | Optional seam ready for Phase 7 `LeadScoringService` injection.                                            |
 
 > **Note (`Attachment`):** Per ADR-0003, no `RecycleBinAdapter` is registered for `Attachment` because `RecycleBinEntityType` is scoped to primary CRM entities. Automated purging of soft-deleted B2/S3 objects via `CLEANUP_CRON` is deferred to **Phase 9** (operational hardening).
 
@@ -207,7 +230,7 @@
 
 ## Latest Verification Results (Local Isolated Docker DB, No Browsers)
 
-- **Prisma Validate, Generate, Deploy & Diff:** **11 / 11** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `11/11` and Phase 0–3 upgrade `8/8 → 11/11` databases):
+- **Prisma Validate, Generate, Deploy & Diff:** **12 / 12** forward-only migrations applied cleanly (`prisma validate` exit `0`, `db:generate` Prisma `6.19.3` exit `0`, `prisma migrate diff` empty on both fresh `12/12` and Phase 0–5 upgrade `11/11 → 12/12` databases):
   1. `000000000000_init_extensions`
   2. `20261216152929_phase_1_auth_tenancy_governance`
   3. `20261218093931_phase2_crm_indexes`
@@ -219,20 +242,21 @@
   9. `20261222192624_phase_4_kanban_notifications`
   10. `20261223063946_phase_5_routing_tasks_quotas`
   11. `20261223075220_phase_5_hardening_quota_unique_outbox_lease`
+  12. `20261223081612_phase_6_catalog_quotations_web_to_lead`
 - **Automated Checks (`NODE_OPTIONS` unset on production build, synthetic `API_PROXY_TARGET` & `NEXT_PUBLIC_SOCKET_URL`, unset `NEXT_PUBLIC_API_URL`):**
   - `pnpm format:check`: exit `0`
   - `graphql:schema` & `codegen`: exit `0` (zero drift)
   - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
   - `@bizpilot/database:test`: **9 / 9** (`1/1` file)
   - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file)
-  - `@bizpilot/api:test`: **58 / 58** (`13/13` files, exit `0`, incl. `phase4-kanban-notifications.test.ts` **5/5** and `phase5-routing-tasks-quotas.test.ts` **8/8** with 50-way concurrent Round-Robin passing cleanly)
+  - `@bizpilot/api:test`: **65 / 65** (`15/15` files, exit `0`, incl. `phase6-catalog-quotations.test.ts` **5/5**, `phase6-web-to-lead.test.ts` **2/2**, and updated `phase2-recycle-bin-adapters.test.ts` **6/6**)
   - `@bizpilot/api:typecheck` & `@bizpilot/api:lint`: exit `0`
   - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
-  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`1m1.855s`, `apps/web/.next/standalone` absent, **24** App Router page routes + `/apple-icon`, `/icon.svg`, `/_not-found`, Middleware `35 kB`).
-- **Pending / Not Yet Executed:**
-  - Reviewing & pushing `phase-4-kanban-notifications/utsho` and opening/merging the PR into `main`.
-  - Automatic Render deploy applying the `3` new Phase 4–5 migrations on live Neon PostgreSQL.
-  - Manual post-merge smoke tests on `https://crm-platform-cyphex.vercel.app` and `https://bizpilot-api-sote.onrender.com` (`/pipeline`, `/deals/[id]`, `/settings/routing`, `/tasks`, `/quotas`, and header `NotificationBell`).
+  - `@bizpilot/web:typecheck` & `@bizpilot/web:lint`: exit `0`
+  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (`49.172s`, **27** static/dynamic routes compiled including `/catalog`, `/settings/web-forms`, `/deals/[id]`, `/forms/[publicKey]`, Middleware `35 kB`).
+  - `git merge-tree --write-tree origin/main HEAD`: exit `0` (zero merge conflicts).
+  - Protected files diff (`render.yaml`, `.gitignore`, `apps/web/next.config.ts`, `apps/web/vercel.json`, `s3-storage.service.ts`): zero diff.
+- **Note on Third-Party `<iframe>` Embedding:** Neither `apps/web/next.config.ts` nor `apps/web/vercel.json` sets `X-Frame-Options` or `CSP frame-ancestors` headers (Helmet only runs on `apps/api`), so third-party `<iframe>` embedding of `/forms/[publicKey]` is unrestricted.
 
 ---
 
@@ -243,9 +267,9 @@
 
 ---
 
-## Phase 6 Handoff Notes
+## Phase 7 Handoff Notes
 
-- Ready to merge `phase-4-kanban-notifications/utsho` into `main` and begin **Phase 6** (`implementation_plan.md` §10 — Product/Service Catalog, atomic sequential versioned Quotations, SSRF-safe branded PDF builder, and Web-to-Lead capture).
-- Single-node in-memory Socket.IO runs cleanly on the existing Render Free instance using `CORS_ALLOWED_ORIGINS` and `JWT_ACCESS_SECRET` (zero new required Vercel or Render env vars; direct WSS connects via `NEXT_PUBLIC_SOCKET_URL`).
-- Keep `CRON_ENABLED=false` on Neon Free until `OUTBOX_POLL_CRON` / `TASK_REMINDER_CRON` intervals are tuned to stay within Neon's `100` CU-hour/month free quota.
+- Ready to merge `phase-6-catalog-quotations-web-to-lead` into `main` and begin **Phase 7** (`implementation_plan.md` §11 — Weighted Lead Scoring, Stale Deal Risk Detection & AI Copilot).
+- Zero new mandatory Render or Vercel environment variables were introduced in Phase 6 (`WEBHOOK_ENCRYPTION_KEY`, `PDF_MAX_CONCURRENT_RENDERS`, `PDF_RENDER_TIMEOUT_MS`, `RATE_LIMIT_PUBLIC_LEAD_WINDOW_MS`, and `RATE_LIMIT_PUBLIC_LEAD_MAX` already existed in `env.ts` and `turbo.json`).
+- Inject `LeadScoringService` into `WebLeadIngestionService`'s optional `LeadScoringHook` seam in `apps/api/src/app.ts` so inbound web-to-lead submissions are scored atomically during ingestion.
 - Regenerate `apps/api/src/graphql/schema.graphql` (`pnpm --filter @bizpilot/api graphql:schema`) and `apps/web/src/graphql/generated.ts` (`pnpm --filter @bizpilot/web codegen`) after every GraphQL schema change.

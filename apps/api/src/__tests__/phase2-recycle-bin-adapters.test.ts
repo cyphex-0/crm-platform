@@ -39,7 +39,15 @@ describe("Phase 2 Recycle Bin adapters", () => {
     registerPhase2RecycleBinAdapters(registry);
     registerPhase2RecycleBinAdapters(registry);
 
-    expect(registry.listRegisteredTypes()).toEqual(["LEAD", "CONTACT", "COMPANY", "DEAL", "TASK"]);
+    expect(registry.listRegisteredTypes()).toEqual([
+      "LEAD",
+      "CONTACT",
+      "COMPANY",
+      "DEAL",
+      "TASK",
+      "CATALOG_ITEM",
+      "QUOTATION",
+    ]);
   });
 
   it("lists and restores leads within the organization using optimistic version checks and deletedById", async () => {
