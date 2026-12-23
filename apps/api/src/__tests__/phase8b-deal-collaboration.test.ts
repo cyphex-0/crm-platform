@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { orgDealRoom, orgUserRoom } from "@bizpilot/shared";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { extractMentionedUserIds, formatMentionPreview } from "../modules/activities/mention.helper.js";
+import {
+  extractMentionedUserIds,
+  formatMentionPreview,
+} from "../modules/activities/mention.helper.js";
 import {
   DEFAULT_PRESENCE_ROOM_TTL_SECONDS,
   InMemoryPresenceService,

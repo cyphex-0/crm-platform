@@ -274,9 +274,27 @@ describe("Phase 8B — CTE Sales Analytics & CSV/PDF Executive Exports", () => {
     // Stage history for funnel conversions (open1 & open2 entered stage1; open2 progressed to stage2)
     await harness.prisma.dealStageHistory.createMany({
       data: [
-        { organizationId: orgA.orgId, dealId: open1.id, toStageId: stage1.id, movedById: orgA.userId, movedAt: new Date("2026-06-10T04:00:00Z") },
-        { organizationId: orgA.orgId, dealId: open2.id, toStageId: stage1.id, movedById: orgA.userId, movedAt: new Date("2026-06-11T04:00:00Z") },
-        { organizationId: orgA.orgId, dealId: open2.id, toStageId: stage2.id, movedById: orgA.userId, movedAt: new Date("2026-06-12T04:00:00Z") },
+        {
+          organizationId: orgA.orgId,
+          dealId: open1.id,
+          toStageId: stage1.id,
+          movedById: orgA.userId,
+          movedAt: new Date("2026-06-10T04:00:00Z"),
+        },
+        {
+          organizationId: orgA.orgId,
+          dealId: open2.id,
+          toStageId: stage1.id,
+          movedById: orgA.userId,
+          movedAt: new Date("2026-06-11T04:00:00Z"),
+        },
+        {
+          organizationId: orgA.orgId,
+          dealId: open2.id,
+          toStageId: stage2.id,
+          movedById: orgA.userId,
+          movedAt: new Date("2026-06-12T04:00:00Z"),
+        },
       ],
     });
 

@@ -43,11 +43,7 @@ function formatDateInTimezone(date: Date, timeZone: string): string {
   }
 }
 
-function toUtcBoundForDate(
-  isoDate: string,
-  edge: "start" | "end",
-  timeZone: string,
-): Date {
+function toUtcBoundForDate(isoDate: string, edge: "start" | "end", timeZone: string): Date {
   const [yStr, mStr, dStr] = isoDate.split("-");
   const year = Number(yStr);
   const month = Number(mStr) - 1;
@@ -141,9 +137,7 @@ export class AnalyticsService {
     const dealOwnerClause = effectiveOwnerId
       ? Prisma.sql`AND d."ownerId" = ${effectiveOwnerId}::uuid`
       : Prisma.empty;
-    const dealStageClause = stageId
-      ? Prisma.sql`AND d."stageId" = ${stageId}::uuid`
-      : Prisma.empty;
+    const dealStageClause = stageId ? Prisma.sql`AND d."stageId" = ${stageId}::uuid` : Prisma.empty;
     const dealSourceClause = sourceFilter
       ? Prisma.sql`AND EXISTS (
           SELECT 1 FROM "Lead" l
@@ -573,11 +567,7 @@ export class AnalyticsService {
     };
   }
 
-  async exportCsvStream(
-    actor: AuthContext,
-    filter: AnalyticsFilter,
-    res: Response,
-  ): Promise<void> {
+  async exportCsvStream(actor: AuthContext, filter: AnalyticsFilter, res: Response): Promise<void> {
     assertPermission(actor.role, Permission.REPORTS_EXPORT);
     const dashboard = await this.getDashboard(actor, filter);
     const filename = `bizpilot-sales-analytics-${dashboard.kpis.dateFrom}-to-${dashboard.kpis.dateTo}.csv`;
@@ -595,28 +585,112 @@ export class AnalyticsService {
     };
 
     writeRow(["Section", "Metric / Label", "Count / Secondary", "Value 1", "Value 2", "Extra"]);
-    writeRow(["KPI", "Date Range", dashboard.kpis.timezone, dashboard.kpis.dateFrom, dashboard.kpis.dateTo, dashboard.kpis.defaultCurrency]);
-    writeRow(["KPI", "Open Pipeline Base", dashboard.kpis.openDealsCount, dashboard.kpis.openPipelineBase, dashboard.kpis.defaultCurrency, ""]);
-    writeRow(["KPI", "Weighted Forecast Base", dashboard.kpis.openDealsCount, dashboard.kpis.weightedForecastBase, dashboard.kpis.defaultCurrency, ""]);
-    writeRow(["KPI", "Won Revenue Base", dashboard.kpis.wonDealsCount, dashboard.kpis.wonRevenueBase, dashboard.kpis.defaultCurrency, ""]);
-    writeRow(["KPI", "Lost Deals", dashboard.kpis.lostDealsCount, dashboard.kpis.winRatePercent, "Win Rate %", ""]);
-    writeRow(["KPI", "Average Won Deal Size", dashboard.kpis.wonDealsCount, dashboard.kpis.avgDealSizeBase, dashboard.kpis.defaultCurrency, ""]);
-    writeRow(["KPI", "Sales Cycle Velocity (Days)", dashboard.cycleVelocity.sampleSize, dashboard.cycleVelocity.meanDays, dashboard.cycleVelocity.medianDays, "Mean / Median"]);
+    writeRow([
+      "KPI",
+      "Date Range",
+      dashboard.kpis.timezone,
+      dashboard.kpis.dateFrom,
+      dashboard.kpis.dateTo,
+      dashboard.kpis.defaultCurrency,
+    ]);
+    writeRow([
+      "KPI",
+      "Open Pipeline Base",
+      dashboard.kpis.openDealsCount,
+      dashboard.kpis.openPipelineBase,
+      dashboard.kpis.defaultCurrency,
+      "",
+    ]);
+    writeRow([
+      "KPI",
+      "Weighted Forecast Base",
+      dashboard.kpis.openDealsCount,
+      dashboard.kpis.weightedForecastBase,
+      dashboard.kpis.defaultCurrency,
+      "",
+    ]);
+    writeRow([
+      "KPI",
+      "Won Revenue Base",
+      dashboard.kpis.wonDealsCount,
+      dashboard.kpis.wonRevenueBase,
+      dashboard.kpis.defaultCurrency,
+      "",
+    ]);
+    writeRow([
+      "KPI",
+      "Lost Deals",
+      dashboard.kpis.lostDealsCount,
+      dashboard.kpis.winRatePercent,
+      "Win Rate %",
+      "",
+    ]);
+    writeRow([
+      "KPI",
+      "Average Won Deal Size",
+      dashboard.kpis.wonDealsCount,
+      dashboard.kpis.avgDealSizeBase,
+      dashboard.kpis.defaultCurrency,
+      "",
+    ]);
+    writeRow([
+      "KPI",
+      "Sales Cycle Velocity (Days)",
+      dashboard.cycleVelocity.sampleSize,
+      dashboard.cycleVelocity.meanDays,
+      dashboard.cycleVelocity.medianDays,
+      "Mean / Median",
+    ]);
 
     for (const row of dashboard.weightedForecastByStage) {
-      writeRow(["Forecast By Stage", row.stageName, row.dealCount, row.nominalAmountBase, row.weightedAmountBase, `${row.winProbability}%`]);
+      writeRow([
+        "Forecast By Stage",
+        row.stageName,
+        row.dealCount,
+        row.nominalAmountBase,
+        row.weightedAmountBase,
+        `${row.winProbability}%`,
+      ]);
     }
     for (const row of dashboard.weightedForecastByMonth) {
-      writeRow(["Forecast By Month", row.monthKey, row.dealCount, row.nominalAmountBase, row.weightedAmountBase, ""]);
+      writeRow([
+        "Forecast By Month",
+        row.monthKey,
+        row.dealCount,
+        row.nominalAmountBase,
+        row.weightedAmountBase,
+        "",
+      ]);
     }
     for (const row of dashboard.funnelConversions) {
-      writeRow(["Funnel Conversion", row.stageName, row.enteredDealCount, row.progressedDealCount, `${row.conversionRatePercent}%`, row.nextStageName ?? "Terminal"]);
+      writeRow([
+        "Funnel Conversion",
+        row.stageName,
+        row.enteredDealCount,
+        row.progressedDealCount,
+        `${row.conversionRatePercent}%`,
+        row.nextStageName ?? "Terminal",
+      ]);
     }
     for (const row of dashboard.winLossBreakdown) {
-      writeRow(["Win/Loss Breakdown", `${row.reasonType}: ${row.reasonLabel}`, row.dealCount, row.totalAmountBase, `${row.sharePercent}%`, ""]);
+      writeRow([
+        "Win/Loss Breakdown",
+        `${row.reasonType}: ${row.reasonLabel}`,
+        row.dealCount,
+        row.totalAmountBase,
+        `${row.sharePercent}%`,
+        "",
+      ]);
     }
     for (const row of dashboard.leadSourceRoi) {
-      writeRow(["Lead Source ROI", row.source, row.leadsCount, row.convertedLeadsCount, row.wonRevenueBase, `${row.conversionRatePercent}%`]);
+      writeRow([
+        "Lead Source ROI",
+        row.source,
+        row.leadsCount,
+        row.convertedLeadsCount,
+        row.wonRevenueBase,
+        `${row.conversionRatePercent}%`,
+      ]);
     }
 
     await new Promise<void>((resolve, reject) => {

@@ -291,12 +291,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   );
   const globalSearchService = new GlobalSearchService(prisma, env);
   const savedViewService = new SavedViewService(prisma, workspaceBootstrapService, auditLogService);
-  const analyticsService = new AnalyticsService(
-    prisma,
-    storageProvider,
-    pdfEngineService,
-    logger,
-  );
+  const analyticsService = new AnalyticsService(prisma, storageProvider, pdfEngineService, logger);
 
   const services: GraphQLServices = {
     authService,

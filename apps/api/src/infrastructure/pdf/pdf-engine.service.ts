@@ -465,8 +465,17 @@ function buildExecutiveReportDocDefinition(
       { text: sanitizePdfText(r.stageName), fontSize: 8.5 },
       { text: String(r.dealCount), fontSize: 8.5, alignment: "right" as const },
       { text: `${sanitizePdfText(r.winProbability)}%`, fontSize: 8.5, alignment: "right" as const },
-      { text: `${ccy} ${sanitizePdfText(r.nominalAmountBase)}`, fontSize: 8.5, alignment: "right" as const },
-      { text: `${ccy} ${sanitizePdfText(r.weightedAmountBase)}`, fontSize: 8.5, bold: true, alignment: "right" as const },
+      {
+        text: `${ccy} ${sanitizePdfText(r.nominalAmountBase)}`,
+        fontSize: 8.5,
+        alignment: "right" as const,
+      },
+      {
+        text: `${ccy} ${sanitizePdfText(r.weightedAmountBase)}`,
+        fontSize: 8.5,
+        bold: true,
+        alignment: "right" as const,
+      },
     ]),
   ];
 
@@ -483,7 +492,12 @@ function buildExecutiveReportDocDefinition(
       { text: String(r.enteredDealCount), fontSize: 8.5, alignment: "right" as const },
       { text: String(r.progressedDealCount), fontSize: 8.5, alignment: "right" as const },
       { text: sanitizePdfText(r.nextStageName ?? "Terminal"), fontSize: 8.5 },
-      { text: `${sanitizePdfText(r.conversionRatePercent)}%`, fontSize: 8.5, bold: true, alignment: "right" as const },
+      {
+        text: `${sanitizePdfText(r.conversionRatePercent)}%`,
+        fontSize: 8.5,
+        bold: true,
+        alignment: "right" as const,
+      },
     ]),
   ];
 
@@ -500,10 +514,26 @@ function buildExecutiveReportDocDefinition(
           { text: sanitizePdfText(r.reasonType), fontSize: 8.5 },
           { text: sanitizePdfText(r.reasonLabel), fontSize: 8.5 },
           { text: String(r.dealCount), fontSize: 8.5, alignment: "right" as const },
-          { text: `${ccy} ${sanitizePdfText(r.totalAmountBase)}`, fontSize: 8.5, alignment: "right" as const },
-          { text: `${sanitizePdfText(r.sharePercent)}%`, fontSize: 8.5, alignment: "right" as const },
+          {
+            text: `${ccy} ${sanitizePdfText(r.totalAmountBase)}`,
+            fontSize: 8.5,
+            alignment: "right" as const,
+          },
+          {
+            text: `${sanitizePdfText(r.sharePercent)}%`,
+            fontSize: 8.5,
+            alignment: "right" as const,
+          },
         ])
-      : [[{ text: "No closed deals in range", colSpan: 5, fontSize: 8.5, color: "#64748B" }, {}, {}, {}, {}]]),
+      : [
+          [
+            { text: "No closed deals in range", colSpan: 5, fontSize: 8.5, color: "#64748B" },
+            {},
+            {},
+            {},
+            {},
+          ],
+        ]),
   ];
 
   const sourceRows: TableCell[][] = [
@@ -519,10 +549,27 @@ function buildExecutiveReportDocDefinition(
           { text: sanitizePdfText(r.source), fontSize: 8.5 },
           { text: String(r.leadsCount), fontSize: 8.5, alignment: "right" as const },
           { text: String(r.convertedLeadsCount), fontSize: 8.5, alignment: "right" as const },
-          { text: `${sanitizePdfText(r.conversionRatePercent)}%`, fontSize: 8.5, alignment: "right" as const },
-          { text: `${ccy} ${sanitizePdfText(r.wonRevenueBase)}`, fontSize: 8.5, bold: true, alignment: "right" as const },
+          {
+            text: `${sanitizePdfText(r.conversionRatePercent)}%`,
+            fontSize: 8.5,
+            alignment: "right" as const,
+          },
+          {
+            text: `${ccy} ${sanitizePdfText(r.wonRevenueBase)}`,
+            fontSize: 8.5,
+            bold: true,
+            alignment: "right" as const,
+          },
         ])
-      : [[{ text: "No leads in range", colSpan: 5, fontSize: 8.5, color: "#64748B" }, {}, {}, {}, {}]]),
+      : [
+          [
+            { text: "No leads in range", colSpan: 5, fontSize: 8.5, color: "#64748B" },
+            {},
+            {},
+            {},
+            {},
+          ],
+        ]),
   ];
 
   return {
@@ -553,14 +600,20 @@ function buildExecutiveReportDocDefinition(
                 fontSize: 8,
                 color: "#475569",
               },
-              { text: `Generated: ${sanitizePdfText(payload.generatedAt)}`, fontSize: 7.5, color: "#64748B" },
+              {
+                text: `Generated: ${sanitizePdfText(payload.generatedAt)}`,
+                fontSize: 7.5,
+                color: "#64748B",
+              },
             ],
           },
         ],
         margin: [0, 0, 0, 14],
       },
       {
-        canvas: [{ type: "line", x1: 0, y1: 0, x2: 523, y2: 0, lineWidth: 1, lineColor: "#CBD5E1" }],
+        canvas: [
+          { type: "line", x1: 0, y1: 0, x2: 523, y2: 0, lineWidth: 1, lineColor: "#CBD5E1" },
+        ],
         margin: [0, 0, 0, 12],
       },
       {
@@ -571,29 +624,61 @@ function buildExecutiveReportDocDefinition(
               {
                 stack: [
                   { text: "OPEN PIPELINE", fontSize: 7, color: "#64748B", bold: true },
-                  { text: `${ccy} ${sanitizePdfText(payload.kpis.openPipelineBase)}`, fontSize: 11, bold: true, color: "#0F172A" },
-                  { text: `${payload.kpis.openDealsCount} open deals`, fontSize: 7.5, color: "#64748B" },
+                  {
+                    text: `${ccy} ${sanitizePdfText(payload.kpis.openPipelineBase)}`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#0F172A",
+                  },
+                  {
+                    text: `${payload.kpis.openDealsCount} open deals`,
+                    fontSize: 7.5,
+                    color: "#64748B",
+                  },
                 ],
               },
               {
                 stack: [
                   { text: "WEIGHTED FORECAST", fontSize: 7, color: "#64748B", bold: true },
-                  { text: `${ccy} ${sanitizePdfText(payload.kpis.weightedForecastBase)}`, fontSize: 11, bold: true, color: "#1D4ED8" },
+                  {
+                    text: `${ccy} ${sanitizePdfText(payload.kpis.weightedForecastBase)}`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#1D4ED8",
+                  },
                   { text: "Probability-adjusted", fontSize: 7.5, color: "#64748B" },
                 ],
               },
               {
                 stack: [
                   { text: "WON REVENUE", fontSize: 7, color: "#64748B", bold: true },
-                  { text: `${ccy} ${sanitizePdfText(payload.kpis.wonRevenueBase)}`, fontSize: 11, bold: true, color: "#0F766E" },
-                  { text: `${payload.kpis.wonDealsCount} won / ${payload.kpis.lostDealsCount} lost`, fontSize: 7.5, color: "#64748B" },
+                  {
+                    text: `${ccy} ${sanitizePdfText(payload.kpis.wonRevenueBase)}`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#0F766E",
+                  },
+                  {
+                    text: `${payload.kpis.wonDealsCount} won / ${payload.kpis.lostDealsCount} lost`,
+                    fontSize: 7.5,
+                    color: "#64748B",
+                  },
                 ],
               },
               {
                 stack: [
                   { text: "WIN RATE / CYCLE", fontSize: 7, color: "#64748B", bold: true },
-                  { text: `${sanitizePdfText(payload.kpis.winRatePercent)}%`, fontSize: 11, bold: true, color: "#0F172A" },
-                  { text: `Avg ${sanitizePdfText(payload.cycleVelocity.meanDays)}d / Med ${sanitizePdfText(payload.cycleVelocity.medianDays)}d`, fontSize: 7.5, color: "#64748B" },
+                  {
+                    text: `${sanitizePdfText(payload.kpis.winRatePercent)}%`,
+                    fontSize: 11,
+                    bold: true,
+                    color: "#0F172A",
+                  },
+                  {
+                    text: `Avg ${sanitizePdfText(payload.cycleVelocity.meanDays)}d / Med ${sanitizePdfText(payload.cycleVelocity.medianDays)}d`,
+                    fontSize: 7.5,
+                    color: "#64748B",
+                  },
                 ],
               },
             ],
@@ -611,13 +696,25 @@ function buildExecutiveReportDocDefinition(
         },
       },
       { text: "WEIGHTED FORECAST BY STAGE", style: "sectionLabel" },
-      { table: { headerRows: 1, widths: ["*", 45, 50, 95, 95], body: stageRows }, layout: tableLayout },
+      {
+        table: { headerRows: 1, widths: ["*", 45, 50, 95, 95], body: stageRows },
+        layout: tableLayout,
+      },
       { text: "FUNNEL CONVERSIONS", style: "sectionLabel" },
-      { table: { headerRows: 1, widths: ["*", 55, 65, 110, 60], body: funnelRows }, layout: tableLayout },
+      {
+        table: { headerRows: 1, widths: ["*", 55, 65, 110, 60], body: funnelRows },
+        layout: tableLayout,
+      },
       { text: "WIN / LOSS BREAKDOWN", style: "sectionLabel" },
-      { table: { headerRows: 1, widths: [55, "*", 45, 95, 55], body: winLossRows }, layout: tableLayout },
+      {
+        table: { headerRows: 1, widths: [55, "*", 45, 95, 55], body: winLossRows },
+        layout: tableLayout,
+      },
       { text: "LEAD SOURCE ROI", style: "sectionLabel" },
-      { table: { headerRows: 1, widths: ["*", 50, 60, 55, 95], body: sourceRows }, layout: tableLayout },
+      {
+        table: { headerRows: 1, widths: ["*", 50, 60, 55, 95], body: sourceRows },
+        layout: tableLayout,
+      },
     ],
   };
 }
