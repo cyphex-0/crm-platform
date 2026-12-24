@@ -984,7 +984,7 @@ export default function HomePage() {
           {/* 112px gradient transition from light Section 11 into dark Section 12 */}
           <div
             aria-hidden="true"
-            className="h-28 w-full bg-gradient-to-b from-muted/30 via-slate-800/80 to-transparent"
+            className="h-28 w-full bg-gradient-to-b from-[color-mix(in_srgb,hsl(var(--muted))_30%,hsl(var(--background)))] via-slate-900/75 to-transparent"
           />
 
           <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 md:pb-24 md:pt-12">

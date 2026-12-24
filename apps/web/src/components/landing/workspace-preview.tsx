@@ -92,7 +92,7 @@ export function WorkspacePreview() {
           </span>
         </div>
         <Badge variant="success" className="whitespace-nowrap">
-          CSV Import · 0 duplicates
+          CSV Import · 1 merged
         </Badge>
       </div>
 

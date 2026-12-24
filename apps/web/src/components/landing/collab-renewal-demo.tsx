@@ -94,7 +94,7 @@ export function CollabRenewalDemo() {
         </div>
 
         <span
-          className={`inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 font-medium text-primary transition-all duration-300 ${
+          className={`inline-flex items-center gap-1 rounded bg-primary/10 px-2 py-0.5 font-medium text-primary transition-[opacity,transform] duration-300 ${
             showToast ? "translate-y-0 opacity-100" : "translate-y-1 opacity-0"
           }`}
         >

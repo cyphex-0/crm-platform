@@ -38,7 +38,8 @@ function getStatusBadgeVariant(value: string): BadgeVariant {
   return "neutral";
 }
 
-export function BootstrapStatus() {
+export function BootstrapStatus({ headingAs = "h2" }: { headingAs?: "h2" | "h3" } = {}) {
+  const Heading = headingAs;
   const [readyState, setReadyState] = useState<ReadyProbeState>({ status: "checking" });
   const { data, loading, error, refetch } = useQuery<HealthQueryData>(HEALTH_QUERY, {
     fetchPolicy: "network-only",
@@ -76,9 +77,9 @@ export function BootstrapStatus() {
       className="mt-8 flex flex-col gap-4 rounded-lg border border-border bg-background/60 px-5 py-4 lg:flex-row lg:items-center lg:justify-between"
     >
       <div className="min-w-0 space-y-0.5">
-        <h3 className="text-sm font-semibold text-foreground">
+        <Heading className="text-sm font-semibold text-foreground">
           BizPilot Multi-Tenant CRM Foundation
-        </h3>
+        </Heading>
         <p className="truncate text-xs text-muted-foreground">
           Live readiness check against{" "}
           <span translate="no">{publicEnv.NEXT_PUBLIC_API_URL || "same-origin proxy"}</span>

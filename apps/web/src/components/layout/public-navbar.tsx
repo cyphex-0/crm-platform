@@ -27,11 +27,18 @@ function PublicNavbarShell({
   desktopNav,
   mobileItems,
   showProgress = false,
+  desktopBreakpoint = "md",
 }: {
   desktopNav: ReactNode;
   mobileItems: readonly PublicNavItem[];
   showProgress?: boolean;
+  desktopBreakpoint?: "md" | "lg";
 }) {
+  const desktopNavClass =
+    desktopBreakpoint === "lg"
+      ? "hidden items-center gap-1 lg:flex"
+      : "hidden items-center gap-1 md:flex";
+
   return (
     <>
       <a
@@ -51,13 +58,13 @@ function PublicNavbarShell({
             <BizPilotLogo />
           </Link>
 
-          <nav aria-label="Primary navigation" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Primary navigation" className={desktopNavClass}>
             {desktopNav}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <PublicNavbarAuthActions />
-            <PublicNavbarMobileMenu items={mobileItems} />
+            <PublicNavbarAuthActions desktopBreakpoint={desktopBreakpoint} />
+            <PublicNavbarMobileMenu items={mobileItems} desktopBreakpoint={desktopBreakpoint} />
           </div>
         </div>
       </PublicStickyHeader>
@@ -69,6 +76,7 @@ export function HomeNavbar() {
   return (
     <PublicNavbarShell
       showProgress
+      desktopBreakpoint="lg"
       mobileItems={HOME_NAV_ITEMS}
       desktopNav={<PublicNavbarScrollSpyLinks items={HOME_NAV_ITEMS} />}
     />

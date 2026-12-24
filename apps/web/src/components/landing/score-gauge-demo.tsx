@@ -133,9 +133,9 @@ export function ScoreGaugeDemo() {
 
       <ul className="divide-y divide-border text-xs">
         {[
+          { rule: "Email, phone & company provided", points: 40 },
           { rule: "Referral source", points: 20 },
-          { rule: "Website inquiry", points: 15 },
-          { rule: "Phone + company provided", points: 15 },
+          { rule: "Active conversation (2+ activities)", points: 25 },
         ].map((item) => (
           <li key={item.rule} className="flex items-center justify-between py-1.5">
             <span className="text-muted-foreground">{item.rule}</span>

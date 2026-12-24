@@ -4,6 +4,7 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
@@ -89,11 +90,29 @@ export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNa
   const [activeHash, setActiveHash] = useState<string>("");
   const navRef = useRef<HTMLDivElement>(null);
   const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
-  const [pill, setPill] = useState<{ x: number; scaleX: number; visible: boolean }>({
+  const [pill, setPill] = useState<{ x: number; width: number; visible: boolean }>({
     x: 0,
-    scaleX: 1,
+    width: 0,
     visible: false,
   });
+
+  const measurePill = useCallback(() => {
+    const link = activeHash ? linkRefs.current[activeHash] : null;
+    if (!link || link.offsetWidth === 0) {
+      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    setPill((prev) => {
+      if (prev.visible && prev.x === link.offsetLeft && prev.width === link.offsetWidth) {
+        return prev;
+      }
+      return {
+        x: link.offsetLeft,
+        width: link.offsetWidth,
+        visible: true,
+      };
+    });
+  }, [activeHash]);
 
   useEffect(() => {
     const ids = items
@@ -134,27 +153,42 @@ export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNa
   }, [items]);
 
   useEffect(() => {
-    const link = activeHash ? linkRefs.current[activeHash] : null;
-    if (!link) {
-      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+    measurePill();
+  }, [measurePill]);
+
+  useEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl) {
       return;
     }
-    const baseWidth = 80;
-    setPill({
-      x: link.offsetLeft,
-      scaleX: link.offsetWidth / baseWidth,
-      visible: true,
-    });
-  }, [activeHash]);
+
+    if (typeof ResizeObserver !== "undefined") {
+      const resizeObserver = new ResizeObserver(() => {
+        measurePill();
+      });
+      resizeObserver.observe(navEl);
+      window.addEventListener("resize", measurePill, { passive: true });
+      return () => {
+        resizeObserver.disconnect();
+        window.removeEventListener("resize", measurePill);
+      };
+    }
+
+    window.addEventListener("resize", measurePill, { passive: true });
+    return () => {
+      window.removeEventListener("resize", measurePill);
+    };
+  }, [measurePill]);
 
   return (
     <div ref={navRef} className="relative flex items-center gap-1">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 h-9 w-[80px] origin-left rounded-md bg-primary/10 transition-[transform,opacity] duration-200 ease-out"
+        className="pointer-events-none absolute left-0 top-0 h-9 rounded-md bg-primary/10 transition-[transform,opacity] duration-200 ease-out"
         style={{
           opacity: pill.visible ? 1 : 0,
-          transform: `translate3d(${pill.x}px, 0, 0) scaleX(${pill.scaleX})`,
+          width: `${pill.width}px`,
+          transform: `translate3d(${pill.x}px, 0, 0)`,
         }}
       />
       {items.map((item) => {
@@ -179,9 +213,17 @@ export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNa
   );
 }
 
-export function PublicNavbarAuthActions() {
+export function PublicNavbarAuthActions({
+  desktopBreakpoint = "md",
+}: {
+  desktopBreakpoint?: "md" | "lg";
+}) {
   const { user, status } = useAuth();
   const pathname = usePathname();
+  const containerClass =
+    desktopBreakpoint === "lg"
+      ? "hidden items-center gap-2 lg:flex"
+      : "hidden items-center gap-2 md:flex";
 
   // Render identical unauthenticated actions during SSR and initial loading to avoid hydration mismatches.
   const isAuthenticated = status === "authenticated" && user !== null;
@@ -190,7 +232,7 @@ export function PublicNavbarAuthActions() {
 
   if (isAuthenticated) {
     return (
-      <div className="hidden items-center gap-2 md:flex">
+      <div className={containerClass}>
         <Link
           href="/dashboard"
           className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
@@ -203,7 +245,7 @@ export function PublicNavbarAuthActions() {
   }
 
   return (
-    <div className="hidden items-center gap-2 md:flex">
+    <div className={containerClass}>
       <Link
         href="/login"
         aria-current={onLogin ? "page" : undefined}
@@ -228,11 +270,18 @@ export function PublicNavbarAuthActions() {
   );
 }
 
-export function PublicNavbarMobileMenu({ items }: { items: readonly PublicNavItem[] }) {
+export function PublicNavbarMobileMenu({
+  items,
+  desktopBreakpoint = "md",
+}: {
+  items: readonly PublicNavItem[];
+  desktopBreakpoint?: "md" | "lg";
+}) {
   const { user, status } = useAuth();
   const pathname = usePathname();
   const menuId = useId();
   const [open, setOpen] = useState(false);
+  const mobileWrapperClass = desktopBreakpoint === "lg" ? "lg:hidden" : "md:hidden";
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -311,7 +360,7 @@ export function PublicNavbarMobileMenu({ items }: { items: readonly PublicNavIte
   };
 
   return (
-    <div ref={containerRef} className="md:hidden">
+    <div ref={containerRef} className={mobileWrapperClass}>
       <button
         ref={triggerRef}
         type="button"

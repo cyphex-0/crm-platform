@@ -73,6 +73,7 @@ export function PipelineStoryBoard() {
   const [progress, setProgress] = useState<number>(1);
   const [wonPulse, setWonPulse] = useState(false);
   const prevWonRef = useRef(true);
+  const wonPulseTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -103,7 +104,13 @@ export function PipelineStoryBoard() {
       const isWon = clamped >= 0.78;
       if (isWon && !prevWonRef.current) {
         setWonPulse(true);
-        window.setTimeout(() => setWonPulse(false), 650);
+        if (wonPulseTimerRef.current !== null) {
+          window.clearTimeout(wonPulseTimerRef.current);
+        }
+        wonPulseTimerRef.current = window.setTimeout(() => {
+          wonPulseTimerRef.current = null;
+          setWonPulse(false);
+        }, 650);
       }
       prevWonRef.current = isWon;
     };
@@ -133,6 +140,10 @@ export function PipelineStoryBoard() {
       window.removeEventListener("scroll", onScroll);
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId);
+      }
+      if (wonPulseTimerRef.current !== null) {
+        window.clearTimeout(wonPulseTimerRef.current);
+        wonPulseTimerRef.current = null;
       }
     };
   }, []);
