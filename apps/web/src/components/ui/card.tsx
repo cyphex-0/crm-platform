@@ -15,8 +15,21 @@ export function CardHeader({ className, children }: { className?: string; childr
   return <div className={cn("border-b border-border px-6 py-4", className)}>{children}</div>;
 }
 
-export function CardTitle({ className, children }: { className?: string; children: ReactNode }) {
-  return <h2 className={cn("text-base font-semibold text-foreground", className)}>{children}</h2>;
+export function CardTitle({
+  as = "h2",
+  className,
+  children,
+}: {
+  as?: "h1" | "h2" | "h3";
+  className?: string;
+  children: ReactNode;
+}) {
+  const Heading = as;
+  return (
+    <Heading className={cn("text-base font-semibold text-foreground", className)}>
+      {children}
+    </Heading>
+  );
 }
 
 export function CardDescription({

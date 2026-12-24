@@ -213,8 +213,24 @@ export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNa
   );
 }
 
+export function PublicNavbarPageLinks({ items }: { items: readonly PublicNavItem[] }) {
+  return (
+    <div className="flex items-center gap-1">
+      {items.map((item) => (
+        <Link
+          key={item.href}
+          href={item.href}
+          className="relative z-10 inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+        >
+          {item.label}
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 export function PublicNavbarAuthActions({
-  desktopBreakpoint = "md",
+  desktopBreakpoint = "lg",
 }: {
   desktopBreakpoint?: "md" | "lg";
 }) {
@@ -251,8 +267,8 @@ export function PublicNavbarAuthActions({
         aria-current={onLogin ? "page" : undefined}
         className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
           onLogin
-            ? "bg-primary/10 text-primary"
-            : "text-foreground hover:bg-muted hover:text-foreground"
+            ? "border border-primary/25 bg-primary/10 text-primary"
+            : "border border-transparent text-foreground hover:bg-muted hover:text-foreground"
         }`}
       >
         Sign in
@@ -260,8 +276,10 @@ export function PublicNavbarAuthActions({
       <Link
         href="/register"
         aria-current={onRegister ? "page" : undefined}
-        className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
-          onRegister ? "ring-2 ring-primary/35 ring-offset-1" : ""
+        className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+          onRegister
+            ? "border border-primary/25 bg-primary/10 text-primary"
+            : "border border-transparent bg-primary text-primary-foreground hover:bg-primary/90"
         }`}
       >
         Get started
@@ -436,7 +454,7 @@ export function PublicNavbarMobileMenu({
                   onClick={closeMenu}
                   className={`inline-flex min-h-[44px] w-full items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                     onLogin
-                      ? "border-primary/40 bg-primary/10 text-primary"
+                      ? "border-primary/25 bg-primary/10 text-primary"
                       : "border-border bg-card text-foreground hover:bg-muted"
                   }`}
                 >
@@ -446,8 +464,10 @@ export function PublicNavbarMobileMenu({
                   href="/register"
                   aria-current={onRegister ? "page" : undefined}
                   onClick={closeMenu}
-                  className={`inline-flex min-h-[44px] w-full items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
-                    onRegister ? "ring-2 ring-primary/35 ring-offset-1" : ""
+                  className={`inline-flex min-h-[44px] w-full items-center justify-center rounded-md border px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+                    onRegister
+                      ? "border-primary/25 bg-primary/10 text-primary"
+                      : "border-transparent bg-primary text-primary-foreground hover:bg-primary/90"
                   }`}
                 >
                   Get started

@@ -1,44 +1,43 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { BizPilotLogo } from "./bizpilot-logo";
 import {
   PublicNavbarAuthActions,
   PublicNavbarMobileMenu,
+  PublicNavbarPageLinks,
   PublicNavbarScrollSpyLinks,
   PublicStickyHeader,
   type PublicNavItem,
 } from "./public-navbar-client";
 
-const HOME_NAV_ITEMS: readonly PublicNavItem[] = [
-  { href: "#why-bizpilot", label: "Why" },
-  { href: "#sectors", label: "Sectors" },
-  { href: "#roles", label: "Roles" },
-  { href: "#lead-management", label: "Features" },
-  { href: "#analytics-forecasting", label: "Analytics" },
-  { href: "#security", label: "Security" },
-];
+const PUBLIC_NAV_SECTIONS = [
+  { id: "why-bizpilot", label: "Why" },
+  { id: "sectors", label: "Sectors" },
+  { id: "roles", label: "Roles" },
+  { id: "lead-management", label: "Features" },
+  { id: "analytics-forecasting", label: "Analytics" },
+  { id: "security", label: "Security" },
+] as const;
 
-const AUTH_NAV_ITEMS: readonly PublicNavItem[] = [{ href: "/", label: "Home" }];
+const HOME_NAV_ITEMS: readonly PublicNavItem[] = PUBLIC_NAV_SECTIONS.map(({ id, label }) => ({
+  href: `#${id}`,
+  label,
+}));
 
-const DESKTOP_NAV_LINK_CLASS =
-  "inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1";
+const PAGE_NAV_ITEMS: readonly PublicNavItem[] = PUBLIC_NAV_SECTIONS.map(({ id, label }) => ({
+  href: `/#${id}`,
+  label,
+}));
 
 function PublicNavbarShell({
   desktopNav,
   mobileItems,
   showProgress = false,
-  desktopBreakpoint = "md",
 }: {
   desktopNav: ReactNode;
   mobileItems: readonly PublicNavItem[];
   showProgress?: boolean;
-  desktopBreakpoint?: "md" | "lg";
 }) {
-  const desktopNavClass =
-    desktopBreakpoint === "lg"
-      ? "hidden items-center gap-1 lg:flex"
-      : "hidden items-center gap-1 md:flex";
-
   return (
     <>
       <a
@@ -58,13 +57,13 @@ function PublicNavbarShell({
             <BizPilotLogo />
           </Link>
 
-          <nav aria-label="Primary navigation" className={desktopNavClass}>
+          <nav aria-label="Primary navigation" className="hidden items-center gap-1 lg:flex">
             {desktopNav}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
-            <PublicNavbarAuthActions desktopBreakpoint={desktopBreakpoint} />
-            <PublicNavbarMobileMenu items={mobileItems} desktopBreakpoint={desktopBreakpoint} />
+            <PublicNavbarAuthActions desktopBreakpoint="lg" />
+            <PublicNavbarMobileMenu items={mobileItems} desktopBreakpoint="lg" />
           </div>
         </div>
       </PublicStickyHeader>
@@ -76,7 +75,6 @@ export function HomeNavbar() {
   return (
     <PublicNavbarShell
       showProgress
-      desktopBreakpoint="lg"
       mobileItems={HOME_NAV_ITEMS}
       desktopNav={<PublicNavbarScrollSpyLinks items={HOME_NAV_ITEMS} />}
     />
@@ -86,12 +84,8 @@ export function HomeNavbar() {
 export function AuthNavbar() {
   return (
     <PublicNavbarShell
-      mobileItems={AUTH_NAV_ITEMS}
-      desktopNav={
-        <Link href="/" className={DESKTOP_NAV_LINK_CLASS}>
-          Home
-        </Link>
-      }
+      mobileItems={PAGE_NAV_ITEMS}
+      desktopNav={<PublicNavbarPageLinks items={PAGE_NAV_ITEMS} />}
     />
   );
 }

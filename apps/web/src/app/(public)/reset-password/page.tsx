@@ -49,9 +49,14 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Invalid password reset link</CardTitle>
+      <Card className="surface-card rounded-xl">
+        <CardHeader className="px-6 py-5">
+          <CardTitle
+            as="h1"
+            className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+          >
+            Invalid password reset link
+          </CardTitle>
           <CardDescription>
             This link is missing a reset token. Request a new password reset email.
           </CardDescription>
@@ -94,9 +99,14 @@ function ResetPasswordForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Choose a new password</CardTitle>
+    <Card className="surface-card rounded-xl">
+      <CardHeader className="px-6 py-5">
+        <CardTitle
+          as="h1"
+          className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+        >
+          Choose a new password
+        </CardTitle>
         <CardDescription>
           Updating your password will revoke all existing refresh sessions.
         </CardDescription>

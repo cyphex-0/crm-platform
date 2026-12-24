@@ -141,9 +141,14 @@ function LoginForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sign in to BizPilot</CardTitle>
+    <Card className="surface-card rounded-xl">
+      <CardHeader className="px-6 py-5">
+        <CardTitle
+          as="h1"
+          className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+        >
+          Sign in to BizPilot
+        </CardTitle>
         <CardDescription>Access your organization workspace and governance tools.</CardDescription>
       </CardHeader>
       <CardContent>
