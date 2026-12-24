@@ -87,6 +87,13 @@ export function PublicStickyHeader({
 
 export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNavItem[] }) {
   const [activeHash, setActiveHash] = useState<string>("");
+  const navRef = useRef<HTMLDivElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pill, setPill] = useState<{ x: number; scaleX: number; visible: boolean }>({
+    x: 0,
+    scaleX: 1,
+    visible: false,
+  });
 
   useEffect(() => {
     const ids = items
@@ -126,26 +133,49 @@ export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNa
     };
   }, [items]);
 
+  useEffect(() => {
+    const link = activeHash ? linkRefs.current[activeHash] : null;
+    if (!link) {
+      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const baseWidth = 80;
+    setPill({
+      x: link.offsetLeft,
+      scaleX: link.offsetWidth / baseWidth,
+      visible: true,
+    });
+  }, [activeHash]);
+
   return (
-    <>
+    <div ref={navRef} className="relative flex items-center gap-1">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 h-9 w-[80px] origin-left rounded-md bg-primary/10 transition-[transform,opacity] duration-200 ease-out"
+        style={{
+          opacity: pill.visible ? 1 : 0,
+          transform: `translate3d(${pill.x}px, 0, 0) scaleX(${pill.scaleX})`,
+        }}
+      />
       {items.map((item) => {
         const isActive = activeHash === item.href;
         return (
           <a
             key={item.href}
+            ref={(el) => {
+              linkRefs.current[item.href] = el;
+            }}
             href={item.href}
             aria-current={isActive ? "location" : undefined}
-            className={`inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
-              isActive
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            className={`relative z-10 inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {item.label}
           </a>
         );
       })}
-    </>
+    </div>
   );
 }
 

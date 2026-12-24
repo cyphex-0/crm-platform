@@ -20,6 +20,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
+import { CommandPaletteDemo } from "../components/landing/command-palette-demo";
 import {
   HeroAmbientController,
   HeroPreviewStage,
@@ -382,12 +383,15 @@ export default function HomePage() {
               </div>
 
               <div className="min-w-0 lg:col-span-8">
-                <ul className="surface-card grid gap-x-8 gap-y-6 rounded-lg border border-border bg-card p-6 sm:grid-cols-2">
+                <SpotlightGrid className="grid gap-4 sm:grid-cols-2">
                   {TARGET_SECTORS.map((sector) => (
-                    <li key={sector.name} className="min-w-0 space-y-1.5">
+                    <div
+                      key={sector.name}
+                      className="spotlight-card surface-interactive group min-w-0 space-y-1.5 rounded-lg border border-border bg-card p-5"
+                    >
                       <div className="flex items-start gap-2.5">
                         <Building2
-                          className="mt-1 h-4 w-4 shrink-0 text-primary"
+                          className="mt-1 h-4 w-4 shrink-0 text-primary transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                           aria-hidden="true"
                         />
                         <h3 className="text-base font-semibold text-foreground">{sector.name}</h3>
@@ -395,9 +399,9 @@ export default function HomePage() {
                       <p className="pl-6 text-base leading-relaxed text-muted-foreground">
                         {sector.focus}
                       </p>
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </SpotlightGrid>
               </div>
             </div>
           </div>
@@ -597,6 +601,7 @@ export default function HomePage() {
 
               <div className="min-w-0 lg:col-span-7">
                 <Reveal>
+                  <CommandPaletteDemo />
                   <Profile360Mock />
                 </Reveal>
               </div>

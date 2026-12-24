@@ -138,18 +138,14 @@ body {
 }
 
 .hero-chip-float {
-  animation: chip-float 6s ease-in-out infinite;
-  will-change: transform;
+  box-shadow: var(--shadow-elevated);
 }
 
 .hero-chip-float-delayed {
-  animation: chip-float 6.5s ease-in-out 1.2s infinite;
-  will-change: transform;
+  box-shadow: var(--shadow-elevated);
 }
 
 [data-ambient-paused="true"] .hero-aurora,
-[data-ambient-paused="true"] .hero-chip-float,
-[data-ambient-paused="true"] .hero-chip-float-delayed,
 [data-ambient-paused="true"] .border-beam-track,
 [data-ambient-paused="true"] .beam-flow,
 [data-ambient-paused="true"] .tenant-block-pulse {
@@ -345,8 +341,6 @@ body {
   }
 
   .hero-aurora,
-  .hero-chip-float,
-  .hero-chip-float-delayed,
   .border-beam-track,
   .beam-flow,
   .tenant-block-pulse {

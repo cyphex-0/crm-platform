@@ -1,8 +1,5 @@
 import {
-  AlertTriangle,
-  BellRing,
   CalendarClock,
-  CheckCircle2,
   FileText,
   MailCheck,
   MessageSquareText,
@@ -11,9 +8,12 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "../ui/badge";
+import { CollabRenewalDemo } from "./collab-renewal-demo";
 import { CountUp } from "./count-up";
+import { ForecastChart } from "./forecast-chart";
 import { PipelineStoryBoard } from "./pipeline-story";
 import { Reveal } from "./reveal";
+import { ScoreGaugeDemo } from "./score-gauge-demo";
 
 /**
  * 3-pane 360° profile schematic showing Context, 4-entry Timeline, and Tasks/Files.
@@ -267,33 +267,8 @@ export function ForecastFormulaCard() {
           Sum of (Open Deal Value × Stage Win Probability)
         </p>
 
-        {/* Self-drawing SVG funnel conversion trend (once on first reveal) */}
-        <div className="mt-4 rounded-md border border-border bg-background/70 p-3">
-          <svg
-            viewBox="0 0 280 56"
-            className="h-12 w-full"
-            role="img"
-            aria-label="Stage progression trend curve"
-          >
-            <path
-              d="M 8 46 C 58 44, 92 34, 138 26 C 184 18, 224 12, 272 8"
-              fill="none"
-              stroke="hsl(var(--border))"
-              strokeWidth="1.5"
-            />
-            <path
-              d="M 8 46 C 58 44, 92 34, 138 26 C 184 18, 224 12, 272 8"
-              fill="none"
-              stroke="hsl(var(--primary))"
-              strokeWidth="2.25"
-              strokeLinecap="round"
-              className="svg-draw-path"
-            />
-            <circle cx="8" cy="46" r="3" fill="hsl(var(--primary))" />
-            <circle cx="138" cy="26" r="3" fill="hsl(var(--primary))" />
-            <circle cx="272" cy="8" r="3.5" fill="hsl(var(--success))" />
-          </svg>
-        </div>
+        {/* 6-point illustrative area/line chart with keyboard-accessible tooltip */}
+        <ForecastChart />
 
         {/* CSS stacked bar (animates scaleX on first reveal) */}
         <div className="mt-4 space-y-2">
@@ -329,85 +304,9 @@ export function ForecastFormulaCard() {
  * Compact lead score tier & rule breakdown strip grounded in project.md Feature 8.
  */
 export function LeadScoreTiersStrip() {
-  const tiers = [
-    { label: "Hot", range: "75–100", variant: "primary" as const },
-    { label: "Warm", range: "40–74", variant: "warning" as const },
-    { label: "Cold", range: "0–39", variant: "neutral" as const },
-  ];
-
-  return (
-    <div className="space-y-3 rounded-md border border-border bg-card p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-foreground">
-          Rule-Based Scoring &amp; Tiers
-        </span>
-        <span className="text-[11px] font-medium text-muted-foreground">Illustrative example</span>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2" aria-label="Lead scoring tiers">
-        {tiers.map((tier, index) => (
-          <Reveal
-            key={tier.label}
-            delayMs={index * 60}
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1 text-xs"
-          >
-            <Badge variant={tier.variant}>{tier.label}</Badge>
-            <span className="font-medium tabular-nums text-muted-foreground">{tier.range}</span>
-          </Reveal>
-        ))}
-      </div>
-
-      <ul className="divide-y divide-border text-xs">
-        {[
-          { rule: "Referral source", points: 20 },
-          { rule: "Website inquiry", points: 15 },
-          { rule: "Phone + company provided", points: 15 },
-        ].map((item) => (
-          <li key={item.rule} className="flex items-center justify-between py-1.5">
-            <span className="text-muted-foreground">{item.rule}</span>
-            <span className="font-semibold text-primary">
-              <CountUp value={item.points} prefix="+" durationMs={550} />
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      <div className="flex flex-wrap items-center gap-4 border-t border-border pt-2.5 text-xs text-muted-foreground">
-        <span className="inline-flex items-center gap-1.5">
-          <AlertTriangle className="h-3.5 w-3.5 text-warning" aria-hidden="true" />
-          <span>Inactive deals flagged At Risk</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <CheckCircle2 className="h-3.5 w-3.5 text-success" aria-hidden="true" />
-          <span>Cleared on logged activity</span>
-        </span>
-      </div>
-    </div>
-  );
+  return <ScoreGaugeDemo />;
 }
 
-/**
- * Compact post-sale renewal alert schematic grounded in project.md Feature 14.
- */
 export function RenewalAlertPreview() {
-  return (
-    <div className="rounded-md border border-border bg-background p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <BellRing className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span className="text-xs font-semibold text-foreground">
-            30-Day Contract Renewal Alert
-          </span>
-        </div>
-        <span className="text-[11px] font-medium text-muted-foreground">Illustrative example</span>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div>
-          <p className="font-medium text-foreground">Apex Textiles Ltd · Active Customer</p>
-          <p className="text-muted-foreground">Annual retainer expires in 30 days</p>
-        </div>
-        <Badge variant="success">Create Renewal Deal</Badge>
-      </div>
-    </div>
-  );
+  return <CollabRenewalDemo />;
 }
