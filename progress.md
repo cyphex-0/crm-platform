@@ -364,18 +364,20 @@
   - Routes in `apps/api/src/rest/auth.routes.ts`: `GET /providers` (before `authRateLimiter`), `GET /google`, `GET /google/callback`, `GET /google/onboarding`, `POST /google/complete-signup` (`csrfOrigin`).
   - Timing-safe dummy Argon2 verification in `AuthService.login()` when `user.passwordHash === null`.
   - Redaction paths in `apps/api/src/infrastructure/logger.ts` and `/api/v1/auth/google` query-string redaction in `apps/api/src/app.ts` `pinoHttp` serializer.
-  - Integration test suite: `apps/api/src/__tests__/google-oauth.test.ts` (written; live DB execution pending reachable Docker Desktop engine).
+  - Integration test suite: `apps/api/src/__tests__/google-oauth.test.ts` (**7 / 7** passing against live isolated Docker PostgreSQL, incl. concurrent `completeSignup` `P2002` → `409` race).
 - **Frontend (`apps/web`):**
   - `apps/web/src/lib/use-auth-providers.ts` (module-level deduped provider lookup, hydration-safe).
   - `apps/web/src/components/auth/{google-auth-button.tsx,oauth-error-banner.tsx,google-setup-form.tsx}`.
   - Integrated into `/login`, `/register` (wrapped in `<Suspense>`), and `/accept-invite`, plus new public onboarding route `/auth/google-setup`.
 - **Operations Docs:** Added **Section 6. Google OAuth Setup (Optional)** in `docs/operations/DEPLOYMENT.md`.
-- **Verification Snapshot (non-DB checks passed; Docker DB pipe unavailable):**
+- **Verification Snapshot (All Green Against Isolated Local Docker Services):**
   - `prisma validate` & `db:generate`: exit `0`
-  - `@bizpilot/shared`, `@bizpilot/database`, `@bizpilot/web` `lint` & `typecheck`: exit `0`
-  - `@bizpilot/api` `lint` & `typecheck`: exit `0`
+  - Fresh `16/16` temp DB (`bizpilot_oauth_fresh_verify`) & Upgrade `15/15 → 16/16` temp DB (`bizpilot_oauth_upgrade_verify`): `db:deploy` succeeded, `prisma migrate diff` empty (`-- This is an empty migration.`), temp DBs dropped
+  - `@bizpilot/shared`, `@bizpilot/database`, `@bizpilot/api`, `@bizpilot/web` `lint` & `typecheck`: exit `0`
   - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
   - `@bizpilot/database:test`: **9 / 9** (`1/1` file)
+  - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file)
+  - `@bizpilot/api:test`: **98 / 98** (`25/25` files, incl. `google-oauth.test.ts` **7 / 7** and `phase7-scoring-risk.test.ts` **3 / 3**)
   - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
   - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (**31** routes compiled incl. `/auth/google-setup`, Middleware `35 kB`)
   - `graphql:schema` & `codegen`: exit `0` (zero drift)
