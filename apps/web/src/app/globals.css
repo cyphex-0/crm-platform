@@ -95,17 +95,83 @@ body {
   box-shadow: var(--shadow-elevated);
 }
 
-/* Subtle static hero backdrop */
-.hero-backdrop {
+/* Hero ambient aurora + fine grid (pauses when offscreen or hidden) */
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2%, 3%, 0) scale(1.04);
+  }
+}
+
+@keyframes chip-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.hero-grid-overlay {
   background-image:
-    radial-gradient(60% 55% at 80% 10%, hsl(var(--primary) / 0.07), transparent 70%),
     linear-gradient(to right, hsl(var(--border) / 0.35) 1px, transparent 1px),
     linear-gradient(to bottom, hsl(var(--border) / 0.35) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    40px 40px,
-    40px 40px;
+  background-size: 40px 40px;
   mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+}
+
+.hero-aurora {
+  background:
+    radial-gradient(48% 52% at 78% 18%, hsl(var(--primary) / 0.14), transparent 72%),
+    radial-gradient(40% 44% at 22% 12%, hsl(199 89% 48% / 0.09), transparent 70%);
+  animation: aurora-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-chip-float {
+  animation: chip-float 6s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-chip-float-delayed {
+  animation: chip-float 6.5s ease-in-out 1.2s infinite;
+  will-change: transform;
+}
+
+[data-ambient-paused="true"] .hero-aurora,
+[data-ambient-paused="true"] .hero-chip-float,
+[data-ambient-paused="true"] .hero-chip-float-delayed {
+  animation-play-state: paused;
+}
+
+/* Pointer spotlight cards (fine pointers only) */
+.spotlight-card {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      hsl(var(--primary) / 0.09),
+      transparent 70%
+    );
+    transition: opacity var(--duration-fast) ease-out;
+  }
+
+  .spotlight-card[data-spot-active="true"]::before {
+    opacity: 1;
+  }
 }
 
 /* GPU-only entrance & scroll reveal */
@@ -163,9 +229,32 @@ body {
   transform: scaleX(1);
 }
 
+/* Dark security surface subtle grid */
+.security-dark-grid {
+  background-image:
+    radial-gradient(50% 60% at 50% 0%, hsl(var(--primary) / 0.18), transparent 70%),
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .surface-interactive:hover {
     transform: none;
+  }
+
+  .hero-aurora,
+  .hero-chip-float,
+  .hero-chip-float-delayed {
+    animation: none;
+    transform: none;
+  }
+
+  .spotlight-card::before {
+    display: none;
   }
 
   .reveal-item[data-reveal="pending"] {

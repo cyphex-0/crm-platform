@@ -1,5 +1,6 @@
 import { CheckCircle2, GitMerge } from "lucide-react";
 import { Badge, type BadgeVariant } from "../ui/badge";
+import { CountUp } from "./count-up";
 
 interface PreviewLead {
   id: string;
@@ -118,7 +119,12 @@ export function WorkspacePreview() {
           </thead>
           <tbody className="divide-y divide-border">
             {PREVIEW_LEADS.map((lead) => (
-              <tr key={lead.id} className="transition-colors hover:bg-muted/25">
+              <tr
+                key={lead.id}
+                className={`transition-colors hover:bg-muted/25 ${
+                  lead.dedup === "Merged" ? "bg-primary/[0.04]" : ""
+                }`}
+              >
                 <td className="px-4 py-3">
                   <div className="font-medium text-foreground">{lead.name}</div>
                   <div className="text-[11px] text-muted-foreground">{lead.company}</div>
@@ -128,7 +134,7 @@ export function WorkspacePreview() {
                   <Badge variant={lead.tierVariant}>{lead.tier}</Badge>
                 </td>
                 <td className="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums text-foreground">
-                  {lead.score}
+                  <CountUp value={lead.score} durationMs={550} />
                 </td>
                 <td className="whitespace-nowrap px-4 py-3 text-right">
                   {lead.dedup === "Clean" ? (

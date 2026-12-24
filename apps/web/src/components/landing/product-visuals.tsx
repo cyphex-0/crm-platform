@@ -4,7 +4,6 @@ import {
   CalendarClock,
   CheckCircle2,
   FileText,
-  FolderKanban,
   MailCheck,
   MessageSquareText,
   Paperclip,
@@ -12,6 +11,8 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "../ui/badge";
+import { CountUp } from "./count-up";
+import { PipelineStoryBoard } from "./pipeline-story";
 import { Reveal } from "./reveal";
 
 /**
@@ -132,124 +133,7 @@ export function Profile360Mock() {
  * 7-stage Kanban pipeline strip showing all stages and sample deal cards.
  */
 export function KanbanStripMock() {
-  const columns: Array<{
-    stage: string;
-    dotClass: string;
-    cards: Array<{
-      title: string;
-      meta: string;
-      badge?: { label: string; variant: "warning" | "success" };
-    }>;
-  }> = [
-    {
-      stage: "New",
-      dotClass: "bg-muted-foreground",
-      cards: [{ title: "Retail POS Inquiry", meta: "10% win prob." }],
-    },
-    {
-      stage: "Contacted",
-      dotClass: "bg-primary/70",
-      cards: [{ title: "Logistics Portal", meta: "20% win prob." }],
-    },
-    {
-      stage: "Qualified",
-      dotClass: "bg-primary",
-      cards: [{ title: "ERP Rollout", meta: "40% win prob." }],
-    },
-    {
-      stage: "Proposal",
-      dotClass: "bg-warning",
-      cards: [
-        {
-          title: "Annual Retainer",
-          meta: "Quote sent",
-          badge: { label: "At Risk", variant: "warning" as const },
-        },
-      ],
-    },
-    {
-      stage: "Negotiation",
-      dotClass: "bg-primary",
-      cards: [{ title: "Cloud Migration", meta: "80% win prob." }],
-    },
-    {
-      stage: "Closed Won",
-      dotClass: "bg-success",
-      cards: [
-        {
-          title: "Warehouse Suite",
-          meta: "Reason logged",
-          badge: { label: "Active Customer", variant: "success" as const },
-        },
-      ],
-    },
-    {
-      stage: "Closed Lost",
-      dotClass: "bg-destructive",
-      cards: [{ title: "Legacy Upgrade", meta: "Budget Freeze" }],
-    },
-  ];
-
-  return (
-    <Reveal>
-      <figure
-        aria-label="Illustrative example of seven-stage Kanban sales pipeline"
-        className="surface-elevated overflow-hidden rounded-lg border border-border bg-card"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
-          <div className="flex items-center gap-2">
-            <FolderKanban className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            <span className="text-xs font-semibold text-foreground">
-              7-Stage Sales Pipeline Board
-            </span>
-          </div>
-          <span className="text-xs font-medium text-muted-foreground">
-            Illustrative example · Real-time sync
-          </span>
-        </div>
-
-        <div className="overflow-x-auto p-4">
-          <div className="grid min-w-[880px] grid-cols-7 gap-2.5">
-            {columns.map((col, colIndex) => (
-              <div
-                key={col.stage}
-                className="flex flex-col rounded-md border border-border bg-background p-2.5"
-              >
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${col.dotClass}`}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate text-xs font-semibold text-foreground">
-                    {col.stage}
-                  </span>
-                </div>
-                <div className="mt-2 space-y-2">
-                  {col.cards.map((card) => (
-                    <div
-                      key={card.title}
-                      style={{ transitionDelay: `${colIndex * 45}ms` }}
-                      className="space-y-1 rounded border border-border bg-card p-2 shadow-sm transition-transform duration-300 ease-out"
-                    >
-                      <p className="text-xs font-medium leading-snug text-foreground">
-                        {card.title}
-                      </p>
-                      <p className="text-xs text-muted-foreground">{card.meta}</p>
-                      {card.badge ? (
-                        <Badge variant={card.badge.variant} className="px-1.5 py-0.5 text-xs">
-                          {card.badge.label}
-                        </Badge>
-                      ) : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </figure>
-    </Reveal>
-  );
+  return <PipelineStoryBoard />;
 }
 
 /**
@@ -345,7 +229,7 @@ export function QuotationPreviewMock() {
         </div>
         <div className="flex justify-between border-t border-border pt-2 text-sm font-semibold text-foreground">
           <span>Synced Deal Total</span>
-          <span className="tabular-nums">BDT 43,890</span>
+          <CountUp value={43890} prefix="BDT " />
         </div>
       </div>
     </figure>
@@ -420,12 +304,6 @@ export function LeadScoreTiersStrip() {
     { label: "Cold", range: "0–39", variant: "neutral" as const },
   ];
 
-  const sampleRules = [
-    { rule: "Referral source", points: "+20" },
-    { rule: "Website inquiry", points: "+15" },
-    { rule: "Phone + company provided", points: "+15" },
-  ];
-
   return (
     <div className="space-y-3 rounded-md border border-border bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -449,10 +327,16 @@ export function LeadScoreTiersStrip() {
       </div>
 
       <ul className="divide-y divide-border text-xs">
-        {sampleRules.map((item) => (
+        {[
+          { rule: "Referral source", points: 20 },
+          { rule: "Website inquiry", points: 15 },
+          { rule: "Phone + company provided", points: 15 },
+        ].map((item) => (
           <li key={item.rule} className="flex items-center justify-between py-1.5">
             <span className="text-muted-foreground">{item.rule}</span>
-            <span className="font-semibold tabular-nums text-primary">{item.points}</span>
+            <span className="font-semibold text-primary">
+              <CountUp value={item.points} prefix="+" durationMs={550} />
+            </span>
           </li>
         ))}
       </ul>

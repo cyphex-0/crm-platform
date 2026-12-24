@@ -20,6 +20,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
+import { HeroAmbientController, HeroPreviewStage } from "../components/landing/hero-interactive";
 import {
   ForecastFormulaCard,
   KanbanStripMock,
@@ -28,11 +29,13 @@ import {
   QuotationPreviewMock,
   RenewalAlertPreview,
 } from "../components/landing/product-visuals";
-import { WorkspacePreview } from "../components/landing/workspace-preview";
 import { Reveal } from "../components/landing/reveal";
+import { RoleJourneyTabs, type RoleJourneyItem } from "../components/landing/role-journey-tabs";
+import { SpotlightGrid } from "../components/landing/spotlight-grid";
+import { WorkspacePreview } from "../components/landing/workspace-preview";
 import { BizPilotLogo } from "../components/layout/bizpilot-logo";
 import { HomeNavbar } from "../components/layout/public-navbar";
-import { Badge, type BadgeVariant } from "../components/ui/badge";
+import { Badge } from "../components/ui/badge";
 
 interface ProblemRow {
   problem: string;
@@ -43,15 +46,6 @@ interface ProblemRow {
 interface SectorItem {
   name: string;
   focus: string;
-}
-
-interface RoleJourney {
-  title: string;
-  role: "ADMIN" | "MANAGER" | "REP";
-  badgeVariant: BadgeVariant;
-  summary: string;
-  steps: readonly string[];
-  email: string;
 }
 
 interface GovernanceStep {
@@ -126,7 +120,7 @@ const TARGET_SECTORS: readonly SectorItem[] = [
   },
 ];
 
-const ROLE_JOURNEYS: readonly RoleJourney[] = [
+const ROLE_JOURNEYS: readonly RoleJourneyItem[] = [
   {
     title: "Workspace Admin",
     role: "ADMIN",
@@ -220,16 +214,23 @@ export default function HomePage() {
           aria-labelledby="hero-heading"
           className="relative scroll-mt-20 overflow-hidden border-b border-border bg-card"
         >
-          <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-0" />
+          <HeroAmbientController />
+          <div aria-hidden="true" className="hero-aurora pointer-events-none absolute inset-0" />
+          <div
+            aria-hidden="true"
+            className="hero-grid-overlay pointer-events-none absolute inset-0"
+          />
           <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12">
             <div className="hero-enter min-w-0 space-y-6 lg:col-span-6">
               <div className="space-y-4">
                 <h1
                   id="hero-heading"
-                  className="text-3xl font-bold tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1]"
+                  className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground [text-wrap:balance] sm:text-4xl lg:text-[3rem] lg:leading-[1.08]"
                 >
                   Your sales command center,{" "}
-                  <span className="text-primary">from first lead to closed deal.</span>
+                  <span className="bg-gradient-to-r from-primary via-blue-600 to-sky-600 bg-clip-text text-transparent">
+                    from first lead to closed deal.
+                  </span>
                 </h1>
                 <p className="max-w-[54ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
                   BizPilot is a real-time, full-stack B2B CRM and Sales Pipeline Management platform
@@ -270,7 +271,9 @@ export default function HomePage() {
             </div>
 
             <div className="hero-enter hero-enter-delay-1 min-w-0 lg:col-span-6">
-              <WorkspacePreview />
+              <HeroPreviewStage>
+                <WorkspacePreview />
+              </HeroPreviewStage>
             </div>
           </div>
         </section>
@@ -286,7 +289,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-5 lg:col-span-5">
                 <h2
                   id="why-bizpilot-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Why BizPilot exists
                 </h2>
@@ -369,7 +372,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-3 lg:col-span-4">
                 <h2
                   id="sectors-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Built for consultative B2B and{" "}
                   <span className="whitespace-nowrap">multi-step</span> sales teams
@@ -414,7 +417,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-8">
                 <h2
                   id="roles-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Clear role boundaries and end-to-end journeys
                 </h2>
@@ -434,39 +437,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="mt-10 grid gap-5 lg:grid-cols-3">
-              {ROLE_JOURNEYS.map((item, roleIndex) => (
-                <Reveal key={item.role} delayMs={roleIndex * 60} className="flex min-w-0">
-                  <article className="surface-interactive flex min-w-0 flex-1 flex-col justify-between gap-5 rounded-lg border border-border bg-card p-6">
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
-                        <Badge variant={item.badgeVariant}>{item.role}</Badge>
-                      </div>
-                      <p className="text-base leading-relaxed text-muted-foreground">
-                        {item.summary}
-                      </p>
-                      <ol className="space-y-3 border-t border-border pt-4 text-base leading-relaxed text-muted-foreground">
-                        {item.steps.map((step, index) => (
-                          <li key={step} className="flex gap-2.5">
-                            <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums text-foreground">
-                              {index + 1}
-                            </span>
-                            <span>{step}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    </div>
-                    <p
-                      translate="no"
-                      className="truncate border-t border-border pt-3 text-sm font-medium text-muted-foreground"
-                    >
-                      {item.email}
-                    </p>
-                  </article>
-                </Reveal>
-              ))}
-            </div>
+            <RoleJourneyTabs roles={ROLE_JOURNEYS} />
           </div>
         </section>
 
@@ -481,7 +452,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="lead-management-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Lead capture, deduplication, and automated routing
                 </h2>
@@ -495,9 +466,9 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <SpotlightGrid className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Reveal delayMs={0} className="flex min-w-0">
-                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                <div className="spotlight-card surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
                   <UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />
                   <h3 className="mt-3 text-base font-semibold text-foreground">
                     Email &amp; Phone Deduplication
@@ -510,7 +481,7 @@ export default function HomePage() {
               </Reveal>
 
               <Reveal delayMs={60} className="flex min-w-0">
-                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                <div className="spotlight-card surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
                   <FileSpreadsheet className="h-5 w-5 text-primary" aria-hidden="true" />
                   <h3 className="mt-3 text-base font-semibold text-foreground">
                     Bulk CSV Import &amp; Export
@@ -523,7 +494,7 @@ export default function HomePage() {
               </Reveal>
 
               <Reveal delayMs={120} className="flex min-w-0">
-                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                <div className="spotlight-card surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
                   <GitBranch className="h-5 w-5 text-primary" aria-hidden="true" />
                   <h3 className="mt-3 text-base font-semibold text-foreground">
                     Round-Robin Lead Routing
@@ -536,7 +507,7 @@ export default function HomePage() {
               </Reveal>
 
               <Reveal delayMs={180} className="flex min-w-0">
-                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                <div className="spotlight-card surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
                   <Globe className="h-5 w-5 text-primary" aria-hidden="true" />
                   <h3 className="mt-3 text-base font-semibold text-foreground">
                     Web-to-Lead Capture Form
@@ -547,7 +518,7 @@ export default function HomePage() {
                   </p>
                 </div>
               </Reveal>
-            </div>
+            </SpotlightGrid>
 
             <div className="mt-4 rounded-lg border border-border bg-background p-6 surface-card">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -586,7 +557,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-5 lg:col-span-5">
                 <h2
                   id="profiles-timeline-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   360° contact and company profiles with a unified communication timeline
                 </h2>
@@ -645,7 +616,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="pipeline-tasks-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Real-time drag-and-drop pipeline and follow-up tasks
                 </h2>
@@ -685,7 +656,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="quotations-quotas-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Product catalog, branded PDF quotations, and sales quotas
                 </h2>
@@ -749,7 +720,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="ai-intelligence-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Explainable scoring, stale deal risk alerts, and AI copilot
                 </h2>
@@ -817,7 +788,7 @@ export default function HomePage() {
                 <div className="space-y-3">
                   <h2
                     id="analytics-forecasting-heading"
-                    className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                    className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                   >
                     Sales analytics and weighted revenue forecasting
                   </h2>
@@ -888,7 +859,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="collaboration-post-sale-heading"
-                  className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Team collaboration, engagement tracking, and post-sale renewals
                 </h2>
@@ -963,7 +934,7 @@ export default function HomePage() {
         <section
           id="security"
           aria-labelledby="security-heading"
-          className="scroll-mt-20 bg-background"
+          className="security-dark-grid scroll-mt-20 bg-slate-950 text-slate-50"
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
             <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
@@ -971,25 +942,29 @@ export default function HomePage() {
                 <div className="space-y-2">
                   <h2
                     id="security-heading"
-                    className="text-2xl font-semibold tracking-tight text-foreground [text-wrap:balance] sm:text-3xl"
+                    className="font-display text-2xl font-semibold tracking-[-0.02em] text-white [text-wrap:balance] sm:text-3xl"
                   >
-                    Secure multi-tenant foundation and governance
+                    Secure{" "}
+                    <span className="bg-gradient-to-r from-sky-400 to-blue-400 bg-clip-text text-transparent">
+                      multi-tenant foundation
+                    </span>{" "}
+                    and governance
                   </h2>
-                  <p className="max-w-[60ch] text-base leading-relaxed text-muted-foreground">
+                  <p className="max-w-[60ch] text-base leading-relaxed text-slate-300">
                     Every workflow runs on strict workspace isolation, transactional integrity, and
                     role-scoped governance from day one.
                   </p>
                 </div>
 
-                <ol className="surface-card divide-y divide-border rounded-lg border border-border bg-card">
+                <ol className="divide-y divide-white/10 rounded-lg border border-white/10 bg-white/[0.04] backdrop-blur-sm">
                   {GOVERNANCE_STEPS.map((item, index) => (
                     <li key={item.title} className="flex gap-4 p-5">
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold tabular-nums text-primary">
+                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-400/15 text-xs font-semibold tabular-nums text-sky-300">
                         {index + 1}
                       </span>
                       <div className="min-w-0 space-y-1">
-                        <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
-                        <p className="text-base leading-relaxed text-muted-foreground">
+                        <h3 className="text-base font-semibold text-white">{item.title}</h3>
+                        <p className="text-base leading-relaxed text-slate-300">
                           {item.description}
                         </p>
                       </div>
@@ -998,39 +973,39 @@ export default function HomePage() {
                 </ol>
               </div>
 
-              <div className="surface-card min-w-0 rounded-lg border border-border bg-card p-6 lg:col-span-5">
-                <h3 className="text-lg font-semibold text-foreground">
+              <div className="min-w-0 rounded-lg border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm lg:col-span-5">
+                <h3 className="text-lg font-semibold text-white">
                   Purpose-built Hybrid Architecture
                 </h3>
-                <p className="mt-2 text-base leading-relaxed text-muted-foreground">
+                <p className="mt-2 text-base leading-relaxed text-slate-300">
                   Each protocol handles the workload it fits best—combining typed relational
                   queries, ephemeral real-time rooms, and streaming binary endpoints.
                 </p>
 
-                <dl className="mt-6 space-y-4 border-t border-border pt-5">
+                <dl className="mt-6 space-y-4 border-t border-white/10 pt-5">
                   <div>
-                    <dt className="text-base font-semibold text-foreground">
+                    <dt className="text-base font-semibold text-white">
                       Relational Application API
                     </dt>
-                    <dd className="mt-1 text-base leading-relaxed text-muted-foreground">
+                    <dd className="mt-1 text-base leading-relaxed text-slate-300">
                       Powers 360° profiles, Kanban boards, quotations, quotas, and analytics with
                       strictly typed contracts and zero over-fetching.
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-base font-semibold text-foreground">
+                    <dt className="text-base font-semibold text-white">
                       Real-Time Workspace Rooms
                     </dt>
-                    <dd className="mt-1 text-base leading-relaxed text-muted-foreground">
+                    <dd className="mt-1 text-base leading-relaxed text-slate-300">
                       Delivers live pipeline updates, assignment alerts, quota progress, and deal
                       presence with automatic reconnection.
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-base font-semibold text-foreground">
+                    <dt className="text-base font-semibold text-white">
                       Streaming &amp; Webhook Endpoints
                     </dt>
-                    <dd className="mt-1 text-base leading-relaxed text-muted-foreground">
+                    <dd className="mt-1 text-base leading-relaxed text-slate-300">
                       Handles bulk CSV uploads, branded PDF streaming, engagement tracking, and
                       public Web-to-Lead capture.
                     </dd>
