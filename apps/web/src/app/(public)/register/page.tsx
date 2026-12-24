@@ -118,9 +118,14 @@ function RegisterForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Create your workspace</CardTitle>
+    <Card className="surface-card rounded-xl">
+      <CardHeader className="px-6 py-5">
+        <CardTitle
+          as="h1"
+          className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+        >
+          Create your workspace
+        </CardTitle>
         <CardDescription>
           Provision a multi-tenant organization with default pipeline stages and Admin access.
         </CardDescription>
@@ -130,7 +135,7 @@ function RegisterForm() {
 
         <GoogleAuthSection
           intent="register"
-          label="Continue with Google"
+          label="Sign up with Google"
           dividerLabel="or create with email"
           disabled={isSubmitting}
         />

@@ -1,5 +1,6 @@
 "use client";
 
+import { RotateCw } from "lucide-react";
 import { publicEnv } from "../../lib/env";
 import { useAuthProviders } from "../../lib/use-auth-providers";
 import { cn } from "../ui";
@@ -52,11 +53,11 @@ function buildGoogleStartHref(
 export function AuthDivider({ label = "or" }: { label?: string }) {
   return (
     <div className="relative my-5 flex items-center" role="separator" aria-label={label}>
-      <div className="h-px flex-1 bg-border" />
+      <div className="h-px flex-1 bg-border/80" />
       <span className="px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
-      <div className="h-px flex-1 bg-border" />
+      <div className="h-px flex-1 bg-border/80" />
     </div>
   );
 }
@@ -70,7 +71,41 @@ export function GoogleAuthSection({
   disabled = false,
   className,
 }: GoogleAuthButtonProps & { dividerLabel?: string }) {
-  const { googleEnabled } = useAuthProviders();
+  const { status, googleEnabled, retry } = useAuthProviders();
+
+  if (status === "loading") {
+    return (
+      <div className={className} role="status" aria-label="Checking sign-in options…">
+        <div
+          aria-hidden="true"
+          className="h-10 w-full rounded-md border border-border/70 bg-muted/45 motion-safe:animate-pulse"
+        />
+        <AuthDivider label={dividerLabel} />
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className={cn("mb-4", className)}>
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-between gap-3 rounded-md border border-border bg-muted/35 px-3 py-2 text-xs text-muted-foreground"
+        >
+          <span>Google sign-in is temporarily unavailable.</span>
+          <button
+            type="button"
+            onClick={retry}
+            className="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            <RotateCw className="h-3 w-3" aria-hidden="true" />
+            <span>Retry</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!googleEnabled) {
     return null;
@@ -85,7 +120,7 @@ export function GoogleAuthSection({
         aria-disabled={disabled || undefined}
         tabIndex={disabled ? -1 : undefined}
         className={cn(
-          "inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
+          "inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-[0_1px_2px_hsl(var(--foreground)/0.04)] transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-primary/35 hover:bg-muted/60 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1",
           disabled ? "pointer-events-none opacity-50" : "",
         )}
       >

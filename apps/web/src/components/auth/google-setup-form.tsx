@@ -189,9 +189,14 @@ export function GoogleSetupForm() {
 
   if (contextError) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Google sign-up session expired</CardTitle>
+      <Card className="surface-card rounded-xl">
+        <CardHeader className="px-6 py-5">
+          <CardTitle
+            as="h1"
+            className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+          >
+            Google sign-up session expired
+          </CardTitle>
           <CardDescription>{contextError}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-3">
@@ -213,9 +218,14 @@ export function GoogleSetupForm() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Finish creating your workspace</CardTitle>
+    <Card className="surface-card rounded-xl">
+      <CardHeader className="px-6 py-5">
+        <CardTitle
+          as="h1"
+          className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+        >
+          Finish creating your workspace
+        </CardTitle>
         <CardDescription>
           Name your organization to activate your Admin account with Google.
         </CardDescription>

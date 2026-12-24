@@ -66,9 +66,14 @@ function AcceptInviteForm() {
 
   if (!token) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Invalid invitation link</CardTitle>
+      <Card className="surface-card rounded-xl">
+        <CardHeader className="px-6 py-5">
+          <CardTitle
+            as="h1"
+            className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+          >
+            Invalid invitation link
+          </CardTitle>
           <CardDescription>
             This invitation link is missing a verification token. Ask your workspace Admin for a
             fresh invite.
@@ -110,9 +115,14 @@ function AcceptInviteForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Accept workspace invitation</CardTitle>
+    <Card className="surface-card rounded-xl">
+      <CardHeader className="px-6 py-5">
+        <CardTitle
+          as="h1"
+          className="font-display text-xl font-bold tracking-[-0.015em] [text-wrap:balance]"
+        >
+          Accept workspace invitation
+        </CardTitle>
         <CardDescription>
           Complete your profile and choose a password to activate your account.
         </CardDescription>
