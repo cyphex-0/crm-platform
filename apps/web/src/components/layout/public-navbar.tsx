@@ -4,25 +4,33 @@ import { BizPilotLogo } from "./bizpilot-logo";
 import {
   PublicNavbarAuthActions,
   PublicNavbarMobileMenu,
+  PublicNavbarScrollSpyLinks,
+  PublicStickyHeader,
   type PublicNavItem,
 } from "./public-navbar-client";
 
 const HOME_NAV_ITEMS: readonly PublicNavItem[] = [
-  { href: "#features", label: "Features" },
+  { href: "#why-bizpilot", label: "Why" },
+  { href: "#sectors", label: "Sectors" },
   { href: "#roles", label: "Roles" },
+  { href: "#lead-management", label: "Features" },
+  { href: "#analytics-forecasting", label: "Analytics" },
+  { href: "#security", label: "Security" },
 ];
 
 const AUTH_NAV_ITEMS: readonly PublicNavItem[] = [{ href: "/", label: "Home" }];
 
 const DESKTOP_NAV_LINK_CLASS =
-  "inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1";
+  "inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1";
 
 function PublicNavbarShell({
   desktopNav,
   mobileItems,
+  showProgress = false,
 }: {
   desktopNav: ReactNode;
   mobileItems: readonly PublicNavItem[];
+  showProgress?: boolean;
 }) {
   return (
     <>
@@ -33,7 +41,7 @@ function PublicNavbarShell({
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-border bg-card">
+      <PublicStickyHeader showProgress={showProgress}>
         <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             href="/"
@@ -52,7 +60,7 @@ function PublicNavbarShell({
             <PublicNavbarMobileMenu items={mobileItems} />
           </div>
         </div>
-      </header>
+      </PublicStickyHeader>
     </>
   );
 }
@@ -60,12 +68,9 @@ function PublicNavbarShell({
 export function HomeNavbar() {
   return (
     <PublicNavbarShell
+      showProgress
       mobileItems={HOME_NAV_ITEMS}
-      desktopNav={HOME_NAV_ITEMS.map((item) => (
-        <a key={item.href} href={item.href} className={DESKTOP_NAV_LINK_CLASS}>
-          {item.label}
-        </a>
-      ))}
+      desktopNav={<PublicNavbarScrollSpyLinks items={HOME_NAV_ITEMS} />}
     />
   );
 }

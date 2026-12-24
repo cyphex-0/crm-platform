@@ -1,4 +1,4 @@
-export function BizPilotLogo() {
+export function BizPilotLogo({ inverted = false }: { inverted?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2.5">
       <span
@@ -13,7 +13,9 @@ export function BizPilotLogo() {
       </span>
       <span
         translate="no"
-        className="whitespace-nowrap text-base font-semibold tracking-tight text-foreground"
+        className={`whitespace-nowrap text-base font-semibold tracking-tight ${
+          inverted ? "text-white" : "text-foreground"
+        }`}
       >
         BizPilot
       </span>

@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { useAuth } from "../../providers/auth-provider";
 
@@ -19,6 +20,163 @@ export interface PublicNavItem {
 
 function isHashHref(href: string): boolean {
   return href.startsWith("#");
+}
+
+export function PublicStickyHeader({
+  showProgress = false,
+  children,
+}: {
+  showProgress?: boolean;
+  children: ReactNode;
+}) {
+  const [scrolled, setScrolled] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      setScrolled(y > 12);
+
+      if (showProgress) {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - window.innerHeight;
+        setProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(update);
+      }
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [showProgress]);
+
+  return (
+    <header
+      className={`sticky top-0 z-40 border-b border-border transition-[background-color,box-shadow,backdrop-filter] duration-200 ${
+        scrolled ? "bg-card/85 shadow-sm backdrop-blur-md" : "bg-card"
+      }`}
+    >
+      {children}
+      {showProgress ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-transparent"
+        >
+          <div
+            className="h-full w-full origin-left bg-primary/80 transition-transform duration-100 ease-out"
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNavItem[] }) {
+  const [activeHash, setActiveHash] = useState<string>("");
+  const navRef = useRef<HTMLDivElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pill, setPill] = useState<{ x: number; scaleX: number; visible: boolean }>({
+    x: 0,
+    scaleX: 1,
+    visible: false,
+  });
+
+  useEffect(() => {
+    const ids = items
+      .map((item) => item.href)
+      .filter((href) => href.startsWith("#"))
+      .map((href) => href.slice(1));
+
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveHash(`#${visible[0].target.id}`);
+        }
+      },
+      {
+        rootMargin: "-80px 0px -55% 0px",
+        threshold: [0.1, 0.4, 0.7],
+      },
+    );
+
+    for (const element of elements) {
+      observer.observe(element);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [items]);
+
+  useEffect(() => {
+    const link = activeHash ? linkRefs.current[activeHash] : null;
+    if (!link) {
+      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const baseWidth = 80;
+    setPill({
+      x: link.offsetLeft,
+      scaleX: link.offsetWidth / baseWidth,
+      visible: true,
+    });
+  }, [activeHash]);
+
+  return (
+    <div ref={navRef} className="relative flex items-center gap-1">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 h-9 w-[80px] origin-left rounded-md bg-primary/10 transition-[transform,opacity] duration-200 ease-out"
+        style={{
+          opacity: pill.visible ? 1 : 0,
+          transform: `translate3d(${pill.x}px, 0, 0) scaleX(${pill.scaleX})`,
+        }}
+      />
+      {items.map((item) => {
+        const isActive = activeHash === item.href;
+        return (
+          <a
+            key={item.href}
+            ref={(el) => {
+              linkRefs.current[item.href] = el;
+            }}
+            href={item.href}
+            aria-current={isActive ? "location" : undefined}
+            className={`relative z-10 inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </div>
+  );
 }
 
 export function PublicNavbarAuthActions() {

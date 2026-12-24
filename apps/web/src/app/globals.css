@@ -14,8 +14,23 @@
   --border: 214 20% 85%;
   --destructive: 0 72% 45%;
   --destructive-foreground: 0 0% 100%;
-  --success: 152 69% 31%;
-  --warning: 32 95% 40%;
+  --success: 152 69% 29%;
+  --warning: 32 95% 32%;
+
+  /* Motion tokens */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 160ms;
+  --duration-base: 380ms;
+  --duration-slow: 520ms;
+  --stagger-step: 60ms;
+
+  /* Depth tokens (3-level shadow ladder) */
+  --shadow-card:
+    0 1px 2px hsl(var(--foreground) / 0.04), 0 4px 12px -2px hsl(var(--foreground) / 0.04);
+  --shadow-elevated:
+    0 2px 6px hsl(var(--foreground) / 0.05), 0 12px 28px -6px hsl(var(--foreground) / 0.09);
+  --shadow-float:
+    0 4px 12px hsl(var(--foreground) / 0.07), 0 20px 44px -10px hsl(var(--foreground) / 0.13);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -55,4 +70,342 @@ body {
     "Segoe UI",
     Roboto,
     sans-serif;
+}
+
+/* Slim, usable scrollbar */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: hsl(var(--border));
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* Faint radial wash + static inline grain texture (zero external requests) */
+.section-tint-wash {
+  background-image: radial-gradient(
+    75% 60% at 50% 0%,
+    hsl(var(--primary) / 0.045),
+    transparent 75%
+  );
+}
+
+.grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+}
+
+/* Display heading legibility */
+.font-display {
+  word-spacing: 0.04em;
+}
+
+/* Layered surfaces */
+.surface-card {
+  box-shadow: var(--shadow-card);
+}
+
+.surface-elevated {
+  box-shadow:
+    inset 0 1px 0 0 hsl(0 0% 100% / 0.7),
+    var(--shadow-elevated);
+}
+
+.surface-interactive {
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--duration-fast) var(--ease-out-expo),
+    border-color var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-fast) var(--ease-out-expo);
+}
+
+.surface-interactive:hover {
+  transform: translateY(-2px);
+  border-color: hsl(var(--primary) / 0.38);
+  box-shadow: var(--shadow-elevated);
+}
+
+/* Hero ambient aurora + fine grid (pauses when offscreen or hidden) */
+@keyframes aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-2%, 3%, 0) scale(1.04);
+  }
+}
+
+@keyframes chip-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.hero-grid-overlay {
+  background-image:
+    linear-gradient(to right, hsl(var(--border) / 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.35) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+}
+
+.hero-aurora {
+  background:
+    radial-gradient(48% 52% at 78% 18%, hsl(var(--primary) / 0.14), transparent 72%),
+    radial-gradient(40% 44% at 22% 12%, hsl(199 89% 48% / 0.09), transparent 70%);
+  animation: aurora-drift 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-chip-float {
+  box-shadow: var(--shadow-float);
+}
+
+.hero-chip-float-delayed {
+  box-shadow: var(--shadow-float);
+}
+
+[data-ambient-paused="true"] .hero-aurora,
+[data-ambient-paused="true"] .border-beam-track,
+[data-ambient-paused="true"] .beam-flow,
+[data-ambient-paused="true"] .tenant-block-pulse {
+  animation-play-state: paused;
+}
+
+/* Subtle border beam (GPU transform rotation inside masked 1px ring) */
+@keyframes border-beam-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.border-beam-wrap {
+  position: relative;
+}
+
+.border-beam-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.border-beam-track {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 290deg,
+    hsl(var(--primary) / 0.7) 335deg,
+    hsl(199 89% 55% / 0.85) 350deg,
+    transparent 360deg
+  );
+  animation: border-beam-spin 7s linear infinite;
+  will-change: transform;
+}
+
+/* SVG beam flow */
+@keyframes beam-dash {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.beam-flow {
+  stroke-dasharray: 28 92;
+  animation: beam-dash 2.8s linear infinite;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tenant-block-pulse {
+  animation: pulse-soft 2.8s ease-in-out infinite;
+}
+
+/* Self-drawing SVG path on reveal */
+.svg-draw-path {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 850ms var(--ease-out-expo);
+}
+
+[data-reveal="pending"] .svg-draw-path {
+  stroke-dashoffset: 320;
+}
+
+[data-reveal="visible"] .svg-draw-path {
+  stroke-dashoffset: 0;
+}
+
+/* Pointer spotlight cards (fine pointers only) */
+.spotlight-card {
+  position: relative;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      260px circle at var(--spot-x, 50%) var(--spot-y, 50%),
+      hsl(var(--primary) / 0.09),
+      transparent 70%
+    );
+    transition: opacity var(--duration-fast) ease-out;
+  }
+
+  .spotlight-card[data-spot-active="true"]::before {
+    opacity: 1;
+  }
+}
+
+/* GPU-only entrance & scroll reveal */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: hero-enter var(--duration-slow) var(--ease-out-expo) both;
+}
+
+.hero-enter-delay-1 {
+  animation-delay: 80ms;
+}
+
+.hero-enter-delay-2 {
+  animation-delay: 160ms;
+}
+
+.reveal-item {
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-item[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.reveal-item[data-reveal="visible"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bar-fill-item {
+  transform-origin: left center;
+  transition: transform var(--duration-slow) var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+[data-reveal="pending"] .bar-fill-item {
+  transform: scaleX(0);
+}
+
+[data-reveal="visible"] .bar-fill-item {
+  transform: scaleX(1);
+}
+
+/* Dark security surface subtle grid */
+.security-dark-grid {
+  background-image:
+    radial-gradient(50% 60% at 50% 0%, hsl(var(--primary) / 0.18), transparent 70%),
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-interactive:hover {
+    transform: none;
+  }
+
+  .hero-aurora,
+  .border-beam-track,
+  .beam-flow,
+  .tenant-block-pulse {
+    animation: none;
+    transform: none;
+  }
+
+  .border-beam-ring {
+    display: none;
+  }
+
+  .svg-draw-path {
+    stroke-dashoffset: 0;
+    transition: none;
+  }
+
+  .spotlight-card::before {
+    display: none;
+  }
+
+  .reveal-item[data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-reveal="pending"] .bar-fill-item {
+    transform: scaleX(1);
+  }
 }
