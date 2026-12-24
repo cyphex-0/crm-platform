@@ -102,7 +102,15 @@ services:
 
       # --- AI, PDF, GraphQL & Cron (safe free-tier defaults for main) ---
       - key: AI_PROVIDER
-        value: disabled
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AI_MAX_CALLS_PER_USER_HOUR
+        value: "10"
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       - key: PDF_MAX_CONCURRENT_RENDERS
         value: "2"
       - key: GRAPHQL_INTROSPECTION_ENABLED
