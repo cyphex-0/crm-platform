@@ -3,6 +3,7 @@ import { getPrismaClient, type BizPilotPrismaClient } from "@bizpilot/database";
 import { createApp, type AppRuntime } from "../app.js";
 import { parseEnv, type AppEnv } from "../config/env.js";
 import type { LlmProviderAdapter } from "../infrastructure/ai/llm.interface.js";
+import type { GoogleOidcAdapter } from "../modules/auth/google-oauth.service.js";
 import { createLogger } from "../infrastructure/logger.js";
 import { createMetrics } from "../infrastructure/metrics.js";
 import { createSocketServer, type SocketRuntime } from "../realtime/socket-server.js";
@@ -48,6 +49,7 @@ export async function createLiveTestHarness(options?: {
   envOverrides?: Record<string, string | undefined>;
   withSocketServer?: boolean;
   llmProvider?: LlmProviderAdapter | null;
+  googleOidcAdapter?: GoogleOidcAdapter;
 }): Promise<LiveTestHarness> {
   const env = buildLiveTestEnv(options?.envOverrides);
   const logger = createLogger(env);
@@ -68,6 +70,7 @@ export async function createLiveTestHarness(options?: {
     prisma,
     redis: null,
     httpServer,
+    googleOidcAdapter: options?.googleOidcAdapter,
     llmProvider: options?.llmProvider,
     disconnectUserSockets: async (organizationId, userId) => {
       if (socketRuntime) {

@@ -3,10 +3,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { emailSchema, passwordSchema, slugSchema, type UserRole } from "@bizpilot/shared";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { GoogleAuthSection } from "../../../components/auth/google-auth-button";
+import { OAuthErrorBanner } from "../../../components/auth/oauth-error-banner";
 import {
   Button,
   Card,
@@ -60,8 +62,10 @@ function toSlugPreview(raw: string): string {
     .slice(0, 80);
 }
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const oauthError = searchParams.get("oauthError");
   const { setAuthenticatedSession } = useAuth();
   const { showToast } = useToast();
   const [slugTouched, setSlugTouched] = useState(false);
@@ -122,6 +126,15 @@ export default function RegisterPage() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        <OAuthErrorBanner errorCode={oauthError} />
+
+        <GoogleAuthSection
+          intent="register"
+          label="Continue with Google"
+          dividerLabel="or create with email"
+          disabled={isSubmitting}
+        />
+
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
           {serverError ? (
             <div
@@ -267,5 +280,21 @@ export default function RegisterPage() {
         </p>
       </CardContent>
     </Card>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense
+      fallback={
+        <Card>
+          <CardContent className="p-6 text-sm text-muted-foreground">
+            Loading workspace registration…
+          </CardContent>
+        </Card>
+      }
+    >
+      <RegisterForm />
+    </Suspense>
   );
 }

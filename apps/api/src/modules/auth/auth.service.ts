@@ -87,15 +87,15 @@ export interface AuthSessionResult {
   organization: Pick<Organization, "id" | "name" | "slug" | "status">;
 }
 
-function sha256Hex(raw: string): string {
+export function sha256Hex(raw: string): string {
   return createHash("sha256").update(raw, "utf8").digest("hex");
 }
 
-function generateOpaqueToken(): string {
+export function generateOpaqueToken(): string {
   return randomBytes(48).toString("base64url");
 }
 
-function toAuthenticatedUserDto(
+export function toAuthenticatedUserDto(
   user: Pick<User, "id" | "organizationId" | "email" | "fullName" | "role">,
 ): AuthenticatedUserDto {
   return {
@@ -142,7 +142,7 @@ export class AuthService {
     this.jwtSecretKey = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
   }
 
-  private async signAccessToken(user: AuthenticatedUserDto): Promise<string> {
+  async signAccessToken(user: AuthenticatedUserDto): Promise<string> {
     return new SignJWT({
       organizationId: user.organizationId,
       role: user.role,
@@ -155,7 +155,7 @@ export class AuthService {
       .sign(this.jwtSecretKey);
   }
 
-  private computeRefreshExpiresAt(now: Date): Date {
+  computeRefreshExpiresAt(now: Date): Date {
     return new Date(now.getTime() + this.env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000);
   }
 
@@ -304,9 +304,12 @@ export class AuthService {
       );
     }
 
-    const passwordMatches =
-      user.passwordHash !== null &&
-      (await argon2.verify(user.passwordHash, input.password).catch(() => false));
+    let passwordMatches = false;
+    if (user.passwordHash !== null) {
+      passwordMatches = await argon2.verify(user.passwordHash, input.password).catch(() => false);
+    } else {
+      await argon2.verify(await getDummyArgon2Hash(), input.password).catch(() => false);
+    }
 
     if (!passwordMatches) {
       const failureOutcome = await this.prisma.$transaction(async (tx) => {

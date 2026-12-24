@@ -350,3 +350,34 @@
   - Hardened `.github/workflows/ci.yml` (`prisma validate`, GraphQL schema/codegen drift gate, multi-stage `docker-builds` job for `apps/api/Dockerfile` and `apps/web/Dockerfile`).
 - **Protected Production Files:** Verified zero diff on `render.yaml`, `.gitignore`, `apps/web/next.config.ts`, `apps/web/vercel.json`, and `apps/api/src/infrastructure/storage/s3-storage.service.ts`.
 - **Database Schema:** Maintained cleanly at **15/15** forward-only migrations (zero schema changes in Phase 9).
+
+---
+
+## Google Login (OAuth 2.0 + PKCE + OIDC) — Branch `feat-google-oauth-login`
+
+- **Database Schema & Migration (#16):**
+  - Added `User.googleSub String? @unique @db.VarChar(255)` in `packages/database/prisma/user.prisma` (`User.passwordHash` was already nullable `String? @db.Text`; `User.normalizedEmail` was already globally `@unique`).
+  - Forward-only migration: `packages/database/prisma/migrations/20261224083500_add_google_oauth_login/migration.sql` (16/16 total; prior 15 migrations untouched).
+- **Backend (`apps/api`):**
+  - Optional env vars in `apps/api/src/config/env.ts` & `turbo.json` (`globalPassThroughEnv`): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CALLBACK_URL` (defaults to `${WEB_PUBLIC_URL}/api/v1/auth/google/callback` for same-origin Vercel → Render rewrite).
+  - `apps/api/src/modules/auth/google-oauth.service.ts` (zero new dependencies; uses `jose` v6 JWKS `RS256` verification, PKCE `S256`, `state`, `nonce`, constant-time comparisons, single-use replay store with Redis/in-memory fallback, safe email linking, invite acceptance preserving `?token=` on `invite_email_mismatch`, and atomic new-workspace onboarding with `P2002` `409` safety while preserving onboarding cookie on slug conflict).
+  - Routes in `apps/api/src/rest/auth.routes.ts`: `GET /providers` (before `authRateLimiter`), `GET /google`, `GET /google/callback`, `GET /google/onboarding`, `POST /google/complete-signup` (`csrfOrigin`).
+  - Timing-safe dummy Argon2 verification in `AuthService.login()` when `user.passwordHash === null`.
+  - Redaction paths in `apps/api/src/infrastructure/logger.ts` and `/api/v1/auth/google` query-string redaction in `apps/api/src/app.ts` `pinoHttp` serializer.
+  - Integration test suite: `apps/api/src/__tests__/google-oauth.test.ts` (**7 / 7** passing against live isolated Docker PostgreSQL, incl. concurrent `completeSignup` `P2002` → `409` race).
+- **Frontend (`apps/web`):**
+  - `apps/web/src/lib/use-auth-providers.ts` (module-level deduped provider lookup, hydration-safe).
+  - `apps/web/src/components/auth/{google-auth-button.tsx,oauth-error-banner.tsx,google-setup-form.tsx}`.
+  - Integrated into `/login`, `/register` (wrapped in `<Suspense>`), and `/accept-invite`, plus new public onboarding route `/auth/google-setup`.
+- **Operations Docs:** Added **Section 6. Google OAuth Setup (Optional)** in `docs/operations/DEPLOYMENT.md`.
+- **Verification Snapshot (All Green Against Isolated Local Docker Services):**
+  - `prisma validate` & `db:generate`: exit `0`
+  - Fresh `16/16` temp DB (`bizpilot_oauth_fresh_verify`) & Upgrade `15/15 → 16/16` temp DB (`bizpilot_oauth_upgrade_verify`): `db:deploy` succeeded, `prisma migrate diff` empty (`-- This is an empty migration.`), temp DBs dropped
+  - `@bizpilot/shared`, `@bizpilot/database`, `@bizpilot/api`, `@bizpilot/web` `lint` & `typecheck`: exit `0`
+  - `@bizpilot/shared:test`: **14 / 14** (`1/1` file)
+  - `@bizpilot/database:test`: **9 / 9** (`1/1` file)
+  - `@bizpilot/database:test:integration`: **4 / 4** (`1/1` file)
+  - `@bizpilot/api:test`: **98 / 98** (`25/25` files, incl. `google-oauth.test.ts` **7 / 7** and `phase7-scoring-risk.test.ts` **3 / 3**)
+  - `@bizpilot/web:test`: `0` test files (`--passWithNoTests`, exit `0`)
+  - `NODE_ENV=production pnpm turbo build --force --ui=stream`: **5 / 5** tasks passed (**31** routes compiled incl. `/auth/google-setup`, Middleware `35 kB`)
+  - `graphql:schema` & `codegen`: exit `0` (zero drift)

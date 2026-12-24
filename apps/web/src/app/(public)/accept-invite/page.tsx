@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { GoogleAuthSection } from "../../../components/auth/google-auth-button";
+import { OAuthErrorBanner } from "../../../components/auth/oauth-error-banner";
 import {
   Button,
   Card,
@@ -48,6 +50,7 @@ function AcceptInviteForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const token = searchParams.get("token")?.trim() ?? "";
+  const oauthError = searchParams.get("oauthError");
   const { setAuthenticatedSession } = useAuth();
   const { showToast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
@@ -115,6 +118,16 @@ function AcceptInviteForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        <OAuthErrorBanner errorCode={oauthError} />
+
+        <GoogleAuthSection
+          intent="invite"
+          inviteToken={token}
+          label="Accept invite with Google"
+          dividerLabel="or set a password"
+          disabled={isSubmitting}
+        />
+
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
           {serverError ? (
             <div
