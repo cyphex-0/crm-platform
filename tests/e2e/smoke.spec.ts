@@ -36,6 +36,20 @@ test.describe("Phase 0B smoke verification", () => {
 
     await page.goto("/");
     await expect(
+      page.getByRole("heading", {
+        level: 1,
+        name: "Your sales command center, from first lead to closed deal.",
+      }),
+    ).toBeVisible();
+    await expect(
+      page.locator("#hero").getByRole("link", { name: "Try Live Demo", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.locator("#hero").getByRole("link", { name: "Create Workspace", exact: true }),
+    ).toBeVisible();
+
+    await page.goto("/status");
+    await expect(
       page.getByRole("heading", { name: "BizPilot Multi-Tenant CRM Foundation" }),
     ).toBeVisible();
 

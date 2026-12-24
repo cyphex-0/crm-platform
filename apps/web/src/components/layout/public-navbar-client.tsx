@@ -4,11 +4,13 @@ import { ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  useCallback,
   useEffect,
   useId,
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { useAuth } from "../../providers/auth-provider";
 
@@ -21,9 +23,207 @@ function isHashHref(href: string): boolean {
   return href.startsWith("#");
 }
 
-export function PublicNavbarAuthActions() {
+export function PublicStickyHeader({
+  showProgress = false,
+  children,
+}: {
+  showProgress?: boolean;
+  children: ReactNode;
+}) {
+  const [scrolled, setScrolled] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      setScrolled(y > 12);
+
+      if (showProgress) {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - window.innerHeight;
+        setProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(update);
+      }
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [showProgress]);
+
+  return (
+    <header
+      className={`sticky top-0 z-40 border-b border-border transition-[background-color,box-shadow,backdrop-filter] duration-200 ${
+        scrolled ? "bg-card/85 shadow-sm backdrop-blur-md" : "bg-card"
+      }`}
+    >
+      {children}
+      {showProgress ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-transparent"
+        >
+          <div
+            className="h-full w-full origin-left bg-primary/80 transition-transform duration-100 ease-out"
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </div>
+      ) : null}
+    </header>
+  );
+}
+
+export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNavItem[] }) {
+  const [activeHash, setActiveHash] = useState<string>("");
+  const navRef = useRef<HTMLDivElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pill, setPill] = useState<{ x: number; width: number; visible: boolean }>({
+    x: 0,
+    width: 0,
+    visible: false,
+  });
+
+  const measurePill = useCallback(() => {
+    const link = activeHash ? linkRefs.current[activeHash] : null;
+    if (!link || link.offsetWidth === 0) {
+      setPill((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    setPill((prev) => {
+      if (prev.visible && prev.x === link.offsetLeft && prev.width === link.offsetWidth) {
+        return prev;
+      }
+      return {
+        x: link.offsetLeft,
+        width: link.offsetWidth,
+        visible: true,
+      };
+    });
+  }, [activeHash]);
+
+  useEffect(() => {
+    const ids = items
+      .map((item) => item.href)
+      .filter((href) => href.startsWith("#"))
+      .map((href) => href.slice(1));
+
+    const elements = ids
+      .map((id) => document.getElementById(id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+        if (visible[0]?.target.id) {
+          setActiveHash(`#${visible[0].target.id}`);
+        }
+      },
+      {
+        rootMargin: "-80px 0px -55% 0px",
+        threshold: [0.1, 0.4, 0.7],
+      },
+    );
+
+    for (const element of elements) {
+      observer.observe(element);
+    }
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [items]);
+
+  useEffect(() => {
+    measurePill();
+  }, [measurePill]);
+
+  useEffect(() => {
+    const navEl = navRef.current;
+    if (!navEl) {
+      return;
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      const resizeObserver = new ResizeObserver(() => {
+        measurePill();
+      });
+      resizeObserver.observe(navEl);
+      window.addEventListener("resize", measurePill, { passive: true });
+      return () => {
+        resizeObserver.disconnect();
+        window.removeEventListener("resize", measurePill);
+      };
+    }
+
+    window.addEventListener("resize", measurePill, { passive: true });
+    return () => {
+      window.removeEventListener("resize", measurePill);
+    };
+  }, [measurePill]);
+
+  return (
+    <div ref={navRef} className="relative flex items-center gap-1">
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 h-9 rounded-md bg-primary/10 transition-[transform,opacity] duration-200 ease-out"
+        style={{
+          opacity: pill.visible ? 1 : 0,
+          width: `${pill.width}px`,
+          transform: `translate3d(${pill.x}px, 0, 0)`,
+        }}
+      />
+      {items.map((item) => {
+        const isActive = activeHash === item.href;
+        return (
+          <a
+            key={item.href}
+            ref={(el) => {
+              linkRefs.current[item.href] = el;
+            }}
+            href={item.href}
+            aria-current={isActive ? "location" : undefined}
+            className={`relative z-10 inline-flex h-9 items-center whitespace-nowrap rounded-md px-2.5 lg:px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+export function PublicNavbarAuthActions({
+  desktopBreakpoint = "md",
+}: {
+  desktopBreakpoint?: "md" | "lg";
+}) {
   const { user, status } = useAuth();
   const pathname = usePathname();
+  const containerClass =
+    desktopBreakpoint === "lg"
+      ? "hidden items-center gap-2 lg:flex"
+      : "hidden items-center gap-2 md:flex";
 
   // Render identical unauthenticated actions during SSR and initial loading to avoid hydration mismatches.
   const isAuthenticated = status === "authenticated" && user !== null;
@@ -32,7 +232,7 @@ export function PublicNavbarAuthActions() {
 
   if (isAuthenticated) {
     return (
-      <div className="hidden items-center gap-2 md:flex">
+      <div className={containerClass}>
         <Link
           href="/dashboard"
           className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
@@ -45,7 +245,7 @@ export function PublicNavbarAuthActions() {
   }
 
   return (
-    <div className="hidden items-center gap-2 md:flex">
+    <div className={containerClass}>
       <Link
         href="/login"
         aria-current={onLogin ? "page" : undefined}
@@ -70,11 +270,18 @@ export function PublicNavbarAuthActions() {
   );
 }
 
-export function PublicNavbarMobileMenu({ items }: { items: readonly PublicNavItem[] }) {
+export function PublicNavbarMobileMenu({
+  items,
+  desktopBreakpoint = "md",
+}: {
+  items: readonly PublicNavItem[];
+  desktopBreakpoint?: "md" | "lg";
+}) {
   const { user, status } = useAuth();
   const pathname = usePathname();
   const menuId = useId();
   const [open, setOpen] = useState(false);
+  const mobileWrapperClass = desktopBreakpoint === "lg" ? "lg:hidden" : "md:hidden";
 
   const containerRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -153,7 +360,7 @@ export function PublicNavbarMobileMenu({ items }: { items: readonly PublicNavIte
   };
 
   return (
-    <div ref={containerRef} className="md:hidden">
+    <div ref={containerRef} className={mobileWrapperClass}>
       <button
         ref={triggerRef}
         type="button"
