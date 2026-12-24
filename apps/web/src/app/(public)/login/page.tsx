@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { GoogleAuthSection } from "../../../components/auth/google-auth-button";
+import { OAuthErrorBanner } from "../../../components/auth/oauth-error-banner";
 import {
   Badge,
   Button,
@@ -87,6 +89,8 @@ function LoginForm() {
   const { showToast } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
   const [activeDemoRole, setActiveDemoRole] = useState<UserRole | null>(null);
+  const oauthError = searchParams.get("oauthError");
+  const redirectParam = searchParams.get("redirect");
 
   const {
     register,
@@ -143,6 +147,16 @@ function LoginForm() {
         <CardDescription>Access your organization workspace and governance tools.</CardDescription>
       </CardHeader>
       <CardContent>
+        <OAuthErrorBanner errorCode={oauthError} />
+
+        <GoogleAuthSection
+          intent="login"
+          redirect={redirectParam}
+          label="Continue with Google"
+          dividerLabel="or continue with email"
+          disabled={isBusy}
+        />
+
         <form onSubmit={(e) => void handleSubmit(onSubmit)(e)} className="space-y-4" noValidate>
           {serverError ? (
             <div
