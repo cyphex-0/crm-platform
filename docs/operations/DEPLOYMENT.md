@@ -97,3 +97,30 @@ All scheduled jobs run under pinned-connection PostgreSQL advisory locks (`withA
 - **PDF Backpressure (`503 Retry-After`):** Indicates `PdfRenderSemaphore` saturation (`PDF_MAX_CONCURRENT_RENDERS`). Scale API replicas horizontally or adjust limit cautiously within container RAM (`2` recommended for 512 MB Render Free).
 - **AI Circuit Breaker Open (`503`):** Check `bizpilot_ai_requests_total{status="CIRCUIT_OPEN"}` and upstream Gemini/OpenAI status. Breaker auto-transitions to `HALF_OPEN` after `AI_CIRCUIT_BREAKER_COOLDOWN_MS`.
 - **Secret Rotation:** Rotate `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` (forces re-login), `METRICS_BEARER_TOKEN`, and `S3_*` keys via deployment env vars. Rotating `WEBHOOK_ENCRYPTION_KEY` requires re-rotating encrypted `WebLeadForm` webhook secrets.
+
+---
+
+## 6. Google OAuth Setup (Optional)
+
+Google Login uses **OAuth 2.0 Authorization Code Flow + PKCE (`S256`) + OIDC ID Token Verification** (`RS256` JWKS via `jose`). It is **100% optional** — omitting credentials disables Google endpoints (`googleEnabled: false`, `503` on `/api/v1/auth/google`) and cleanly hides Google Sign-In buttons on `/login`, `/register`, and `/accept-invite`.
+
+### Google Cloud Console Configuration
+
+Create an **OAuth 2.0 Client ID** (Application type: **Web application**) under **APIs & Services → Credentials**:
+
+| Environment                    | Authorized JavaScript Origin    | Authorized Redirect URI                                     |
+| :----------------------------- | :------------------------------ | :---------------------------------------------------------- |
+| **Local Development**          | `http://localhost:3000`         | `http://localhost:4000/api/v1/auth/google/callback`         |
+| **Production (Vercel/Render)** | `https://<your-vercel-app>.app` | `https://<your-vercel-app>.app/api/v1/auth/google/callback` |
+
+> Because Vercel rewrites `/api/v1/:path*` to Render, leaving `GOOGLE_CALLBACK_URL` unset in production automatically defaults to `${WEB_PUBLIC_URL}/api/v1/auth/google/callback`, keeping `HttpOnly`, `SameSite=Lax` cookies strictly first-party.
+
+### Environment Variables (Render / API)
+
+```bash
+GOOGLE_CLIENT_ID=<your-client-id>.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=<your-client-secret>
+# Optional: defaults to ${WEB_PUBLIC_URL}/api/v1/auth/google/callback
+# Set explicitly for local dev without a Next.js /api/v1 proxy:
+# GOOGLE_CALLBACK_URL=http://localhost:4000/api/v1/auth/google/callback
+```
