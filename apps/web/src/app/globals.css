@@ -16,6 +16,19 @@
   --destructive-foreground: 0 0% 100%;
   --success: 152 69% 29%;
   --warning: 32 95% 32%;
+
+  /* Motion tokens */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-fast: 160ms;
+  --duration-base: 380ms;
+  --duration-slow: 520ms;
+  --stagger-step: 60ms;
+
+  /* Depth tokens */
+  --shadow-card:
+    0 1px 2px hsl(var(--foreground) / 0.04), 0 4px 12px -2px hsl(var(--foreground) / 0.04);
+  --shadow-elevated:
+    0 2px 6px hsl(var(--foreground) / 0.05), 0 12px 28px -6px hsl(var(--foreground) / 0.09);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -55,4 +68,112 @@ body {
     "Segoe UI",
     Roboto,
     sans-serif;
+}
+
+/* Layered surfaces */
+.surface-card {
+  box-shadow: var(--shadow-card);
+}
+
+.surface-elevated {
+  box-shadow:
+    inset 0 1px 0 0 hsl(0 0% 100% / 0.7),
+    var(--shadow-elevated);
+}
+
+.surface-interactive {
+  box-shadow: var(--shadow-card);
+  transition:
+    transform var(--duration-fast) var(--ease-out-expo),
+    border-color var(--duration-fast) var(--ease-out-expo),
+    box-shadow var(--duration-fast) var(--ease-out-expo);
+}
+
+.surface-interactive:hover {
+  transform: translateY(-2px);
+  border-color: hsl(var(--primary) / 0.38);
+  box-shadow: var(--shadow-elevated);
+}
+
+/* Subtle static hero backdrop */
+.hero-backdrop {
+  background-image:
+    radial-gradient(60% 55% at 80% 10%, hsl(var(--primary) / 0.07), transparent 70%),
+    linear-gradient(to right, hsl(var(--border) / 0.35) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--border) / 0.35) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    40px 40px,
+    40px 40px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+}
+
+/* GPU-only entrance & scroll reveal */
+@keyframes hero-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: hero-enter var(--duration-slow) var(--ease-out-expo) both;
+}
+
+.hero-enter-delay-1 {
+  animation-delay: 80ms;
+}
+
+.hero-enter-delay-2 {
+  animation-delay: 160ms;
+}
+
+.reveal-item {
+  transition:
+    opacity var(--duration-base) var(--ease-out-expo),
+    transform var(--duration-base) var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+.reveal-item[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+.reveal-item[data-reveal="visible"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.bar-fill-item {
+  transform-origin: left center;
+  transition: transform var(--duration-slow) var(--ease-out-expo);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+[data-reveal="pending"] .bar-fill-item {
+  transform: scaleX(0);
+}
+
+[data-reveal="visible"] .bar-fill-item {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .surface-interactive:hover {
+    transform: none;
+  }
+
+  .reveal-item[data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  [data-reveal="pending"] .bar-fill-item {
+    transform: scaleX(1);
+  }
 }

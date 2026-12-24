@@ -5,6 +5,7 @@ import {
   PublicNavbarAuthActions,
   PublicNavbarMobileMenu,
   PublicNavbarScrollSpyLinks,
+  PublicStickyHeader,
   type PublicNavItem,
 } from "./public-navbar-client";
 
@@ -25,9 +26,11 @@ const DESKTOP_NAV_LINK_CLASS =
 function PublicNavbarShell({
   desktopNav,
   mobileItems,
+  showProgress = false,
 }: {
   desktopNav: ReactNode;
   mobileItems: readonly PublicNavItem[];
+  showProgress?: boolean;
 }) {
   return (
     <>
@@ -38,7 +41,7 @@ function PublicNavbarShell({
         Skip to main content
       </a>
 
-      <header className="sticky top-0 z-40 border-b border-border bg-card">
+      <PublicStickyHeader showProgress={showProgress}>
         <div className="relative mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <Link
             href="/"
@@ -57,7 +60,7 @@ function PublicNavbarShell({
             <PublicNavbarMobileMenu items={mobileItems} />
           </div>
         </div>
-      </header>
+      </PublicStickyHeader>
     </>
   );
 }
@@ -65,6 +68,7 @@ function PublicNavbarShell({
 export function HomeNavbar() {
   return (
     <PublicNavbarShell
+      showProgress
       mobileItems={HOME_NAV_ITEMS}
       desktopNav={<PublicNavbarScrollSpyLinks items={HOME_NAV_ITEMS} />}
     />

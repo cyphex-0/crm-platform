@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
 } from "react";
 import { useAuth } from "../../providers/auth-provider";
 
@@ -19,6 +20,69 @@ export interface PublicNavItem {
 
 function isHashHref(href: string): boolean {
   return href.startsWith("#");
+}
+
+export function PublicStickyHeader({
+  showProgress = false,
+  children,
+}: {
+  showProgress?: boolean;
+  children: ReactNode;
+}) {
+  const [scrolled, setScrolled] = useState(false);
+  const [progress, setProgress] = useState(0);
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      setScrolled(y > 12);
+
+      if (showProgress) {
+        const doc = document.documentElement;
+        const max = doc.scrollHeight - window.innerHeight;
+        setProgress(max > 0 ? Math.min(1, Math.max(0, y / max)) : 0);
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId === 0) {
+        rafId = window.requestAnimationFrame(update);
+      }
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [showProgress]);
+
+  return (
+    <header
+      className={`sticky top-0 z-40 border-b border-border transition-[background-color,box-shadow,backdrop-filter] duration-200 ${
+        scrolled ? "bg-card/85 shadow-sm backdrop-blur-md" : "bg-card"
+      }`}
+    >
+      {children}
+      {showProgress ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden bg-transparent"
+        >
+          <div
+            className="h-full w-full origin-left bg-primary/80 transition-transform duration-100 ease-out"
+            style={{ transform: `scaleX(${progress})` }}
+          />
+        </div>
+      ) : null}
+    </header>
+  );
 }
 
 export function PublicNavbarScrollSpyLinks({ items }: { items: readonly PublicNavItem[] }) {

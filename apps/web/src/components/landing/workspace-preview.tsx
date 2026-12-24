@@ -76,7 +76,7 @@ export function WorkspacePreview() {
   return (
     <figure
       aria-label="Sample preview of BizPilot lead table and pipeline stages"
-      className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+      className="surface-elevated overflow-hidden rounded-lg border border-border bg-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">

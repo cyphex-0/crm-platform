@@ -29,6 +29,7 @@ import {
   RenewalAlertPreview,
 } from "../components/landing/product-visuals";
 import { WorkspacePreview } from "../components/landing/workspace-preview";
+import { Reveal } from "../components/landing/reveal";
 import { BizPilotLogo } from "../components/layout/bizpilot-logo";
 import { HomeNavbar } from "../components/layout/public-navbar";
 import { Badge, type BadgeVariant } from "../components/ui/badge";
@@ -217,16 +218,18 @@ export default function HomePage() {
         <section
           id="hero"
           aria-labelledby="hero-heading"
-          className="scroll-mt-20 border-b border-border bg-card"
+          className="relative scroll-mt-20 overflow-hidden border-b border-border bg-card"
         >
-          <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12">
-            <div className="min-w-0 space-y-6 lg:col-span-6">
+          <div aria-hidden="true" className="hero-backdrop pointer-events-none absolute inset-0" />
+          <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-12 lg:gap-12">
+            <div className="hero-enter min-w-0 space-y-6 lg:col-span-6">
               <div className="space-y-4">
                 <h1
                   id="hero-heading"
-                  className="text-3xl font-bold tracking-tight text-foreground [text-wrap:balance] sm:text-4xl lg:text-[2.75rem] lg:leading-[1.12]"
+                  className="text-3xl font-bold tracking-[-0.025em] text-foreground [text-wrap:balance] sm:text-4xl lg:text-[2.85rem] lg:leading-[1.1]"
                 >
-                  Your sales command center, from first lead to closed deal.
+                  Your sales command center,{" "}
+                  <span className="text-primary">from first lead to closed deal.</span>
                 </h1>
                 <p className="max-w-[54ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
                   BizPilot is a real-time, full-stack B2B CRM and Sales Pipeline Management platform
@@ -235,23 +238,26 @@ export default function HomePage() {
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="hero-enter hero-enter-delay-1 flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   href="/login"
-                  className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-[background-color,transform,box-shadow] duration-150 hover:bg-primary/90 hover:shadow active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   <span>Try Live Demo</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
                 </Link>
                 <Link
                   href="/register"
-                  className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-md border border-border bg-card px-5 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-md border border-border bg-card px-5 text-sm font-medium text-foreground shadow-sm transition-[background-color,border-color,transform] duration-150 hover:border-primary/35 hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                 >
                   Create Workspace
                 </Link>
               </div>
 
-              <p className="text-base leading-relaxed text-muted-foreground">
+              <p className="hero-enter hero-enter-delay-2 text-base leading-relaxed text-muted-foreground">
                 Three pre-seeded role accounts are available on{" "}
                 <Link
                   href="/login"
@@ -263,7 +269,7 @@ export default function HomePage() {
               </p>
             </div>
 
-            <div className="min-w-0 lg:col-span-6">
+            <div className="hero-enter hero-enter-delay-1 min-w-0 lg:col-span-6">
               <WorkspacePreview />
             </div>
           </div>
@@ -322,7 +328,7 @@ export default function HomePage() {
               </div>
 
               <div className="min-w-0 lg:col-span-7">
-                <div className="overflow-hidden rounded-lg border border-border bg-card">
+                <div className="surface-card overflow-hidden rounded-lg border border-border bg-card">
                   <div className="border-b border-border bg-muted/35 px-5 py-4">
                     <h3 className="text-base font-semibold text-foreground">
                       Core sales bottlenecks solved in one workspace
@@ -376,7 +382,7 @@ export default function HomePage() {
               </div>
 
               <div className="min-w-0 lg:col-span-8">
-                <ul className="grid gap-x-8 gap-y-6 rounded-lg border border-border bg-card p-6 sm:grid-cols-2">
+                <ul className="surface-card grid gap-x-8 gap-y-6 rounded-lg border border-border bg-card p-6 sm:grid-cols-2">
                   {TARGET_SECTORS.map((sector) => (
                     <li key={sector.name} className="min-w-0 space-y-1.5">
                       <div className="flex items-start gap-2.5">
@@ -429,37 +435,36 @@ export default function HomePage() {
             </div>
 
             <div className="mt-10 grid gap-5 lg:grid-cols-3">
-              {ROLE_JOURNEYS.map((item) => (
-                <article
-                  key={item.role}
-                  className="flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-border bg-card p-6"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
-                      <Badge variant={item.badgeVariant}>{item.role}</Badge>
+              {ROLE_JOURNEYS.map((item, roleIndex) => (
+                <Reveal key={item.role} delayMs={roleIndex * 60} className="flex min-w-0">
+                  <article className="surface-interactive flex min-w-0 flex-1 flex-col justify-between gap-5 rounded-lg border border-border bg-card p-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="text-lg font-semibold text-foreground">{item.title}</h3>
+                        <Badge variant={item.badgeVariant}>{item.role}</Badge>
+                      </div>
+                      <p className="text-base leading-relaxed text-muted-foreground">
+                        {item.summary}
+                      </p>
+                      <ol className="space-y-3 border-t border-border pt-4 text-base leading-relaxed text-muted-foreground">
+                        {item.steps.map((step, index) => (
+                          <li key={step} className="flex gap-2.5">
+                            <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums text-foreground">
+                              {index + 1}
+                            </span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ol>
                     </div>
-                    <p className="text-base leading-relaxed text-muted-foreground">
-                      {item.summary}
+                    <p
+                      translate="no"
+                      className="truncate border-t border-border pt-3 text-sm font-medium text-muted-foreground"
+                    >
+                      {item.email}
                     </p>
-                    <ol className="space-y-3 border-t border-border pt-4 text-base leading-relaxed text-muted-foreground">
-                      {item.steps.map((step, index) => (
-                        <li key={step} className="flex gap-2.5">
-                          <span className="mt-1 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold tabular-nums text-foreground">
-                            {index + 1}
-                          </span>
-                          <span>{step}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                  <p
-                    translate="no"
-                    className="truncate border-t border-border pt-3 text-sm font-medium text-muted-foreground"
-                  >
-                    {item.email}
-                  </p>
-                </article>
+                  </article>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -491,52 +496,60 @@ export default function HomePage() {
             </div>
 
             <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="min-w-0 rounded-lg border border-border bg-background p-5">
-                <UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />
-                <h3 className="mt-3 text-base font-semibold text-foreground">
-                  Email &amp; Phone Deduplication
-                </h3>
-                <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
-                  Matches active leads and contacts by standardized email and international phone
-                  number, flagging duplicates for Skip or Merge before import.
-                </p>
-              </div>
+              <Reveal delayMs={0} className="flex min-w-0">
+                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                  <UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <h3 className="mt-3 text-base font-semibold text-foreground">
+                    Email &amp; Phone Deduplication
+                  </h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
+                    Matches active leads and contacts by standardized email and international phone
+                    number, flagging duplicates for Skip or Merge before import.
+                  </p>
+                </div>
+              </Reveal>
 
-              <div className="min-w-0 rounded-lg border border-border bg-background p-5">
-                <FileSpreadsheet className="h-5 w-5 text-primary" aria-hidden="true" />
-                <h3 className="mt-3 text-base font-semibold text-foreground">
-                  Bulk CSV Import &amp; Export
-                </h3>
-                <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
-                  Validates uploaded rows, previews conflicts in a review table, commits clean
-                  batches safely, and streams spreadsheet-safe CSV exports.
-                </p>
-              </div>
+              <Reveal delayMs={60} className="flex min-w-0">
+                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                  <FileSpreadsheet className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <h3 className="mt-3 text-base font-semibold text-foreground">
+                    Bulk CSV Import &amp; Export
+                  </h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
+                    Validates uploaded rows, previews conflicts in a review table, commits clean
+                    batches safely, and streams spreadsheet-safe CSV exports.
+                  </p>
+                </div>
+              </Reveal>
 
-              <div className="min-w-0 rounded-lg border border-border bg-background p-5">
-                <GitBranch className="h-5 w-5 text-primary" aria-hidden="true" />
-                <h3 className="mt-3 text-base font-semibold text-foreground">
-                  Round-Robin Lead Routing
-                </h3>
-                <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
-                  Distributes incoming leads fairly across eligible reps with active-workload
-                  balancing, ownership transfer logs, and instant live alerts.
-                </p>
-              </div>
+              <Reveal delayMs={120} className="flex min-w-0">
+                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                  <GitBranch className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <h3 className="mt-3 text-base font-semibold text-foreground">
+                    Round-Robin Lead Routing
+                  </h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
+                    Distributes incoming leads fairly across eligible reps with active-workload
+                    balancing, ownership transfer logs, and instant live alerts.
+                  </p>
+                </div>
+              </Reveal>
 
-              <div className="min-w-0 rounded-lg border border-border bg-background p-5">
-                <Globe className="h-5 w-5 text-primary" aria-hidden="true" />
-                <h3 className="mt-3 text-base font-semibold text-foreground">
-                  Web-to-Lead Capture Form
-                </h3>
-                <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
-                  Build custom lead capture forms, copy an embeddable snippet or hosted link, and
-                  route website inquiries straight into your pipeline.
-                </p>
-              </div>
+              <Reveal delayMs={180} className="flex min-w-0">
+                <div className="surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
+                  <Globe className="h-5 w-5 text-primary" aria-hidden="true" />
+                  <h3 className="mt-3 text-base font-semibold text-foreground">
+                    Web-to-Lead Capture Form
+                  </h3>
+                  <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
+                    Build custom lead capture forms, copy an embeddable snippet or hosted link, and
+                    route website inquiries straight into your pipeline.
+                  </p>
+                </div>
+              </Reveal>
             </div>
 
-            <div className="mt-4 rounded-lg border border-border bg-background p-6">
+            <div className="mt-4 rounded-lg border border-border bg-background p-6 surface-card">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-start gap-3">
                   <ArrowRightLeft
@@ -613,7 +626,9 @@ export default function HomePage() {
               </div>
 
               <div className="min-w-0 lg:col-span-7">
-                <Profile360Mock />
+                <Reveal>
+                  <Profile360Mock />
+                </Reveal>
               </div>
             </div>
           </div>
@@ -682,38 +697,42 @@ export default function HomePage() {
             </div>
 
             <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-stretch">
-              <div className="min-w-0 lg:col-span-6">
+              <Reveal className="flex min-w-0 flex-col lg:col-span-6">
                 <QuotationPreviewMock />
-              </div>
+              </Reveal>
 
               <div className="flex min-w-0 flex-col justify-between gap-4 lg:col-span-6">
-                <div className="flex-1 rounded-lg border border-border bg-card p-6">
-                  <div className="flex items-center gap-2.5">
-                    <Package className="h-5 w-5 text-primary" aria-hidden="true" />
-                    <h3 className="text-base font-semibold text-foreground">
-                      Product &amp; Service Catalog
-                    </h3>
+                <Reveal delayMs={60} className="flex flex-1 flex-col">
+                  <div className="surface-interactive flex-1 rounded-lg border border-border bg-card p-6">
+                    <div className="flex items-center gap-2.5">
+                      <Package className="h-5 w-5 text-primary" aria-hidden="true" />
+                      <h3 className="text-base font-semibold text-foreground">
+                        Product &amp; Service Catalog
+                      </h3>
+                    </div>
+                    <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
+                      Maintain reusable offerings with SKU, unit price, default tax rate, and
+                      maximum discount caps validated against role permissions. Optionally sync
+                      approved quotation totals directly to the deal value.
+                    </p>
                   </div>
-                  <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
-                    Maintain reusable offerings with SKU, unit price, default tax rate, and maximum
-                    discount caps validated against role permissions. Optionally sync approved
-                    quotation totals directly to the deal value.
-                  </p>
-                </div>
+                </Reveal>
 
-                <div className="flex-1 rounded-lg border border-border bg-card p-6">
-                  <div className="flex items-center gap-2.5">
-                    <Target className="h-5 w-5 text-primary" aria-hidden="true" />
-                    <h3 className="text-base font-semibold text-foreground">
-                      Live Sales Quotas &amp; Team Leaderboard
-                    </h3>
+                <Reveal delayMs={120} className="flex flex-1 flex-col">
+                  <div className="surface-interactive flex-1 rounded-lg border border-border bg-card p-6">
+                    <div className="flex items-center gap-2.5">
+                      <Target className="h-5 w-5 text-primary" aria-hidden="true" />
+                      <h3 className="text-base font-semibold text-foreground">
+                        Live Sales Quotas &amp; Team Leaderboard
+                      </h3>
+                    </div>
+                    <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
+                      Managers set monthly or quarterly revenue targets per rep and team-wide.
+                      Moving a deal to Closed Won updates attainment progress bars, closed revenue,
+                      and remaining target gaps in real time.
+                    </p>
                   </div>
-                  <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
-                    Managers set monthly or quarterly revenue targets per rep and team-wide. Moving
-                    a deal to Closed Won updates attainment progress bars, closed revenue, and
-                    remaining target gaps in real time.
-                  </p>
-                </div>
+                </Reveal>
               </div>
             </div>
           </div>
@@ -742,7 +761,7 @@ export default function HomePage() {
             </div>
 
             <div className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-stretch">
-              <div className="flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-border bg-background p-6 lg:col-span-7">
+              <div className="surface-card flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-border bg-background p-6 lg:col-span-7">
                 <div className="space-y-3">
                   <h3 className="text-lg font-semibold text-foreground">
                     Weighted Lead Scoring &amp; Stale Deal Risk Detection
@@ -757,7 +776,7 @@ export default function HomePage() {
                 <LeadScoreTiersStrip />
               </div>
 
-              <div className="flex min-w-0 flex-col justify-between divide-y divide-border rounded-lg border border-border bg-background lg:col-span-5">
+              <div className="surface-card flex min-w-0 flex-col justify-between divide-y divide-border rounded-lg border border-border bg-background lg:col-span-5">
                 <div className="space-y-2 p-6">
                   <div className="flex items-center gap-2.5">
                     <Sparkles className="h-5 w-5 text-primary" aria-hidden="true" />
@@ -811,7 +830,7 @@ export default function HomePage() {
                 <ForecastFormulaCard />
               </div>
 
-              <div className="flex min-w-0 flex-col justify-between divide-y divide-border rounded-lg border border-border bg-card lg:col-span-6">
+              <div className="surface-card flex min-w-0 flex-col justify-between divide-y divide-border rounded-lg border border-border bg-card lg:col-span-6">
                 <div className="flex items-start gap-3 p-6">
                   <BarChart3 className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <div className="space-y-1">
@@ -882,53 +901,59 @@ export default function HomePage() {
 
             <div className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-stretch">
               {/* Hero bento tile */}
-              <div className="flex min-w-0 flex-col justify-between gap-5 rounded-lg border border-border bg-card p-6 lg:col-span-6">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2.5">
-                    <BellRing className="h-5 w-5 text-primary" aria-hidden="true" />
-                    <h3 className="text-lg font-semibold text-foreground">
-                      Post-Sale Lifecycle &amp; 30-Day Renewal Alerts
-                    </h3>
+              <Reveal className="flex min-w-0 flex-col lg:col-span-6">
+                <div className="surface-interactive flex min-w-0 flex-1 flex-col justify-between gap-5 rounded-lg border border-border bg-card p-6">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2.5">
+                      <BellRing className="h-5 w-5 text-primary" aria-hidden="true" />
+                      <h3 className="text-lg font-semibold text-foreground">
+                        Post-Sale Lifecycle &amp; 30-Day Renewal Alerts
+                      </h3>
+                    </div>
+                    <p className="text-base leading-relaxed text-muted-foreground">
+                      Closed Won deals transition companies to Active Customer status with optional
+                      contract end dates. Automated daily checks send 30-day renewal alerts and let
+                      account owners spin up Renewal or Upsell deals pre-linked to the existing
+                      Company and Contact in one click.
+                    </p>
                   </div>
-                  <p className="text-base leading-relaxed text-muted-foreground">
-                    Closed Won deals transition companies to Active Customer status with optional
-                    contract end dates. Automated daily checks send 30-day renewal alerts and let
-                    account owners spin up Renewal or Upsell deals pre-linked to the existing
-                    Company and Contact in one click.
-                  </p>
+                  <RenewalAlertPreview />
                 </div>
-                <RenewalAlertPreview />
-              </div>
+              </Reveal>
 
               {/* Stacked tiles */}
               <div className="flex min-w-0 flex-col justify-between gap-6 lg:col-span-6">
-                <div className="flex-1 rounded-lg border border-border bg-card p-6">
-                  <div className="flex items-center gap-2.5">
-                    <MailCheck className="h-5 w-5 text-primary" aria-hidden="true" />
-                    <h3 className="text-base font-semibold text-foreground">
-                      Email Templates &amp; Open/Click Engagement Tracking
-                    </h3>
+                <Reveal delayMs={60} className="flex flex-1 flex-col">
+                  <div className="surface-interactive flex-1 rounded-lg border border-border bg-card p-6">
+                    <div className="flex items-center gap-2.5">
+                      <MailCheck className="h-5 w-5 text-primary" aria-hidden="true" />
+                      <h3 className="text-base font-semibold text-foreground">
+                        Email Templates &amp; Open/Click Engagement Tracking
+                      </h3>
+                    </div>
+                    <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
+                      Select shared templates with dynamic contact, company, and deal placeholders,
+                      then receive timeline logs and instant alerts when prospects open emails or
+                      click proposal links.
+                    </p>
                   </div>
-                  <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
-                    Select shared templates with dynamic contact, company, and deal placeholders,
-                    then receive timeline logs and instant alerts when prospects open emails or
-                    click proposal links.
-                  </p>
-                </div>
+                </Reveal>
 
-                <div className="flex-1 rounded-lg border border-border bg-card p-6">
-                  <div className="flex items-center gap-2.5">
-                    <AtSign className="h-5 w-5 text-primary" aria-hidden="true" />
-                    <h3 className="text-base font-semibold text-foreground">
-                      Live Deal Presence &amp; @mentions
-                    </h3>
+                <Reveal delayMs={120} className="flex flex-1 flex-col">
+                  <div className="surface-interactive flex-1 rounded-lg border border-border bg-card p-6">
+                    <div className="flex items-center gap-2.5">
+                      <AtSign className="h-5 w-5 text-primary" aria-hidden="true" />
+                      <h3 className="text-base font-semibold text-foreground">
+                        Live Deal Presence &amp; @mentions
+                      </h3>
+                    </div>
+                    <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
+                      See which teammates are actively viewing the same deal, and tag managers with{" "}
+                      <span translate="no">@mentions</span> inside internal notes for instant
+                      deep-linked notifications without leaving the deal workspace.
+                    </p>
                   </div>
-                  <p className="mt-2.5 text-base leading-relaxed text-muted-foreground">
-                    See which teammates are actively viewing the same deal, and tag managers with{" "}
-                    <span translate="no">@mentions</span> inside internal notes for instant
-                    deep-linked notifications without leaving the deal workspace.
-                  </p>
-                </div>
+                </Reveal>
               </div>
             </div>
           </div>
@@ -956,7 +981,7 @@ export default function HomePage() {
                   </p>
                 </div>
 
-                <ol className="divide-y divide-border rounded-lg border border-border bg-card">
+                <ol className="surface-card divide-y divide-border rounded-lg border border-border bg-card">
                   {GOVERNANCE_STEPS.map((item, index) => (
                     <li key={item.title} className="flex gap-4 p-5">
                       <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold tabular-nums text-primary">
@@ -973,7 +998,7 @@ export default function HomePage() {
                 </ol>
               </div>
 
-              <div className="min-w-0 rounded-lg border border-border bg-card p-6 lg:col-span-5">
+              <div className="surface-card min-w-0 rounded-lg border border-border bg-card p-6 lg:col-span-5">
                 <h3 className="text-lg font-semibold text-foreground">
                   Purpose-built Hybrid Architecture
                 </h3>

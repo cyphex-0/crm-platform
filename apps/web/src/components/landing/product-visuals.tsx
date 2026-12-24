@@ -12,6 +12,7 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { Badge } from "../ui/badge";
+import { Reveal } from "./reveal";
 
 /**
  * 3-pane 360° profile schematic showing Context, 4-entry Timeline, and Tasks/Files.
@@ -47,7 +48,7 @@ export function Profile360Mock() {
   return (
     <figure
       aria-label="Illustrative example of 360-degree contact and company profile layout"
-      className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+      className="surface-elevated overflow-hidden rounded-lg border border-border bg-card"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
         <span className="text-xs font-semibold text-foreground">360° Profile View</span>
@@ -76,18 +77,20 @@ export function Profile360Mock() {
             Timeline
           </p>
           <ul className="space-y-2.5 text-xs">
-            {timelineEntries.map((entry) => {
+            {timelineEntries.map((entry, index) => {
               const Icon = entry.icon;
               return (
-                <li key={entry.title} className="flex items-start gap-2">
-                  <Icon
-                    className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${entry.iconClass}`}
-                    aria-hidden="true"
-                  />
-                  <div className="min-w-0">
-                    <p className="font-medium text-foreground">{entry.title}</p>
-                    <p className="text-xs text-muted-foreground">{entry.meta}</p>
-                  </div>
+                <li key={entry.title}>
+                  <Reveal delayMs={index * 65} className="flex items-start gap-2">
+                    <Icon
+                      className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${entry.iconClass}`}
+                      aria-hidden="true"
+                    />
+                    <div className="min-w-0">
+                      <p className="font-medium text-foreground">{entry.title}</p>
+                      <p className="text-xs text-muted-foreground">{entry.meta}</p>
+                    </div>
+                  </Reveal>
                 </li>
               );
             })}
@@ -188,57 +191,64 @@ export function KanbanStripMock() {
   ];
 
   return (
-    <figure
-      aria-label="Illustrative example of seven-stage Kanban sales pipeline"
-      className="overflow-hidden rounded-lg border border-border bg-card shadow-sm"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <FolderKanban className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          <span className="text-xs font-semibold text-foreground">
-            7-Stage Sales Pipeline Board
+    <Reveal>
+      <figure
+        aria-label="Illustrative example of seven-stage Kanban sales pipeline"
+        className="surface-elevated overflow-hidden rounded-lg border border-border bg-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-4 py-2.5">
+          <div className="flex items-center gap-2">
+            <FolderKanban className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <span className="text-xs font-semibold text-foreground">
+              7-Stage Sales Pipeline Board
+            </span>
+          </div>
+          <span className="text-xs font-medium text-muted-foreground">
+            Illustrative example · Real-time sync
           </span>
         </div>
-        <span className="text-xs font-medium text-muted-foreground">
-          Illustrative example · Real-time sync
-        </span>
-      </div>
 
-      <div className="overflow-x-auto p-4">
-        <div className="grid min-w-[880px] grid-cols-7 gap-2.5">
-          {columns.map((col) => (
-            <div
-              key={col.stage}
-              className="flex flex-col rounded-md border border-border bg-background p-2.5"
-            >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${col.dotClass}`}
-                  aria-hidden="true"
-                />
-                <span className="truncate text-xs font-semibold text-foreground">{col.stage}</span>
+        <div className="overflow-x-auto p-4">
+          <div className="grid min-w-[880px] grid-cols-7 gap-2.5">
+            {columns.map((col, colIndex) => (
+              <div
+                key={col.stage}
+                className="flex flex-col rounded-md border border-border bg-background p-2.5"
+              >
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${col.dotClass}`}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate text-xs font-semibold text-foreground">
+                    {col.stage}
+                  </span>
+                </div>
+                <div className="mt-2 space-y-2">
+                  {col.cards.map((card) => (
+                    <div
+                      key={card.title}
+                      style={{ transitionDelay: `${colIndex * 45}ms` }}
+                      className="space-y-1 rounded border border-border bg-card p-2 shadow-sm transition-transform duration-300 ease-out"
+                    >
+                      <p className="text-xs font-medium leading-snug text-foreground">
+                        {card.title}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{card.meta}</p>
+                      {card.badge ? (
+                        <Badge variant={card.badge.variant} className="px-1.5 py-0.5 text-xs">
+                          {card.badge.label}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="mt-2 space-y-2">
-                {col.cards.map((card) => (
-                  <div
-                    key={card.title}
-                    className="space-y-1 rounded border border-border bg-card p-2"
-                  >
-                    <p className="text-xs font-medium leading-snug text-foreground">{card.title}</p>
-                    <p className="text-xs text-muted-foreground">{card.meta}</p>
-                    {card.badge ? (
-                      <Badge variant={card.badge.variant} className="px-1.5 py-0.5 text-xs">
-                        {card.badge.label}
-                      </Badge>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
-    </figure>
+      </figure>
+    </Reveal>
   );
 }
 
@@ -260,7 +270,7 @@ export function QuotationPreviewMock() {
   return (
     <figure
       aria-label="Illustrative example of branded PDF quotation layout"
-      className="flex h-full flex-col justify-between overflow-hidden rounded-lg border border-border bg-card shadow-sm"
+      className="surface-elevated flex h-full flex-col justify-between overflow-hidden rounded-lg border border-border bg-card"
     >
       <div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/40 px-5 py-3">
@@ -353,48 +363,50 @@ export function ForecastFormulaCard() {
   ];
 
   return (
-    <figure
-      aria-label="Illustrative example of probability-weighted revenue forecast"
-      className="flex flex-1 flex-col justify-between rounded-lg border border-border bg-card p-5 shadow-sm"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            Probability-Weighted Forecast
-          </span>
+    <Reveal className="flex flex-1 flex-col">
+      <figure
+        aria-label="Illustrative example of probability-weighted revenue forecast"
+        className="surface-elevated flex flex-1 flex-col justify-between rounded-lg border border-border bg-card p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Probability-Weighted Forecast
+            </span>
+          </div>
+          <span className="text-xs font-medium text-muted-foreground">Illustrative example</span>
         </div>
-        <span className="text-[11px] font-medium text-muted-foreground">Illustrative example</span>
-      </div>
 
-      <p className="mt-3 text-base font-semibold text-foreground">
-        Sum of (Open Deal Value × Stage Win Probability)
-      </p>
+        <p className="mt-3 text-base font-semibold text-foreground">
+          Sum of (Open Deal Value × Stage Win Probability)
+        </p>
 
-      {/* CSS stacked bar */}
-      <div className="mt-4 space-y-2">
-        <div
-          className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
-          role="img"
-          aria-label="Stacked bar showing weighted contribution across Qualified, Proposal, and Negotiation stages"
-        >
-          {stages.map((s) => (
-            <div key={s.label} className={`${s.widthClass} h-full`} />
-          ))}
+        {/* CSS stacked bar (animates scaleX on first reveal) */}
+        <div className="mt-4 space-y-2">
+          <div
+            className="flex h-3 w-full overflow-hidden rounded-full bg-muted"
+            role="img"
+            aria-label="Stacked bar showing weighted contribution across Qualified, Proposal, and Negotiation stages"
+          >
+            {stages.map((s) => (
+              <div key={s.label} className={`${s.widthClass} bar-fill-item h-full`} />
+            ))}
+          </div>
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {stages.map((s) => (
+              <li key={s.label} className="inline-flex items-center gap-1.5">
+                <span
+                  className={`inline-block h-2 w-2 rounded-full ${s.widthClass.split(" ")[1]}`}
+                  aria-hidden="true"
+                />
+                <span>{s.label}</span>
+              </li>
+            ))}
+          </ul>
         </div>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          {stages.map((s) => (
-            <li key={s.label} className="inline-flex items-center gap-1.5">
-              <span
-                className={`inline-block h-2 w-2 rounded-full ${s.widthClass.split(" ")[1]}`}
-                aria-hidden="true"
-              />
-              <span>{s.label}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </figure>
+      </figure>
+    </Reveal>
   );
 }
 
@@ -424,14 +436,15 @@ export function LeadScoreTiersStrip() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2" aria-label="Lead scoring tiers">
-        {tiers.map((tier) => (
-          <div
+        {tiers.map((tier, index) => (
+          <Reveal
             key={tier.label}
+            delayMs={index * 60}
             className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-1 text-xs"
           >
             <Badge variant={tier.variant}>{tier.label}</Badge>
             <span className="font-medium tabular-nums text-muted-foreground">{tier.range}</span>
-          </div>
+          </Reveal>
         ))}
       </div>
 
