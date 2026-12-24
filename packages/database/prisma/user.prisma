@@ -30,6 +30,7 @@ model User {
   email                 String     @db.VarChar(320)
   normalizedEmail       String     @unique @db.VarChar(320)
   passwordHash          String?    @db.Text
+  googleSub             String?    @unique @db.VarChar(255)
   fullName              String     @db.VarChar(160)
   avatarStorageKey      String?    @db.VarChar(512)
   role                  UserRole
