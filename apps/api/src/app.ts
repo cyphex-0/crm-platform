@@ -51,6 +51,7 @@ import {
   RecycleBinService,
 } from "./modules/audit-recycle/recycle-bin.service.js";
 import { AuthService } from "./modules/auth/auth.service.js";
+import { GoogleOAuthService, type GoogleOidcAdapter } from "./modules/auth/google-oauth.service.js";
 import { CompanyService } from "./modules/companies/company.service.js";
 import { ContactService } from "./modules/contacts/contact.service.js";
 import { DealService } from "./modules/deals/deal.service.js";
@@ -97,6 +98,7 @@ export interface AppDependencies {
   checkPostgres?: () => Promise<void>;
   storageProvider?: StorageProvider;
   emailProvider?: EmailProviderAdapter;
+  googleOidcAdapter?: GoogleOidcAdapter;
   llmProvider?: LlmProviderAdapter | null;
   disconnectUserSockets?: (organizationId: string, userId: string) => Promise<void>;
   getSocketCounts?: () => { connections: number; rooms: number };
@@ -264,6 +266,17 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     auditLogService,
     emailProvider,
   );
+  const googleOAuthService = new GoogleOAuthService(
+    prisma,
+    env,
+    authService,
+    workspaceBootstrapService,
+    auditLogService,
+    {
+      oidcAdapter: deps.googleOidcAdapter,
+      redis,
+    },
+  );
   const organizationService = new OrganizationService(
     prisma,
     env,
@@ -360,6 +373,20 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
           : {
               ignore: (req) => (req.url ?? "").split("?")[0] === "/health/live",
             },
+      serializers: {
+        req(req: { id?: string; method?: string; url?: string }) {
+          const rawUrl = req.url ?? "";
+          const basePath = rawUrl.split("?")[0] ?? "";
+          const redactedUrl = basePath.startsWith("/api/v1/auth/google")
+            ? `${basePath}?[REDACTED]`
+            : rawUrl;
+          return {
+            id: req.id,
+            method: req.method,
+            url: redactedUrl,
+          };
+        },
+      },
     }),
   );
 
@@ -442,6 +469,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     createAuthRouter({
       env,
       authService,
+      googleOAuthService,
       authRateLimiter,
     }),
   );

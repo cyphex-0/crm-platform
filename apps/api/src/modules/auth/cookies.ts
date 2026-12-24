@@ -3,8 +3,13 @@ import type { AppEnv } from "../../config/env.js";
 
 export const REFRESH_COOKIE_NAME = "bp_refresh_token";
 export const SESSION_INDICATOR_COOKIE_NAME = "bp_has_session";
+export const GOOGLE_OAUTH_TX_COOKIE_NAME = "bp_google_oauth_tx";
+export const GOOGLE_ONBOARDING_COOKIE_NAME = "bp_google_onboarding";
+const GOOGLE_OAUTH_COOKIE_TTL_MS = 10 * 60 * 1000;
 
-function resolveCookieDomain(env: Pick<AppEnv, "COOKIE_DOMAIN" | "NODE_ENV">): string | undefined {
+export function resolveCookieDomain(
+  env: Pick<AppEnv, "COOKIE_DOMAIN" | "NODE_ENV">,
+): string | undefined {
   if (!env.COOKIE_DOMAIN) {
     return undefined;
   }
@@ -83,5 +88,43 @@ export function clearAuthCookies(
     sameSite: indicatorOpts.sameSite,
     path: indicatorOpts.path,
     ...(indicatorOpts.domain ? { domain: indicatorOpts.domain } : {}),
+  });
+}
+
+export function buildGoogleOAuthCookieOptions(
+  env: Pick<AppEnv, "COOKIE_DOMAIN" | "COOKIE_SECURE" | "NODE_ENV">,
+): CookieOptions {
+  const domain = resolveCookieDomain(env);
+  return {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: "lax",
+    path: "/api/v1/auth/google",
+    maxAge: GOOGLE_OAUTH_COOKIE_TTL_MS,
+    ...(domain ? { domain } : {}),
+  };
+}
+
+export function setGoogleOAuthCookie(
+  res: Response,
+  name: string,
+  value: string,
+  env: Pick<AppEnv, "COOKIE_DOMAIN" | "COOKIE_SECURE" | "NODE_ENV">,
+): void {
+  res.cookie(name, value, buildGoogleOAuthCookieOptions(env));
+}
+
+export function clearGoogleOAuthCookie(
+  res: Response,
+  name: string,
+  env: Pick<AppEnv, "COOKIE_DOMAIN" | "COOKIE_SECURE" | "NODE_ENV">,
+): void {
+  const opts = buildGoogleOAuthCookieOptions(env);
+  res.clearCookie(name, {
+    httpOnly: opts.httpOnly,
+    secure: opts.secure,
+    sameSite: opts.sameSite,
+    path: opts.path,
+    ...(opts.domain ? { domain: opts.domain } : {}),
   });
 }

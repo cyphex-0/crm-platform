@@ -50,6 +50,11 @@ const envSchema = z
     JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().min(60).default(900),
     JWT_REFRESH_SECRET: z.string().min(32),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).default(30),
+    GOOGLE_CLIENT_ID: optionalNonEmptyString,
+    GOOGLE_CLIENT_SECRET: optionalNonEmptyString,
+    GOOGLE_CALLBACK_URL: optionalNonEmptyString.transform((val) =>
+      val ? val.replace(/\/+$/, "") : undefined,
+    ),
     WEBHOOK_ENCRYPTION_KEY: z
       .string()
       .regex(/^[0-9a-fA-F]{64}$/, "WEBHOOK_ENCRYPTION_KEY must be a 64-char hex key (32 bytes)"),
@@ -203,6 +208,25 @@ const envSchema = z
         path: ["OPENAI_API_KEY"],
         message: "OPENAI_API_KEY is required when AI_PROVIDER=openai",
       });
+    }
+
+    if (data.GOOGLE_CALLBACK_URL) {
+      try {
+        const parsed = new URL(data.GOOGLE_CALLBACK_URL);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["GOOGLE_CALLBACK_URL"],
+            message: "GOOGLE_CALLBACK_URL must use http:// or https:// protocol",
+          });
+        }
+      } catch {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["GOOGLE_CALLBACK_URL"],
+          message: "GOOGLE_CALLBACK_URL must be a valid URL",
+        });
+      }
     }
   });
 
