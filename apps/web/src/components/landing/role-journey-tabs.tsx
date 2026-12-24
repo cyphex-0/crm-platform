@@ -70,7 +70,7 @@ export function RoleJourneyTabs({ roles }: { roles: readonly RoleJourneyItem[] }
               tabIndex={isSelected ? 0 : -1}
               onClick={() => setActiveIndex(idx)}
               onKeyDown={(e) => handleKeyDown(e, idx)}
-              className={`relative flex items-center justify-between gap-2 rounded-md px-4 py-3 text-left text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
+              className={`relative flex items-center justify-center gap-2.5 rounded-md px-4 py-3 text-center text-sm font-semibold transition-[background-color,color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
                 isSelected
                   ? "bg-card text-foreground shadow-sm"
                   : "text-muted-foreground hover:bg-card/60 hover:text-foreground"

@@ -164,9 +164,10 @@ export function QuotationPreviewMock() {
               QT-2026-0042 · v1
             </span>
           </div>
-          <span className="text-[11px] font-medium text-muted-foreground">
-            Illustrative example
-          </span>
+          <div className="flex items-center gap-2">
+            <Badge variant="success">PDF ready</Badge>
+            <span className="text-xs font-medium text-muted-foreground">Illustrative example</span>
+          </div>
         </div>
 
         <div className="space-y-4 p-5">
@@ -241,9 +242,9 @@ export function QuotationPreviewMock() {
  */
 export function ForecastFormulaCard() {
   const stages = [
-    { label: "Qualified (40%)", widthClass: "w-[22%] bg-primary/50" },
-    { label: "Proposal (60%)", widthClass: "w-[33%] bg-primary/75" },
-    { label: "Negotiation (80%)", widthClass: "w-[45%] bg-primary" },
+    { label: "Qualified", pct: 40, widthClass: "w-[22%] bg-primary/50" },
+    { label: "Proposal", pct: 60, widthClass: "w-[33%] bg-primary/75" },
+    { label: "Negotiation", pct: 80, widthClass: "w-[45%] bg-primary" },
   ];
 
   return (
@@ -266,6 +267,34 @@ export function ForecastFormulaCard() {
           Sum of (Open Deal Value × Stage Win Probability)
         </p>
 
+        {/* Self-drawing SVG funnel conversion trend (once on first reveal) */}
+        <div className="mt-4 rounded-md border border-border bg-background/70 p-3">
+          <svg
+            viewBox="0 0 280 56"
+            className="h-12 w-full"
+            role="img"
+            aria-label="Stage progression trend curve"
+          >
+            <path
+              d="M 8 46 C 58 44, 92 34, 138 26 C 184 18, 224 12, 272 8"
+              fill="none"
+              stroke="hsl(var(--border))"
+              strokeWidth="1.5"
+            />
+            <path
+              d="M 8 46 C 58 44, 92 34, 138 26 C 184 18, 224 12, 272 8"
+              fill="none"
+              stroke="hsl(var(--primary))"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              className="svg-draw-path"
+            />
+            <circle cx="8" cy="46" r="3" fill="hsl(var(--primary))" />
+            <circle cx="138" cy="26" r="3" fill="hsl(var(--primary))" />
+            <circle cx="272" cy="8" r="3.5" fill="hsl(var(--success))" />
+          </svg>
+        </div>
+
         {/* CSS stacked bar (animates scaleX on first reveal) */}
         <div className="mt-4 space-y-2">
           <div
@@ -284,7 +313,9 @@ export function ForecastFormulaCard() {
                   className={`inline-block h-2 w-2 rounded-full ${s.widthClass.split(" ")[1]}`}
                   aria-hidden="true"
                 />
-                <span>{s.label}</span>
+                <span>
+                  {s.label} (<CountUp value={s.pct} suffix="%" durationMs={550} />)
+                </span>
               </li>
             ))}
           </ul>

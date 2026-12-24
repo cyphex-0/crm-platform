@@ -70,6 +70,11 @@ body {
     sans-serif;
 }
 
+/* Display heading legibility */
+.font-display {
+  word-spacing: 0.04em;
+}
+
 /* Layered surfaces */
 .surface-card {
   box-shadow: var(--shadow-card);
@@ -144,8 +149,101 @@ body {
 
 [data-ambient-paused="true"] .hero-aurora,
 [data-ambient-paused="true"] .hero-chip-float,
-[data-ambient-paused="true"] .hero-chip-float-delayed {
+[data-ambient-paused="true"] .hero-chip-float-delayed,
+[data-ambient-paused="true"] .border-beam-track,
+[data-ambient-paused="true"] .beam-flow,
+[data-ambient-paused="true"] .tenant-block-pulse {
   animation-play-state: paused;
+}
+
+/* Subtle border beam (GPU transform rotation inside masked 1px ring) */
+@keyframes border-beam-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.border-beam-wrap {
+  position: relative;
+}
+
+.border-beam-ring {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+.border-beam-track {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 200%;
+  aspect-ratio: 1 / 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 290deg,
+    hsl(var(--primary) / 0.7) 335deg,
+    hsl(199 89% 55% / 0.85) 350deg,
+    transparent 360deg
+  );
+  animation: border-beam-spin 7s linear infinite;
+  will-change: transform;
+}
+
+/* SVG beam flow */
+@keyframes beam-dash {
+  from {
+    stroke-dashoffset: 120;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.beam-flow {
+  stroke-dasharray: 28 92;
+  animation: beam-dash 2.8s linear infinite;
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tenant-block-pulse {
+  animation: pulse-soft 2.8s ease-in-out infinite;
+}
+
+/* Self-drawing SVG path on reveal */
+.svg-draw-path {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 850ms var(--ease-out-expo);
+}
+
+[data-reveal="pending"] .svg-draw-path {
+  stroke-dashoffset: 320;
+}
+
+[data-reveal="visible"] .svg-draw-path {
+  stroke-dashoffset: 0;
 }
 
 /* Pointer spotlight cards (fine pointers only) */
@@ -248,9 +346,21 @@ body {
 
   .hero-aurora,
   .hero-chip-float,
-  .hero-chip-float-delayed {
+  .hero-chip-float-delayed,
+  .border-beam-track,
+  .beam-flow,
+  .tenant-block-pulse {
     animation: none;
     transform: none;
+  }
+
+  .border-beam-ring {
+    display: none;
+  }
+
+  .svg-draw-path {
+    stroke-dashoffset: 0;
+    transition: none;
   }
 
   .spotlight-card::before {

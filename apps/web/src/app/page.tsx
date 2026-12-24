@@ -20,7 +20,12 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
-import { HeroAmbientController, HeroPreviewStage } from "../components/landing/hero-interactive";
+import {
+  HeroAmbientController,
+  HeroPreviewStage,
+  MagneticPrimaryCta,
+} from "../components/landing/hero-interactive";
+import { LeadRoutingBeamDiagram } from "../components/landing/lead-routing-beam";
 import {
   ForecastFormulaCard,
   KanbanStripMock,
@@ -32,6 +37,7 @@ import {
 import { Reveal } from "../components/landing/reveal";
 import { RoleJourneyTabs, type RoleJourneyItem } from "../components/landing/role-journey-tabs";
 import { SpotlightGrid } from "../components/landing/spotlight-grid";
+import { TenantIsolationVisual } from "../components/landing/tenant-isolation-visual";
 import { WorkspacePreview } from "../components/landing/workspace-preview";
 import { BizPilotLogo } from "../components/layout/bizpilot-logo";
 import { HomeNavbar } from "../components/layout/public-navbar";
@@ -225,7 +231,7 @@ export default function HomePage() {
               <div className="space-y-4">
                 <h1
                   id="hero-heading"
-                  className="font-display text-3xl font-bold tracking-[-0.03em] text-foreground [text-wrap:balance] sm:text-4xl lg:text-[3rem] lg:leading-[1.08]"
+                  className="font-display text-3xl font-bold tracking-[-0.015em] text-foreground [text-wrap:balance] sm:text-4xl lg:text-[3rem] lg:leading-[1.08]"
                 >
                   Your sales command center,{" "}
                   <span className="bg-gradient-to-r from-primary via-blue-600 to-sky-600 bg-clip-text text-transparent">
@@ -240,16 +246,7 @@ export default function HomePage() {
               </div>
 
               <div className="hero-enter hero-enter-delay-1 flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/login"
-                  className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-[background-color,transform,box-shadow] duration-150 hover:bg-primary/90 hover:shadow active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                >
-                  <span>Try Live Demo</span>
-                  <ArrowRight
-                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                    aria-hidden="true"
-                  />
-                </Link>
+                <MagneticPrimaryCta href="/login" label="Try Live Demo" />
                 <Link
                   href="/register"
                   className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-md border border-border bg-card px-5 text-sm font-medium text-foreground shadow-sm transition-[background-color,border-color,transform] duration-150 hover:border-primary/35 hover:bg-muted active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
@@ -289,7 +286,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-5 lg:col-span-5">
                 <h2
                   id="why-bizpilot-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Why BizPilot exists
                 </h2>
@@ -372,7 +369,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-3 lg:col-span-4">
                 <h2
                   id="sectors-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Built for consultative B2B and{" "}
                   <span className="whitespace-nowrap">multi-step</span> sales teams
@@ -417,7 +414,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-8">
                 <h2
                   id="roles-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Clear role boundaries and end-to-end journeys
                 </h2>
@@ -452,7 +449,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="lead-management-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Lead capture, deduplication, and automated routing
                 </h2>
@@ -466,7 +463,9 @@ export default function HomePage() {
               </p>
             </div>
 
-            <SpotlightGrid className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <LeadRoutingBeamDiagram />
+
+            <SpotlightGrid className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <Reveal delayMs={0} className="flex min-w-0">
                 <div className="spotlight-card surface-interactive min-w-0 flex-1 rounded-lg border border-border bg-background p-5">
                   <UsersRound className="h-5 w-5 text-primary" aria-hidden="true" />
@@ -557,7 +556,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-5 lg:col-span-5">
                 <h2
                   id="profiles-timeline-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   360° contact and company profiles with a unified communication timeline
                 </h2>
@@ -616,7 +615,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="pipeline-tasks-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Real-time drag-and-drop pipeline and follow-up tasks
                 </h2>
@@ -656,7 +655,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="quotations-quotas-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Product catalog, branded PDF quotations, and sales quotas
                 </h2>
@@ -720,7 +719,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="ai-intelligence-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Explainable scoring, stale deal risk alerts, and AI copilot
                 </h2>
@@ -788,7 +787,7 @@ export default function HomePage() {
                 <div className="space-y-3">
                   <h2
                     id="analytics-forecasting-heading"
-                    className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                    className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                   >
                     Sales analytics and weighted revenue forecasting
                   </h2>
@@ -859,7 +858,7 @@ export default function HomePage() {
               <div className="min-w-0 space-y-2 lg:col-span-7">
                 <h2
                   id="collaboration-post-sale-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
                 >
                   Team collaboration, engagement tracking, and post-sale renewals
                 </h2>
@@ -942,7 +941,7 @@ export default function HomePage() {
                 <div className="space-y-2">
                   <h2
                     id="security-heading"
-                    className="font-display text-2xl font-semibold tracking-[-0.02em] text-white [text-wrap:balance] sm:text-3xl"
+                    className="font-display text-2xl font-semibold tracking-[-0.01em] text-white [text-wrap:balance] sm:text-3xl"
                   >
                     Secure{" "}
                     <span className="bg-gradient-to-r from-sky-400 to-blue-400 bg-clip-text text-transparent">
@@ -971,6 +970,8 @@ export default function HomePage() {
                     </li>
                   ))}
                 </ol>
+
+                <TenantIsolationVisual />
               </div>
 
               <div className="min-w-0 rounded-lg border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm lg:col-span-5">
@@ -1017,19 +1018,19 @@ export default function HomePage() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-card">
+      {/* Dark Footer continuing Section 12 */}
+      <footer className="border-t border-white/10 bg-slate-950 text-slate-200">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           <div className="grid gap-8 md:grid-cols-12">
             <div className="space-y-3 md:col-span-4">
               <Link
                 href="/"
                 aria-label="BizPilot home"
-                className="inline-block w-fit rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="inline-block w-fit rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
-                <BizPilotLogo />
+                <BizPilotLogo inverted />
               </Link>
-              <p className="max-w-[34ch] text-base leading-relaxed text-muted-foreground">
+              <p className="max-w-[34ch] text-base leading-relaxed text-slate-300">
                 Multi-tenant B2B CRM and Sales Pipeline Management platform for consultative sales
                 teams.
               </p>
@@ -1043,7 +1044,7 @@ export default function HomePage() {
                 <a
                   key={item.href}
                   href={item.href}
-                  className="w-fit rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                  className="w-fit rounded-sm text-slate-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
                 >
                   {item.label}
                 </a>
@@ -1056,13 +1057,13 @@ export default function HomePage() {
             >
               <Link
                 href="/login"
-                className="w-fit rounded-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="w-fit rounded-sm font-medium text-white transition-colors hover:text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
                 Sign in
               </Link>
               <Link
                 href="/register"
-                className="w-fit rounded-sm font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="w-fit rounded-sm font-medium text-sky-400 transition-colors hover:text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
                 Create workspace
               </Link>

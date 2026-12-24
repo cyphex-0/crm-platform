@@ -1,6 +1,7 @@
 "use client";
 
-import { GitBranch, ShieldCheck } from "lucide-react";
+import { ArrowRight, GitBranch, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /**
@@ -45,8 +46,62 @@ export function HeroAmbientController() {
 }
 
 /**
- * Wraps the hero WorkspacePreview with pointer-driven 3D tilt (fine pointers only)
- * and two subtle floating status chips.
+ * Primary Hero CTA with subtle magnetic hover (fine pointers only) and border beam.
+ */
+export function MagneticPrimaryCta({ href, label }: { href: string; label: string }) {
+  const ref = useRef<HTMLAnchorElement>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const canMagnetRef = useRef(false);
+
+  useEffect(() => {
+    const fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    canMagnetRef.current = fine && !reduced;
+  }, []);
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLAnchorElement>) => {
+    if (!canMagnetRef.current || !ref.current) {
+      return;
+    }
+    const rect = ref.current.getBoundingClientRect();
+    const dx = ((e.clientX - rect.left) / rect.width - 0.5) * 6;
+    const dy = ((e.clientY - rect.top) / rect.height - 0.5) * 4;
+    setOffset({ x: Number(dx.toFixed(1)), y: Number(dy.toFixed(1)) });
+  };
+
+  const handlePointerLeave = () => {
+    if (canMagnetRef.current) {
+      setOffset({ x: 0, y: 0 });
+    }
+  };
+
+  return (
+    <Link
+      ref={ref}
+      href={href}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      style={{
+        transform: `translate3d(${offset.x}px, ${offset.y}px, 0)`,
+        transition: "transform 160ms cubic-bezier(0.16, 1, 0.3, 1)",
+      }}
+      className="border-beam-wrap group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm hover:bg-primary/90 hover:shadow active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+    >
+      <span aria-hidden="true" className="border-beam-ring">
+        <span className="border-beam-track" />
+      </span>
+      <span>{label}</span>
+      <ArrowRight
+        className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+        aria-hidden="true"
+      />
+    </Link>
+  );
+}
+
+/**
+ * Wraps the hero WorkspacePreview with pointer-driven 3D tilt (fine pointers only),
+ * a subtle border beam ring, and two floating status chips.
  */
 export function HeroPreviewStage({ children }: { children: ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -86,11 +141,15 @@ export function HeroPreviewStage({ children }: { children: ReactNode }) {
       className="relative"
     >
       <div
+        className="border-beam-wrap rounded-lg"
         style={{
           transform: `perspective(1100px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
           transition: "transform 220ms cubic-bezier(0.16, 1, 0.3, 1)",
         }}
       >
+        <span aria-hidden="true" className="border-beam-ring">
+          <span className="border-beam-track" />
+        </span>
         {children}
       </div>
 

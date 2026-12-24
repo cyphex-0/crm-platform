@@ -65,67 +65,80 @@ const PIPELINE_COLUMNS: readonly StageCol[] = [
 ];
 
 /**
- * 7-stage Kanban pipeline story. On first viewport entry, highlights a deal
- * progressing across stages to Closed Won, then settles with Active Customer.
+ * Scroll-scrubbed 7-stage Kanban pipeline story (passive IntersectionObserver + rAF).
+ * Defaults to the settled Closed Won state for SSR, no-JS, and prefers-reduced-motion.
  */
 export function PipelineStoryBoard() {
   const containerRef = useRef<HTMLElement>(null);
-  // Default to final settled stage (5 = Closed Won) for SSR, no-JS, and reduced motion.
-  const [activeCol, setActiveCol] = useState<number>(5);
+  const [progress, setProgress] = useState<number>(1);
   const [wonPulse, setWonPulse] = useState(false);
-  const playedRef = useRef(false);
+  const prevWonRef = useRef(true);
 
   useEffect(() => {
     const el = containerRef.current;
-    if (!el || playedRef.current) {
+    if (!el) {
       return;
     }
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setActiveCol(5);
+      setProgress(1);
       return;
     }
 
-    const timers: number[] = [];
+    let inView = false;
+    let rafId = 0;
 
-    const runStory = () => {
-      if (playedRef.current) {
+    const updateProgress = () => {
+      rafId = 0;
+      if (!el) {
         return;
       }
-      playedRef.current = true;
-      setActiveCol(0);
-      for (let step = 1; step <= 5; step++) {
-        const id = window.setTimeout(() => {
-          setActiveCol(step);
-          if (step === 5) {
-            setWonPulse(true);
-            const clearId = window.setTimeout(() => setWonPulse(false), 750);
-            timers.push(clearId);
-          }
-        }, step * 210);
-        timers.push(id);
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      // Map viewport entry (bottom -> top-third) to 0..1 without trapping scroll.
+      const raw = (vh * 0.88 - rect.top) / (vh * 0.52);
+      const clamped = Math.min(1, Math.max(0, raw));
+      setProgress(clamped);
+
+      const isWon = clamped >= 0.78;
+      if (isWon && !prevWonRef.current) {
+        setWonPulse(true);
+        window.setTimeout(() => setWonPulse(false), 650);
+      }
+      prevWonRef.current = isWon;
+    };
+
+    const onScroll = () => {
+      if (inView && rafId === 0) {
+        rafId = window.requestAnimationFrame(updateProgress);
       }
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          observer.disconnect();
-          runStory();
+        inView = entries.some((entry) => entry.isIntersecting);
+        if (inView) {
+          updateProgress();
         }
       },
-      { threshold: 0.2 },
+      { threshold: 0.01 },
     );
 
     observer.observe(el);
+    updateProgress();
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
       observer.disconnect();
-      for (const id of timers) {
-        window.clearTimeout(id);
+      window.removeEventListener("scroll", onScroll);
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
       }
     };
   }, []);
+
+  // Map 0..1 progress to stage index 0..5 (New -> Closed Won)
+  const activeCol = Math.min(5, Math.floor(progress * 5.99));
 
   return (
     <figure
@@ -141,8 +154,16 @@ export function PipelineStoryBoard() {
           </span>
         </div>
         <span className="text-xs font-medium text-muted-foreground">
-          Illustrative example · Real-time sync
+          Illustrative example · Scroll-linked progression
         </span>
+      </div>
+
+      {/* Thin scroll-scrubbed stage progress bar */}
+      <div aria-hidden="true" className="h-1 w-full bg-muted/50">
+        <div
+          className="h-full w-full origin-left bg-primary transition-transform duration-75 ease-out"
+          style={{ transform: `scaleX(${Math.max(0.08, progress)})` }}
+        />
       </div>
 
       <div className="overflow-x-auto p-4">
@@ -183,7 +204,7 @@ export function PipelineStoryBoard() {
                       {card.badge ? (
                         <Badge
                           variant={card.badge.variant}
-                          className={`px-1.5 py-0.5 text-xs transition-opacity duration-300 ${
+                          className={`px-1.5 py-0.5 text-xs transition-opacity duration-200 ${
                             isWonStage && activeCol < 5 ? "opacity-0" : "opacity-100"
                           }`}
                         >
