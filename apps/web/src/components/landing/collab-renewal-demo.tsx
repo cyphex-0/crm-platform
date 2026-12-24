@@ -103,8 +103,8 @@ export function CollabRenewalDemo() {
 
         <MousePointer2
           aria-hidden="true"
-          className={`pointer-events-none absolute right-24 top-1 h-3.5 w-3.5 text-primary transition-transform duration-500 ease-out ${
-            cursorMoved ? "translate-x-4 translate-y-1" : "translate-x-0 translate-y-0"
+          className={`pointer-events-none absolute bottom-0.5 left-16 h-3.5 w-3.5 text-primary transition-transform duration-500 ease-out ${
+            cursorMoved ? "translate-x-5 translate-y-0" : "translate-x-0 translate-y-1"
           }`}
         />
       </div>

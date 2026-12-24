@@ -135,7 +135,7 @@ export function HeroPreviewStage({ children }: { children: ReactNode }) {
       ref={containerRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative"
+      className="relative xl:my-4"
     >
       <div
         className="border-beam-wrap rounded-lg"
@@ -150,10 +150,10 @@ export function HeroPreviewStage({ children }: { children: ReactNode }) {
         {children}
       </div>
 
-      {/* Subtle floating chips (desktop only, paused when offscreen/hidden/reduced motion) */}
+      {/* Subtle floating chips positioned outside card borders so they never overlap text */}
       <div
         aria-hidden="true"
-        className="hero-chip-float pointer-events-none absolute -left-3 -top-3 hidden items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground shadow-md xl:inline-flex"
+        className="hero-chip-float pointer-events-none absolute -top-9 left-3 hidden items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground xl:inline-flex"
       >
         <GitBranch className="h-3.5 w-3.5 text-primary" />
         <span>Round-Robin Active</span>
@@ -161,7 +161,7 @@ export function HeroPreviewStage({ children }: { children: ReactNode }) {
 
       <div
         aria-hidden="true"
-        className="hero-chip-float-delayed pointer-events-none absolute -bottom-3 right-4 hidden items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground shadow-md xl:inline-flex"
+        className="hero-chip-float-delayed pointer-events-none absolute -bottom-9 right-3 hidden items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-xs font-medium text-foreground xl:inline-flex"
       >
         <ShieldCheck className="h-3.5 w-3.5 text-success" />
         <span>Deduplication On</span>

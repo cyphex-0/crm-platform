@@ -363,7 +363,7 @@ export default function HomePage() {
         <section
           id="sectors"
           aria-labelledby="sectors-heading"
-          className="scroll-mt-20 border-b border-border bg-muted/30"
+          className="section-tint-wash scroll-mt-20 border-b border-border bg-muted/30"
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
             <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
@@ -613,7 +613,7 @@ export default function HomePage() {
         <section
           id="pipeline-tasks"
           aria-labelledby="pipeline-tasks-heading"
-          className="scroll-mt-20 border-b border-border bg-muted/30"
+          className="section-tint-wash scroll-mt-20 border-b border-border bg-muted/30"
         >
           <div className="mx-auto max-w-6xl space-y-8 px-4 py-16 sm:px-6 md:py-24">
             <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
@@ -808,7 +808,7 @@ export default function HomePage() {
               <div className="surface-card flex min-w-0 flex-col justify-between divide-y divide-border rounded-lg border border-border bg-card lg:col-span-6">
                 <div className="flex items-start gap-3 p-6">
                   <BarChart3 className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  <div className="space-y-1">
+                  <div className="min-w-0 flex-1 space-y-2.5">
                     <h3 className="text-base font-semibold text-foreground">
                       Funnel Conversion &amp; Cycle Velocity
                     </h3>
@@ -816,12 +816,35 @@ export default function HomePage() {
                       Measure stage-to-stage progression rates and average days from deal creation
                       to Closed Won across active pipelines.
                     </p>
+                    <div
+                      aria-label="Illustrative example of funnel stage bars"
+                      className="space-y-1.5 pt-1 text-xs text-muted-foreground"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="w-20 shrink-0">Qualified</span>
+                        <div className="h-2 flex-1 rounded-full bg-muted">
+                          <div className="h-2 w-[78%] rounded-full bg-primary/60" />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-20 shrink-0">Proposal</span>
+                        <div className="h-2 flex-1 rounded-full bg-muted">
+                          <div className="h-2 w-[52%] rounded-full bg-primary/80" />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="w-20 shrink-0">Closed Won</span>
+                        <div className="h-2 flex-1 rounded-full bg-muted">
+                          <div className="h-2 w-[34%] rounded-full bg-success" />
+                        </div>
+                      </div>
+                    </div>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3 p-6">
                   <CheckCircle2 className="mt-1 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  <div className="space-y-1">
+                  <div className="min-w-0 flex-1 space-y-2.5">
                     <h3 className="text-base font-semibold text-foreground">
                       Win/Loss Reasons &amp; Lead Source ROI
                     </h3>
@@ -829,6 +852,20 @@ export default function HomePage() {
                       Compare standardized Win/Loss reasons alongside channel conversion performance
                       to see which lead sources produce closed revenue.
                     </p>
+                    <div className="space-y-1.5 pt-1 text-xs">
+                      <div className="flex items-center justify-between text-muted-foreground">
+                        <span>Won vs. Lost split</span>
+                        <span>Illustrative example</span>
+                      </div>
+                      <div
+                        className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted"
+                        role="img"
+                        aria-label="Illustrative example split bar showing Closed Won and Closed Lost share"
+                      >
+                        <div className="h-full w-[68%] bg-success" />
+                        <div className="h-full w-[32%] bg-destructive/75" />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -837,7 +874,7 @@ export default function HomePage() {
                     className="mt-1 h-5 w-5 shrink-0 text-primary"
                     aria-hidden="true"
                   />
-                  <div className="space-y-1">
+                  <div className="min-w-0 flex-1 space-y-2.5">
                     <h3 className="text-base font-semibold text-foreground">
                       PDF &amp; CSV Executive Report Exports
                     </h3>
@@ -845,6 +882,10 @@ export default function HomePage() {
                       Filter metrics by date range or sales representative and stream formatted PDF
                       or CSV reports for leadership reviews.
                     </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Badge variant="neutral">PDF Executive Report</Badge>
+                      <Badge variant="neutral">CSV Data Export</Badge>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -856,7 +897,7 @@ export default function HomePage() {
         <section
           id="collaboration-post-sale"
           aria-labelledby="collaboration-post-sale-heading"
-          className="scroll-mt-20 border-b border-border bg-muted/30"
+          className="section-tint-wash scroll-mt-20 bg-muted/30"
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
             <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
@@ -938,55 +979,59 @@ export default function HomePage() {
         <section
           id="security"
           aria-labelledby="security-heading"
-          className="security-dark-grid scroll-mt-20 bg-slate-950 text-slate-50"
+          className="security-dark-grid grain-overlay scroll-mt-20 bg-slate-950 text-slate-50"
         >
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
-              <div className="min-w-0 space-y-6 lg:col-span-7">
-                <div className="space-y-2">
-                  <h2
-                    id="security-heading"
-                    className="font-display text-2xl font-semibold tracking-[-0.01em] text-white [text-wrap:balance] sm:text-3xl"
-                  >
-                    Secure{" "}
-                    <span className="bg-gradient-to-r from-sky-400 to-blue-400 bg-clip-text text-transparent">
-                      multi-tenant foundation
-                    </span>{" "}
-                    and governance
-                  </h2>
-                  <p className="max-w-[60ch] text-base leading-relaxed text-slate-300">
-                    Every workflow runs on strict workspace isolation, transactional integrity, and
-                    role-scoped governance from day one.
+          {/* 112px gradient transition from light Section 11 into dark Section 12 */}
+          <div
+            aria-hidden="true"
+            className="h-28 w-full bg-gradient-to-b from-muted/30 via-slate-800/80 to-transparent"
+          />
+
+          <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6 md:pb-24 md:pt-12">
+            <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+              <div className="min-w-0 space-y-2 lg:col-span-7">
+                <h2
+                  id="security-heading"
+                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-white [text-wrap:balance] sm:text-3xl"
+                >
+                  Secure{" "}
+                  <span className="bg-gradient-to-r from-sky-400 to-blue-400 bg-clip-text text-transparent">
+                    multi-tenant foundation
+                  </span>{" "}
+                  and governance
+                </h2>
+              </div>
+              <p className="text-base leading-relaxed text-slate-300 [text-wrap:pretty] lg:col-span-5">
+                Every workflow runs on strict workspace isolation, transactional integrity, and
+                role-scoped governance from day one.
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-8 lg:grid-cols-12 lg:items-stretch">
+              <ol className="flex flex-col justify-between divide-y divide-white/10 rounded-lg border border-white/10 bg-white/[0.04] backdrop-blur-sm lg:col-span-7">
+                {GOVERNANCE_STEPS.map((item, index) => (
+                  <li key={item.title} className="flex flex-1 items-start gap-4 p-5">
+                    <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-400/15 text-xs font-semibold tabular-nums text-sky-300">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="text-base font-semibold text-white">{item.title}</h3>
+                      <p className="text-base leading-relaxed text-slate-300">{item.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              <div className="flex min-w-0 flex-col justify-between rounded-lg border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm lg:col-span-5">
+                <div>
+                  <h3 className="text-lg font-semibold text-white">
+                    Purpose-built Hybrid Architecture
+                  </h3>
+                  <p className="mt-2 text-base leading-relaxed text-slate-300">
+                    Each protocol handles the workload it fits best—combining typed relational
+                    queries, ephemeral real-time rooms, and streaming binary endpoints.
                   </p>
                 </div>
-
-                <ol className="divide-y divide-white/10 rounded-lg border border-white/10 bg-white/[0.04] backdrop-blur-sm">
-                  {GOVERNANCE_STEPS.map((item, index) => (
-                    <li key={item.title} className="flex gap-4 p-5">
-                      <span className="mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sky-400/15 text-xs font-semibold tabular-nums text-sky-300">
-                        {index + 1}
-                      </span>
-                      <div className="min-w-0 space-y-1">
-                        <h3 className="text-base font-semibold text-white">{item.title}</h3>
-                        <p className="text-base leading-relaxed text-slate-300">
-                          {item.description}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-
-                <TenantIsolationVisual />
-              </div>
-
-              <div className="min-w-0 rounded-lg border border-white/10 bg-white/[0.04] p-6 backdrop-blur-sm lg:col-span-5">
-                <h3 className="text-lg font-semibold text-white">
-                  Purpose-built Hybrid Architecture
-                </h3>
-                <p className="mt-2 text-base leading-relaxed text-slate-300">
-                  Each protocol handles the workload it fits best—combining typed relational
-                  queries, ephemeral real-time rooms, and streaming binary endpoints.
-                </p>
 
                 <dl className="mt-6 space-y-4 border-t border-white/10 pt-5">
                   <div>
@@ -1019,12 +1064,45 @@ export default function HomePage() {
                 </dl>
               </div>
             </div>
+
+            <TenantIsolationVisual />
           </div>
         </section>
       </main>
 
-      {/* Dark Footer continuing Section 12 */}
+      {/* Dark Footer continuing Section 12 with Closing CTA band */}
       <footer className="border-t border-white/10 bg-slate-950 text-slate-200">
+        <div className="border-b border-white/10 bg-[radial-gradient(60%_80%_at_50%_0%,hsl(var(--primary)/0.16),transparent_75%)]">
+          <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 lg:flex-row lg:items-center">
+            <div className="min-w-0 space-y-2">
+              <p className="font-display text-2xl font-semibold tracking-[-0.01em] text-white [text-wrap:balance]">
+                Ready to bring discipline to your sales pipeline?
+              </p>
+              <p className="max-w-[56ch] text-base leading-relaxed text-slate-300 [text-wrap:pretty]">
+                Evaluate the seeded workspace across Admin, Sales Manager, and Sales Representative
+                roles.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href="/login"
+                className="group inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+              >
+                <span>Try Live Demo</span>
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                  aria-hidden="true"
+                />
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-md border border-white/20 bg-white/[0.05] px-5 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+              >
+                Create Workspace
+              </Link>
+            </div>
+          </div>
+        </div>
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
           <div className="grid gap-8 md:grid-cols-12">
             <div className="space-y-3 md:col-span-4">
