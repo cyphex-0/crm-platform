@@ -49,6 +49,24 @@ mutation InviteUser($input: InviteUserInput!) {
     invitedById
     expiresAt
     createdAt
+    emailSent
+    emailError
+    inviteUrl
+  }
+}
+
+mutation ResendInvitation($invitationId: UUID!) {
+  resendInvitation(invitationId: $invitationId) {
+    id
+    organizationId
+    email
+    role
+    invitedById
+    expiresAt
+    createdAt
+    emailSent
+    emailError
+    inviteUrl
   }
 }
 

@@ -16,3 +16,20 @@ export interface SendEmailResult {
 export interface EmailProviderAdapter {
   send(input: SendEmailInput): Promise<SendEmailResult>;
 }
+
+/**
+ * Redacts known secret strings from provider error messages before logging or returning.
+ */
+export function sanitizeEmailErrorText(
+  raw: string,
+  secrets: ReadonlyArray<string | undefined>,
+  maxLength = 300,
+): string {
+  let output = raw;
+  for (const secret of secrets) {
+    if (secret && secret.length > 0) {
+      output = output.split(secret).join("[REDACTED]");
+    }
+  }
+  return output.trim().slice(0, maxLength);
+}

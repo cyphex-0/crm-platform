@@ -9,6 +9,10 @@ import type { AuditLog, Invitation, Organization, User } from "@bizpilot/databas
 import { requireGqlAuth, requireGqlPermission } from "../auth-guards.js";
 import type { GraphQLContext } from "../context.js";
 import type { RecycleBinItemDto } from "../../modules/audit-recycle/recycle-bin.service.js";
+import type { InvitationDispatchResult } from "../../modules/auth/auth.service.js";
+
+type InvitationParent = Invitation &
+  Partial<Pick<InvitationDispatchResult, "emailSent" | "emailError" | "inviteUrl">>;
 
 export const phase1Resolvers = {
   Organization: {
@@ -16,11 +20,18 @@ export const phase1Resolvers = {
   },
 
   Invitation: {
-    invitedBy: (parent: Invitation, _args: unknown, ctx: GraphQLContext): Promise<User | null> =>
+    invitedBy: (
+      parent: InvitationParent,
+      _args: unknown,
+      ctx: GraphQLContext,
+    ): Promise<User | null> =>
       ctx.loaders.userLoader.load({
         orgId: parent.organizationId,
         id: parent.invitedById,
       }),
+    emailSent: (parent: InvitationParent): boolean | null => parent.emailSent ?? null,
+    emailError: (parent: InvitationParent): string | null => parent.emailError ?? null,
+    inviteUrl: (parent: InvitationParent): string | null => parent.inviteUrl ?? null,
   },
 
   AuditLog: {
@@ -194,6 +205,15 @@ export const phase1Resolvers = {
     inviteUser: async (_parent: unknown, args: { input: unknown }, ctx: GraphQLContext) => {
       const auth = await requireGqlPermission(ctx, Permission.USERS_MANAGE);
       return ctx.services.authService.inviteUser(auth, args.input, ctx.requestMeta);
+    },
+
+    resendInvitation: async (
+      _parent: unknown,
+      args: { invitationId: string },
+      ctx: GraphQLContext,
+    ) => {
+      const auth = await requireGqlPermission(ctx, Permission.USERS_MANAGE);
+      return ctx.services.authService.resendInvitation(auth, args.invitationId, ctx.requestMeta);
     },
 
     revokeInvitation: async (

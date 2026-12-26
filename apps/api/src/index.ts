@@ -72,7 +72,26 @@ async function bootstrap(): Promise<void> {
   }
 
   const storageProvider = new S3StorageService(env);
-  const emailProvider = createEmailProvider(env);
+  if (env.NODE_ENV === "production") {
+    if (env.EMAIL_PROVIDER === "smtp") {
+      logger.warn(
+        { emailProvider: env.EMAIL_PROVIDER, smtpPort: env.SMTP_PORT },
+        "EMAIL_PROVIDER=smtp is configured in production; Render Free blocks outbound SMTP ports 25/465/587 — switch to EMAIL_PROVIDER=brevo or EMAIL_PROVIDER=resend for HTTPS delivery",
+      );
+    }
+    const fromDomain = env.EMAIL_FROM_ADDRESS.split("@")[1]?.toLowerCase() ?? "";
+    if (
+      ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "icloud.com"].includes(
+        fromDomain,
+      )
+    ) {
+      logger.warn(
+        { emailFromDomain: fromDomain },
+        "EMAIL_FROM_ADDRESS uses a freemail domain; authenticate a custom domain in Brevo/Resend to avoid DMARC rejection or spam placement",
+      );
+    }
+  }
+  const emailProvider = createEmailProvider(env, logger);
   const eventBus = new RealtimeEventBus(null);
   const notificationService = new NotificationService(prisma, eventBus, env.GRAPHQL_MAX_PAGE_SIZE);
   const staleDealRiskService = new StaleDealRiskService(

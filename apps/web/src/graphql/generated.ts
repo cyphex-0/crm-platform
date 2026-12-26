@@ -853,8 +853,11 @@ export type Invitation = {
   acceptedAt?: Maybe<Scalars['DateTime']['output']>;
   createdAt: Scalars['DateTime']['output'];
   email: Scalars['String']['output'];
+  emailError?: Maybe<Scalars['String']['output']>;
+  emailSent?: Maybe<Scalars['Boolean']['output']>;
   expiresAt: Scalars['DateTime']['output'];
   id: Scalars['UUID']['output'];
+  inviteUrl?: Maybe<Scalars['String']['output']>;
   invitedBy?: Maybe<User>;
   invitedById: Scalars['UUID']['output'];
   organizationId: Scalars['UUID']['output'];
@@ -1128,6 +1131,7 @@ export type Mutation = {
   reassignLeadOwner: Lead;
   recalculateOrganizationLeadScores: RecalculateLeadScoresResult;
   reorderPipelineStages: Array<PipelineStage>;
+  resendInvitation: Invitation;
   restoreSoftDeletedRecord: RecycleBinActionResult;
   reviseQuotation: Quotation;
   revokeInvitation: Invitation;
@@ -1404,6 +1408,11 @@ export type MutationReassignLeadOwnerArgs = {
 
 export type MutationReorderPipelineStagesArgs = {
   stageIds: Array<Scalars['UUID']['input']>;
+};
+
+
+export type MutationResendInvitationArgs = {
+  invitationId: Scalars['UUID']['input'];
 };
 
 
@@ -3797,7 +3806,14 @@ export type InviteUserMutationVariables = Exact<{
 }>;
 
 
-export type InviteUserMutation = { __typename?: 'Mutation', inviteUser: { __typename?: 'Invitation', id: string, organizationId: string, email: string, role: UserRole, invitedById: string, expiresAt: string, createdAt: string } };
+export type InviteUserMutation = { __typename?: 'Mutation', inviteUser: { __typename?: 'Invitation', id: string, organizationId: string, email: string, role: UserRole, invitedById: string, expiresAt: string, createdAt: string, emailSent?: boolean | null, emailError?: string | null, inviteUrl?: string | null } };
+
+export type ResendInvitationMutationVariables = Exact<{
+  invitationId: Scalars['UUID']['input'];
+}>;
+
+
+export type ResendInvitationMutation = { __typename?: 'Mutation', resendInvitation: { __typename?: 'Invitation', id: string, organizationId: string, email: string, role: UserRole, invitedById: string, expiresAt: string, createdAt: string, emailSent?: boolean | null, emailError?: string | null, inviteUrl?: string | null } };
 
 export type RevokeInvitationMutationVariables = Exact<{
   invitationId: Scalars['UUID']['input'];
@@ -9904,6 +9920,9 @@ export const InviteUserDocument = gql`
     invitedById
     expiresAt
     createdAt
+    emailSent
+    emailError
+    inviteUrl
   }
 }
     `;
@@ -9933,6 +9952,48 @@ export function useInviteUserMutation(baseOptions?: Apollo.MutationHookOptions<I
 export type InviteUserMutationHookResult = ReturnType<typeof useInviteUserMutation>;
 export type InviteUserMutationResult = Apollo.MutationResult<InviteUserMutation>;
 export type InviteUserMutationOptions = Apollo.BaseMutationOptions<InviteUserMutation, InviteUserMutationVariables>;
+export const ResendInvitationDocument = gql`
+    mutation ResendInvitation($invitationId: UUID!) {
+  resendInvitation(invitationId: $invitationId) {
+    id
+    organizationId
+    email
+    role
+    invitedById
+    expiresAt
+    createdAt
+    emailSent
+    emailError
+    inviteUrl
+  }
+}
+    `;
+export type ResendInvitationMutationFn = Apollo.MutationFunction<ResendInvitationMutation, ResendInvitationMutationVariables>;
+
+/**
+ * __useResendInvitationMutation__
+ *
+ * To run a mutation, you first call `useResendInvitationMutation` within a React component and pass it any options that fit your needs.
+ * When your component renders, `useResendInvitationMutation` returns a tuple that includes:
+ * - A mutate function that you can call at any time to execute the mutation
+ * - An object with fields that represent the current status of the mutation's execution
+ *
+ * @param baseOptions options that will be passed into the mutation, supported options are listed on: https://www.apollographql.com/docs/react/api/react-hooks/#options-2;
+ *
+ * @example
+ * const [resendInvitationMutation, { data, loading, error }] = useResendInvitationMutation({
+ *   variables: {
+ *      invitationId: // value for 'invitationId'
+ *   },
+ * });
+ */
+export function useResendInvitationMutation(baseOptions?: Apollo.MutationHookOptions<ResendInvitationMutation, ResendInvitationMutationVariables>) {
+        const options = {...defaultOptions, ...baseOptions}
+        return Apollo.useMutation<ResendInvitationMutation, ResendInvitationMutationVariables>(ResendInvitationDocument, options);
+      }
+export type ResendInvitationMutationHookResult = ReturnType<typeof useResendInvitationMutation>;
+export type ResendInvitationMutationResult = Apollo.MutationResult<ResendInvitationMutation>;
+export type ResendInvitationMutationOptions = Apollo.BaseMutationOptions<ResendInvitationMutation, ResendInvitationMutationVariables>;
 export const RevokeInvitationDocument = gql`
     mutation RevokeInvitation($invitationId: UUID!) {
   revokeInvitation(invitationId: $invitationId) {

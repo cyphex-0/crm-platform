@@ -186,6 +186,9 @@ type Invitation {
   acceptedAt: DateTime
   revokedAt: DateTime
   createdAt: DateTime!
+  emailSent: Boolean
+  emailError: String
+  inviteUrl: String
 }
 
 type PipelineStage {
@@ -384,6 +387,7 @@ type Mutation {
   updateOrganizationSettings(input: UpdateOrganizationSettingsInput!): OrganizationSettings!
   upsertCurrencyRate(input: UpsertCurrencyRateInput!): OrganizationCurrencyRate!
   inviteUser(input: InviteUserInput!): Invitation!
+  resendInvitation(invitationId: UUID!): Invitation!
   revokeInvitation(invitationId: UUID!): Invitation!
   updateUserRole(userId: UUID!, role: UserRole!): User!
   deactivateUser(userId: UUID!, reassignToUserId: UUID): DeactivateUserResult!

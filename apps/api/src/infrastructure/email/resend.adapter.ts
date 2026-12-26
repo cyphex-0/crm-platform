@@ -1,6 +1,12 @@
 import { ExternalServiceError } from "@bizpilot/shared";
+import type { Logger } from "pino";
 import { Resend } from "resend";
-import type { EmailProviderAdapter, SendEmailInput, SendEmailResult } from "./email.interface.js";
+import {
+  sanitizeEmailErrorText,
+  type EmailProviderAdapter,
+  type SendEmailInput,
+  type SendEmailResult,
+} from "./email.interface.js";
 
 /**
  * Transactional email adapter backed by the Resend API.
@@ -8,7 +14,10 @@ import type { EmailProviderAdapter, SendEmailInput, SendEmailResult } from "./em
 export class ResendEmailAdapter implements EmailProviderAdapter {
   private readonly resend: Resend;
 
-  constructor(apiKey: string) {
+  constructor(
+    private readonly apiKey: string,
+    private readonly logger?: Logger,
+  ) {
     this.resend = new Resend(apiKey);
   }
 
@@ -25,22 +34,55 @@ export class ResendEmailAdapter implements EmailProviderAdapter {
       });
 
       if (response.error) {
+        const sanitizedMessage = sanitizeEmailErrorText(response.error.message, [this.apiKey]);
+        this.logger?.error(
+          {
+            provider: "resend",
+            providerErrorName: response.error.name,
+            providerErrorMessage: sanitizedMessage,
+          },
+          "Resend rejected transactional email",
+        );
         throw new ExternalServiceError("Resend rejected transactional email", {
+          provider: "resend",
           name: response.error.name,
-          message: response.error.message,
+          message: sanitizedMessage,
         });
       }
 
       if (!response.data?.id) {
-        throw new ExternalServiceError("Resend did not return a message identifier");
+        this.logger?.error({ provider: "resend" }, "Resend did not return a message identifier");
+        throw new ExternalServiceError("Resend did not return a message identifier", {
+          provider: "resend",
+        });
       }
+
+      this.logger?.info(
+        {
+          provider: "resend",
+          providerMessageId: response.data.id,
+        },
+        "Transactional email dispatched via Resend API",
+      );
 
       return { providerMessageId: response.data.id };
     } catch (error) {
       if (error instanceof ExternalServiceError) {
         throw error;
       }
-      throw new ExternalServiceError("Failed to send email via Resend", { to: input.to }, error);
+      const sanitizedMessage = sanitizeEmailErrorText(
+        error instanceof Error ? error.message : String(error),
+        [this.apiKey],
+      );
+      this.logger?.error(
+        { provider: "resend", errorMessage: sanitizedMessage },
+        "Failed to send transactional email via Resend API",
+      );
+      throw new ExternalServiceError(
+        `Failed to send email via Resend: ${sanitizedMessage}`,
+        { provider: "resend" },
+        error,
+      );
     }
   }
 }
