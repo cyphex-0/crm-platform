@@ -27,9 +27,13 @@ import {
 } from "@bizpilot/database";
 import argon2 from "argon2";
 import { SignJWT } from "jose";
+import type { Logger } from "pino";
 import { z } from "zod";
 import type { AppEnv } from "../../config/env.js";
-import type { EmailProviderAdapter } from "../../infrastructure/email/email.interface.js";
+import {
+  sanitizeEmailErrorText,
+  type EmailProviderAdapter,
+} from "../../infrastructure/email/email.interface.js";
 import {
   buildPasswordResetEmail,
   buildWorkspaceInviteEmail,
@@ -87,6 +91,16 @@ export interface AuthSessionResult {
   organization: Pick<Organization, "id" | "name" | "slug" | "status">;
 }
 
+/**
+ * Invitation paired with ephemeral post-commit email delivery metadata.
+ * `inviteUrl` is never persisted to PostgreSQL, AuditLog, or Pino logs.
+ */
+export interface InvitationDispatchResult extends Invitation {
+  emailSent: boolean;
+  emailError: string | null;
+  inviteUrl: string | null;
+}
+
 export function sha256Hex(raw: string): string {
   return createHash("sha256").update(raw, "utf8").digest("hex");
 }
@@ -138,8 +152,61 @@ export class AuthService {
     private readonly workspaceBootstrap: WorkspaceBootstrapService,
     private readonly auditLog: AuditLogService,
     private readonly emailProvider: EmailProviderAdapter,
+    private readonly logger?: Logger,
   ) {
     this.jwtSecretKey = new TextEncoder().encode(env.JWT_ACCESS_SECRET);
+  }
+
+  private async dispatchAuthEmail(params: {
+    emailType: "workspace_invite" | "password_reset";
+    organizationId: string;
+    entityId: string;
+    to: string;
+    subject: string;
+    html: string;
+    text: string;
+    redactSecrets: ReadonlyArray<string | undefined>;
+  }): Promise<
+    { ok: true; providerMessageId: string } | { ok: false; errorMessage: string; cause: unknown }
+  > {
+    try {
+      const result = await this.emailProvider.send({
+        to: params.to,
+        fromName: this.env.EMAIL_FROM_NAME,
+        fromAddress: this.env.EMAIL_FROM_ADDRESS,
+        subject: params.subject,
+        html: params.html,
+        text: params.text,
+      });
+      this.logger?.info(
+        {
+          emailType: params.emailType,
+          organizationId: params.organizationId,
+          entityId: params.entityId,
+          providerMessageId: result.providerMessageId,
+        },
+        "Auth email dispatched",
+      );
+      return { ok: true, providerMessageId: result.providerMessageId };
+    } catch (error) {
+      const rawMessage = error instanceof Error ? error.message : String(error);
+      const errorCode =
+        error && typeof error === "object" && "code" in error && typeof error.code === "string"
+          ? error.code
+          : undefined;
+      const sanitizedMessage = sanitizeEmailErrorText(rawMessage, params.redactSecrets, 240);
+      this.logger?.error(
+        {
+          emailType: params.emailType,
+          organizationId: params.organizationId,
+          entityId: params.entityId,
+          errorCode,
+          errorMessage: sanitizedMessage,
+        },
+        "Auth email dispatch failed",
+      );
+      return { ok: false, errorMessage: sanitizedMessage, cause: error };
+    }
   }
 
   async signAccessToken(user: AuthenticatedUserDto): Promise<string> {
@@ -601,7 +668,7 @@ export class AuthService {
     actor: AuthContext,
     rawInput: unknown,
     meta: RequestMeta = {},
-  ): Promise<Invitation> {
+  ): Promise<InvitationDispatchResult> {
     assertPermission(actor.role, Permission.USERS_MANAGE);
     const input = inviteUserSchema.parse(rawInput);
     const email = input.email.trim();
@@ -687,16 +754,133 @@ export class AuthService {
       expiresHours: this.env.INVITE_TOKEN_TTL_HOURS,
     });
 
-    await this.emailProvider.send({
+    const dispatch = await this.dispatchAuthEmail({
+      emailType: "workspace_invite",
+      organizationId: actor.organizationId,
+      entityId: invitation.id,
       to: invitation.email,
-      fromName: this.env.EMAIL_FROM_NAME,
-      fromAddress: this.env.EMAIL_FROM_ADDRESS,
       subject: emailPayload.subject,
       html: emailPayload.html,
       text: emailPayload.text,
+      redactSecrets: [rawInviteToken, inviteUrl],
     });
 
-    return invitation;
+    return {
+      ...invitation,
+      emailSent: dispatch.ok,
+      emailError: dispatch.ok ? null : dispatch.errorMessage,
+      inviteUrl,
+    };
+  }
+
+  async resendInvitation(
+    actor: AuthContext,
+    invitationId: string,
+    meta: RequestMeta = {},
+  ): Promise<InvitationDispatchResult> {
+    assertPermission(actor.role, Permission.USERS_MANAGE);
+    const now = new Date();
+    const rawInviteToken = generateOpaqueToken();
+    const tokenHash = sha256Hex(rawInviteToken);
+    const expiresAt = new Date(now.getTime() + this.env.INVITE_TOKEN_TTL_HOURS * 60 * 60 * 1000);
+
+    const { invitation, inviterName, organizationName } = await this.prisma.$transaction(
+      async (tx) => {
+        const lockedRows = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT id FROM "Invitation"
+          WHERE id = ${invitationId}::uuid AND "organizationId" = ${actor.organizationId}::uuid
+          FOR UPDATE
+        `);
+        if (!lockedRows[0]) {
+          throw new NotFoundError("Invitation not found", { invitationId });
+        }
+
+        const [org, inviter, existingInvite] = await Promise.all([
+          tx.organization.findUnique({ where: { id: actor.organizationId } }),
+          tx.user.findUnique({ where: { id: actor.userId } }),
+          tx.invitation.findUnique({ where: { id: invitationId } }),
+        ]);
+
+        if (!org || org.status !== "ACTIVE") {
+          throw new ForbiddenError("Organization workspace is not active");
+        }
+        if (!inviter || inviter.organizationId !== actor.organizationId) {
+          throw new UnauthorizedError("Inviting user not found");
+        }
+        if (!existingInvite || existingInvite.organizationId !== actor.organizationId) {
+          throw new NotFoundError("Invitation not found", { invitationId });
+        }
+        if (existingInvite.acceptedAt !== null) {
+          throw new ConflictError("Invitation has already been accepted");
+        }
+        if (existingInvite.revokedAt !== null) {
+          throw new ConflictError("Invitation has already been revoked");
+        }
+
+        const existingUser = await tx.user.findUnique({
+          where: { normalizedEmail: existingInvite.normalizedEmail },
+        });
+        if (existingUser) {
+          throw new ConflictError("A user with this email already exists");
+        }
+
+        const updatedInvite = await tx.invitation.update({
+          where: { id: existingInvite.id },
+          data: {
+            tokenHash,
+            expiresAt,
+          },
+        });
+
+        await this.auditLog.record(tx, {
+          organizationId: actor.organizationId,
+          actorId: actor.userId,
+          actorRole: actor.role,
+          action: "INVITATION_RESENT",
+          entityType: "INVITATION",
+          entityId: updatedInvite.id,
+          afterJson: {
+            email: updatedInvite.email,
+            role: updatedInvite.role,
+            expiresAt: updatedInvite.expiresAt.toISOString(),
+          },
+          ...meta,
+        });
+
+        return {
+          invitation: updatedInvite,
+          inviterName: inviter.fullName,
+          organizationName: org.name,
+        };
+      },
+    );
+
+    const inviteUrl = `${this.env.WEB_PUBLIC_URL.replace(/\/$/, "")}/accept-invite?token=${encodeURIComponent(rawInviteToken)}`;
+    const emailPayload = buildWorkspaceInviteEmail({
+      organizationName,
+      inviterName,
+      role: invitation.role,
+      inviteUrl,
+      expiresHours: this.env.INVITE_TOKEN_TTL_HOURS,
+    });
+
+    const dispatch = await this.dispatchAuthEmail({
+      emailType: "workspace_invite",
+      organizationId: actor.organizationId,
+      entityId: invitation.id,
+      to: invitation.email,
+      subject: emailPayload.subject,
+      html: emailPayload.html,
+      text: emailPayload.text,
+      redactSecrets: [rawInviteToken, inviteUrl],
+    });
+
+    return {
+      ...invitation,
+      emailSent: dispatch.ok,
+      emailError: dispatch.ok ? null : dispatch.errorMessage,
+      inviteUrl,
+    };
   }
 
   async revokeInvitation(
@@ -939,17 +1123,22 @@ export class AuthService {
       expiresMinutes: this.env.PASSWORD_RESET_TTL_MINUTES,
     });
 
-    try {
-      await this.emailProvider.send({
-        to: user.email,
-        fromName: this.env.EMAIL_FROM_NAME,
-        fromAddress: this.env.EMAIL_FROM_ADDRESS,
-        subject: emailPayload.subject,
-        html: emailPayload.html,
-        text: emailPayload.text,
-      });
-    } catch (error) {
-      throw new ExternalServiceError("Unable to dispatch password reset email", undefined, error);
+    const dispatch = await this.dispatchAuthEmail({
+      emailType: "password_reset",
+      organizationId: user.organizationId,
+      entityId: user.id,
+      to: user.email,
+      subject: emailPayload.subject,
+      html: emailPayload.html,
+      text: emailPayload.text,
+      redactSecrets: [rawResetToken, resetUrl],
+    });
+    if (!dispatch.ok) {
+      throw new ExternalServiceError(
+        "Unable to dispatch password reset email",
+        undefined,
+        dispatch.cause,
+      );
     }
 
     return neutralResponse;

@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { emailSchema } from "@bizpilot/shared";
-import { UserPlus } from "lucide-react";
+import { AlertTriangle, Check, Copy, MailCheck, RotateCw, UserPlus, X } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -29,6 +29,7 @@ import {
   useInviteUserMutation,
   useOrganizationUsersQuery,
   usePendingInvitationsQuery,
+  useResendInvitationMutation,
   useRevokeInvitationMutation,
   useUpdateUserRoleMutation,
 } from "../../../../graphql/generated";
@@ -57,6 +58,15 @@ export default function UsersSettingsPage() {
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [revokeTargetId, setRevokeTargetId] = useState<string | null>(null);
+  const [resendingInviteId, setResendingInviteId] = useState<string | null>(null);
+  const [lastInviteBanner, setLastInviteBanner] = useState<{
+    invitationId: string;
+    email: string;
+    emailSent: boolean;
+    emailError: string | null;
+    inviteUrl: string | null;
+  } | null>(null);
+  const [copiedInviteLink, setCopiedInviteLink] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState<{
     id: string;
     fullName: string;
@@ -80,6 +90,7 @@ export default function UsersSettingsPage() {
   });
 
   const [inviteUser, { loading: inviting }] = useInviteUserMutation();
+  const [resendInvitation] = useResendInvitationMutation();
   const [revokeInvitation, { loading: revoking }] = useRevokeInvitationMutation();
   const [updateUserRole] = useUpdateUserRoleMutation();
   const [deactivateUser, { loading: deactivating }] = useDeactivateUserMutation();
@@ -89,23 +100,103 @@ export default function UsersSettingsPage() {
     defaultValues: { email: "", role: UserRole.Rep },
   });
 
+  const handleCopyInviteLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedInviteLink(true);
+      showToast({
+        title: "Invite link copied",
+        description: "Share this one-time link directly with your teammate.",
+        variant: "success",
+      });
+    } catch {
+      showToast({
+        title: "Unable to copy automatically",
+        description: "Select and copy the invite link manually from the banner.",
+        variant: "error",
+      });
+    }
+  };
+
   const handleInviteSubmit = async (values: InviteFormValues) => {
     try {
-      await inviteUser({ variables: { input: values } });
+      const res = await inviteUser({ variables: { input: values } });
       await refetchInvites();
       inviteForm.reset({ email: "", role: UserRole.Rep });
       setInviteOpen(false);
-      showToast({
-        title: "Invitation sent",
-        description: `Sent workspace invite to ${values.email}`,
-        variant: "success",
-      });
+      const created = res.data?.inviteUser;
+      const emailSent = created?.emailSent !== false;
+      setCopiedInviteLink(false);
+      if (created) {
+        setLastInviteBanner({
+          invitationId: created.id,
+          email: created.email,
+          emailSent,
+          emailError: created.emailError ?? null,
+          inviteUrl: created.inviteUrl ?? null,
+        });
+      }
+      if (emailSent) {
+        showToast({
+          title: "Invitation sent",
+          description: `Sent workspace invite to ${values.email}`,
+          variant: "success",
+        });
+      } else {
+        showToast({
+          title: "Invitation saved, email not delivered",
+          description: created?.emailError ?? "Copy the invite link to share it manually.",
+          variant: "error",
+        });
+      }
     } catch (err) {
+      await refetchInvites();
       showToast({
         title: "Unable to send invitation",
         description: err instanceof Error ? err.message : undefined,
         variant: "error",
       });
+    }
+  };
+
+  const handleResendInvitation = async (invitationId: string) => {
+    setResendingInviteId(invitationId);
+    try {
+      const res = await resendInvitation({ variables: { invitationId } });
+      await refetchInvites();
+      const resent = res.data?.resendInvitation;
+      const emailSent = resent?.emailSent !== false;
+      setCopiedInviteLink(false);
+      if (resent) {
+        setLastInviteBanner({
+          invitationId: resent.id,
+          email: resent.email,
+          emailSent,
+          emailError: resent.emailError ?? null,
+          inviteUrl: resent.inviteUrl ?? null,
+        });
+      }
+      if (emailSent) {
+        showToast({
+          title: "Invitation resent",
+          description: resent ? `Sent a fresh invite link to ${resent.email}` : undefined,
+          variant: "success",
+        });
+      } else {
+        showToast({
+          title: "New invite link created, email not delivered",
+          description: resent?.emailError ?? "Copy the invite link to share it manually.",
+          variant: "error",
+        });
+      }
+    } catch (err) {
+      showToast({
+        title: "Unable to resend invitation",
+        description: err instanceof Error ? err.message : undefined,
+        variant: "error",
+      });
+    } finally {
+      setResendingInviteId(null);
     }
   };
 
@@ -156,6 +247,9 @@ export default function UsersSettingsPage() {
     }
     try {
       await revokeInvitation({ variables: { invitationId: revokeTargetId } });
+      if (lastInviteBanner?.invitationId === revokeTargetId) {
+        setLastInviteBanner(null);
+      }
       await refetchInvites();
       setRevokeTargetId(null);
       showToast({ title: "Invitation revoked", variant: "success" });
@@ -192,6 +286,83 @@ export default function UsersSettingsPage() {
           </Button>
         ) : null}
       </header>
+
+      {lastInviteBanner ? (
+        <div
+          role={lastInviteBanner.emailSent ? "status" : "alert"}
+          className={
+            lastInviteBanner.emailSent
+              ? "rounded-lg border border-success/40 bg-success/5 p-4 text-sm text-foreground"
+              : "rounded-lg border border-destructive/40 bg-destructive/10 p-4 text-sm text-foreground"
+          }
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              {lastInviteBanner.emailSent ? (
+                <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              ) : (
+                <AlertTriangle
+                  className="mt-0.5 h-4 w-4 shrink-0 text-destructive"
+                  aria-hidden="true"
+                />
+              )}
+              <div className="space-y-2">
+                <div>
+                  <p className="font-medium">
+                    {lastInviteBanner.emailSent
+                      ? `Invitation email dispatched to ${lastInviteBanner.email}`
+                      : `Invitation created for ${lastInviteBanner.email}, but email delivery failed`}
+                  </p>
+                  {lastInviteBanner.emailSent ? (
+                    <p className="text-xs text-muted-foreground">
+                      If the email is delayed or filtered, you can copy this one-time invite link
+                      now before closing this banner.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-destructive">
+                      {lastInviteBanner.emailError ?? "The email provider rejected the request."}{" "}
+                      Copy the one-time invite link below to share manually, or try Resend once
+                      email configuration is fixed.
+                    </p>
+                  )}
+                </div>
+
+                {lastInviteBanner.inviteUrl ? (
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Input
+                      readOnly
+                      aria-label="One-time invitation link"
+                      value={lastInviteBanner.inviteUrl}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="h-8 w-full max-w-md font-mono text-xs"
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => void handleCopyInviteLink(lastInviteBanner.inviteUrl!)}
+                    >
+                      {copiedInviteLink ? (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>{copiedInviteLink ? "Copied" : "Copy invite link"}</span>
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            </div>
+            <button
+              type="button"
+              aria-label="Dismiss invitation banner"
+              onClick={() => setLastInviteBanner(null)}
+              className="rounded p-1 text-muted-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <Card>
         <CardHeader>
@@ -373,8 +544,8 @@ export default function UsersSettingsPage() {
           <CardHeader>
             <CardTitle>Pending Invitations</CardTitle>
             <CardDescription>
-              Active workspace invitations awaiting acceptance. Revoking an invite invalidates its
-              token immediately.
+              Active workspace invitations awaiting acceptance. Resending rotates the invite link
+              immediately; revoking invalidates its token.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -412,13 +583,26 @@ export default function UsersSettingsPage() {
                           }).format(new Date(invite.expiresAt))}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() => setRevokeTargetId(invite.id)}
-                          >
-                            Revoke
-                          </Button>
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              disabled={resendingInviteId === invite.id}
+                              onClick={() => void handleResendInvitation(invite.id)}
+                            >
+                              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {resendingInviteId === invite.id ? "Resending…" : "Resend"}
+                              </span>
+                            </Button>
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => setRevokeTargetId(invite.id)}
+                            >
+                              Revoke
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}

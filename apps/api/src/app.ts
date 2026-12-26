@@ -126,7 +126,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
   const isProduction = env.NODE_ENV === "production";
 
   const storageProvider = deps.storageProvider ?? new S3StorageService(env);
-  const emailProvider = deps.emailProvider ?? createEmailProvider(env);
+  const emailProvider = deps.emailProvider ?? createEmailProvider(env, logger);
   const portfolioReassignmentRegistry =
     deps.portfolioReassignmentRegistry ?? new PortfolioReassignmentRegistry();
   registerPhase2PortfolioHandlers(portfolioReassignmentRegistry);
@@ -265,6 +265,7 @@ export async function createApp(deps: AppDependencies): Promise<AppRuntime> {
     workspaceBootstrapService,
     auditLogService,
     emailProvider,
+    logger,
   );
   const googleOAuthService = new GoogleOAuthService(
     prisma,

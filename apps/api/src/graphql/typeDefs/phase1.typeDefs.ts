@@ -111,6 +111,9 @@ export const phase1TypeDefs = /* GraphQL */ `
     acceptedAt: DateTime
     revokedAt: DateTime
     createdAt: DateTime!
+    emailSent: Boolean
+    emailError: String
+    inviteUrl: String
   }
 
   type PipelineStage {
@@ -327,6 +330,7 @@ export const phase1TypeDefs = /* GraphQL */ `
     updateOrganizationSettings(input: UpdateOrganizationSettingsInput!): OrganizationSettings!
     upsertCurrencyRate(input: UpsertCurrencyRateInput!): OrganizationCurrencyRate!
     inviteUser(input: InviteUserInput!): Invitation!
+    resendInvitation(invitationId: UUID!): Invitation!
     revokeInvitation(invitationId: UUID!): Invitation!
     updateUserRole(userId: UUID!, role: UserRole!): User!
     deactivateUser(userId: UUID!, reassignToUserId: UUID): DeactivateUserResult!

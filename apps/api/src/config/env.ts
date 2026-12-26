@@ -89,8 +89,9 @@ const envSchema = z
     MAX_CSV_IMPORT_BYTES: z.coerce.number().int().positive().default(20971520),
     MAX_CSV_IMPORT_ROWS: z.coerce.number().int().positive().default(25000),
 
-    EMAIL_PROVIDER: z.enum(["resend", "smtp"]).default("smtp"),
+    EMAIL_PROVIDER: z.enum(["resend", "smtp", "brevo"]).default("smtp"),
     RESEND_API_KEY: optionalNonEmptyString,
+    BREVO_API_KEY: optionalNonEmptyString,
     SMTP_HOST: optionalNonEmptyString,
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
     SMTP_USER: optionalNonEmptyString,
@@ -174,6 +175,14 @@ const envSchema = z
         code: z.ZodIssueCode.custom,
         path: ["RESEND_API_KEY"],
         message: "RESEND_API_KEY is required when EMAIL_PROVIDER=resend",
+      });
+    }
+
+    if (data.EMAIL_PROVIDER === "brevo" && !data.BREVO_API_KEY) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["BREVO_API_KEY"],
+        message: "BREVO_API_KEY is required when EMAIL_PROVIDER=brevo",
       });
     }
 
