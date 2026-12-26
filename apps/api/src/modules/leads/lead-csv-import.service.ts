@@ -33,7 +33,8 @@ export interface CsvImportLimits {
 }
 
 const MAX_CSV_RECORD_BYTES = 64 * 1024;
-const IMPORT_BATCH_SIZE = 200;
+const IMPORT_BATCH_SIZE = 500;
+const IMPORT_TX_OPTIONS = { maxWait: 15_000, timeout: 60_000 } as const;
 const IMPORT_JOB_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function computeScoreTier(
@@ -100,8 +101,32 @@ function validateHeaders(headers: string[]): string[] {
 function cleanCsvRow(row: Record<string, unknown>): Record<string, unknown> {
   const clean = { ...row };
   for (const key of ["id", "normalizedEmail", "normalizedPhone", "createdAt"]) delete clean[key];
-  for (const key of ["companyName", "email", "phone", "estimatedValue", "notes", "ownerId"]) {
+  for (const key of [
+    "jobTitle",
+    "companyName",
+    "email",
+    "phone",
+    "estimatedValue",
+    "notes",
+    "ownerId",
+  ]) {
     if (clean[key] === "") clean[key] = null;
+  }
+  if (typeof clean.status === "string") {
+    const trimmed = clean.status.trim();
+    if (trimmed === "") {
+      delete clean.status;
+    } else {
+      clean.status = trimmed.toUpperCase().replace(/\s+/g, "_");
+    }
+  }
+  if (typeof clean.source === "string") {
+    const trimmed = clean.source.trim();
+    if (trimmed === "") {
+      delete clean.source;
+    } else {
+      clean.source = trimmed.toUpperCase().replace(/\s+/g, "_");
+    }
   }
   if (typeof clean.score === "string") {
     clean.score = clean.score.trim() === "" ? undefined : Number(clean.score);
@@ -112,6 +137,7 @@ function cleanCsvRow(row: Record<string, unknown>): Record<string, unknown> {
 const CSV_LEAD_FIELDS = new Set([
   "firstName",
   "lastName",
+  "jobTitle",
   "companyName",
   "email",
   "phone",
@@ -363,7 +389,7 @@ export class LeadCsvImportService {
             processedRows: { increment: rows.length },
           },
         });
-      });
+      }, IMPORT_TX_OPTIONS);
       pending = [];
     };
 
@@ -471,6 +497,7 @@ export class LeadCsvImportService {
     jobId: string,
     resolutions: CsvImportResolutionInput[],
     meta: RequestMeta = {},
+    defaultDuplicateResolution: "SKIP" | "MERGE" = "SKIP",
   ): Promise<{
     jobId: string;
     status: string;
@@ -503,16 +530,18 @@ export class LeadCsvImportService {
     let mergedRows = 0;
     let failedRows = job.failedRows;
     let processedRows = 0;
+    let lastRowNumber = 0;
 
     try {
-      for (let offset = 0; offset < job.totalRows; offset += IMPORT_BATCH_SIZE) {
+      while (true) {
         const rows = await this.prisma.csvImportRow.findMany({
-          where: { jobId: job.id },
+          where: { jobId: job.id, rowNumber: { gt: lastRowNumber } },
           orderBy: { rowNumber: "asc" },
-          skip: offset,
           take: IMPORT_BATCH_SIZE,
         });
         if (rows.length === 0) break;
+        lastRowNumber = rows[rows.length - 1]!.rowNumber;
+
         const processedBeforeChunk = processedRows;
         let chunkCounts: { created: number; skipped: number; merged: number; failed: number };
         try {
@@ -530,18 +559,33 @@ export class LeadCsvImportService {
               },
             });
             if (!settings) throw new NotFoundError("Organization settings not found");
-            const ownerValidityCache = new Map<string, boolean>();
-            const isValidOwner = async (ownerId: string): Promise<boolean> => {
-              const cached = ownerValidityCache.get(ownerId);
-              if (cached !== undefined) return cached;
-              const owner = await tx.user.findFirst({
-                where: { id: ownerId, organizationId: actor.organizationId, status: "ACTIVE" },
-                select: { id: true },
-              });
-              const valid = Boolean(owner);
-              ownerValidityCache.set(ownerId, valid);
-              return valid;
-            };
+
+            const candidateOwnerIds = new Set<string>();
+            for (const row of rows) {
+              if (row.status === "INVALID") continue;
+              if (row.normalizedDataJson && typeof row.normalizedDataJson === "object") {
+                const ownerId = (row.normalizedDataJson as Record<string, unknown>)["ownerId"];
+                if (typeof ownerId === "string" && ownerId.length > 0) {
+                  candidateOwnerIds.add(ownerId);
+                }
+              }
+            }
+            const validOwners =
+              candidateOwnerIds.size > 0
+                ? new Set(
+                    (
+                      await tx.user.findMany({
+                        where: {
+                          id: { in: [...candidateOwnerIds] },
+                          organizationId: actor.organizationId,
+                          status: "ACTIVE",
+                        },
+                        select: { id: true },
+                      })
+                    ).map((user) => user.id),
+                  )
+                : new Set<string>();
+
             const failRow = async (rowId: string, message: string) => {
               await tx.csvImportRow.update({
                 where: { id: rowId },
@@ -551,6 +595,15 @@ export class LeadCsvImportService {
               processedRows += 1;
             };
 
+            const skippedRowIds: string[] = [];
+            type PreparedInsertRow = {
+              row: (typeof rows)[number];
+              leadId: string;
+              leadData: Prisma.LeadCreateManyInput;
+              ownerId: string | null;
+            };
+            const pendingInserts: PreparedInsertRow[] = [];
+
             for (const row of rows) {
               if (row.status === "INVALID") {
                 processedRows += 1;
@@ -558,13 +611,13 @@ export class LeadCsvImportService {
               }
               const resolution =
                 resolutionByRow.get(row.rowNumber) ??
-                row.resolution ??
-                (row.matchedLeadId || row.matchedContactId ? "SKIP" : "INSERT");
+                (row.matchedLeadId || row.matchedContactId
+                  ? defaultDuplicateResolution === "MERGE"
+                    ? "MERGE"
+                    : (row.resolution ?? "SKIP")
+                  : (row.resolution ?? "INSERT"));
               if (resolution === "SKIP") {
-                await tx.csvImportRow.update({
-                  where: { id: row.id },
-                  data: { status: "SKIPPED", resolution },
-                });
+                skippedRowIds.push(row.id);
                 skipped += 1;
                 processedRows += 1;
                 continue;
@@ -582,7 +635,7 @@ export class LeadCsvImportService {
               if (actor.role === "REP" && settings.repVisibilityScope === "OWN_ASSIGNED") {
                 ownerId = actor.userId;
               }
-              if (ownerId && !(await isValidOwner(ownerId))) {
+              if (ownerId && !validOwners.has(ownerId)) {
                 await failRow(row.id, "Owner not found in organization");
                 continue;
               }
@@ -776,83 +829,156 @@ export class LeadCsvImportService {
               const firstName = String(data["firstName"] ?? "");
               const lastName = String(data["lastName"] ?? "");
               const score = typeof data["score"] === "number" ? data["score"] : 0;
-              await tx.$executeRawUnsafe("SAVEPOINT csv_row_insert");
-              let leadId: string;
-              try {
-                const lead = await tx.lead.create({
-                  data: {
-                    organizationId: actor.organizationId,
-                    firstName,
-                    lastName,
-                    fullName: `${firstName} ${lastName}`.trim(),
-                    companyName:
-                      typeof data["companyName"] === "string" ? data["companyName"] : null,
-                    email: typeof data["email"] === "string" ? data["email"] : null,
-                    normalizedEmail:
-                      typeof data["normalizedEmail"] === "string" ? data["normalizedEmail"] : null,
-                    phone,
-                    normalizedPhone,
-                    status: String(data["status"] ?? "NEW") as
-                      "NEW" | "CONTACTED" | "QUALIFIED" | "UNQUALIFIED",
-                    source: String(data["source"] ?? "OTHER") as
-                      "WEBSITE" | "FACEBOOK" | "REFERRAL" | "COLD_CALL" | "EVENT" | "OTHER",
+              const leadId = randomUUID();
+              pendingInserts.push({
+                row,
+                leadId,
+                ownerId,
+                leadData: {
+                  id: leadId,
+                  organizationId: actor.organizationId,
+                  firstName,
+                  lastName,
+                  fullName: `${firstName} ${lastName}`.trim(),
+                  jobTitle: typeof data["jobTitle"] === "string" ? data["jobTitle"] : null,
+                  companyName: typeof data["companyName"] === "string" ? data["companyName"] : null,
+                  email: typeof data["email"] === "string" ? data["email"] : null,
+                  normalizedEmail:
+                    typeof data["normalizedEmail"] === "string" ? data["normalizedEmail"] : null,
+                  phone,
+                  normalizedPhone,
+                  status: String(data["status"] ?? "NEW") as
+                    "NEW" | "CONTACTED" | "QUALIFIED" | "UNQUALIFIED",
+                  source: String(data["source"] ?? "OTHER") as
+                    "WEBSITE" | "FACEBOOK" | "REFERRAL" | "COLD_CALL" | "EVENT" | "OTHER",
+                  score,
+                  scoreTier: computeScoreTier(
                     score,
-                    scoreTier: computeScoreTier(
-                      score,
-                      settings.leadScoreHotThreshold,
-                      settings.leadScoreWarmThreshold,
-                    ),
-                    estimatedValue:
-                      typeof data["estimatedValue"] === "string"
-                        ? new Prisma.Decimal(data["estimatedValue"])
-                        : null,
-                    notes: typeof data["notes"] === "string" ? data["notes"] : null,
-                    ownerId,
-                  },
-                  select: { id: true },
+                    settings.leadScoreHotThreshold,
+                    settings.leadScoreWarmThreshold,
+                  ),
+                  estimatedValue:
+                    typeof data["estimatedValue"] === "string"
+                      ? new Prisma.Decimal(data["estimatedValue"])
+                      : null,
+                  notes: typeof data["notes"] === "string" ? data["notes"] : null,
+                  ownerId,
+                },
+              });
+            }
+
+            if (skippedRowIds.length > 0) {
+              await tx.csvImportRow.updateMany({
+                where: { id: { in: skippedRowIds } },
+                data: { status: "SKIPPED", resolution: "SKIP" },
+              });
+            }
+
+            if (pendingInserts.length > 0) {
+              let bulkSucceeded = false;
+              await tx.$executeRawUnsafe("SAVEPOINT csv_bulk_insert");
+              try {
+                await tx.lead.createMany({
+                  data: pendingInserts.map((item) => item.leadData),
                 });
-                leadId = lead.id;
-                await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_row_insert");
-              } catch (insertError) {
-                await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT csv_row_insert");
-                await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_row_insert");
-                if (isPrismaUniqueViolation(insertError)) {
-                  await failRow(row.id, "A matching record was created concurrently during import");
-                  continue;
+                await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_bulk_insert");
+                bulkSucceeded = true;
+              } catch (bulkInsertError) {
+                await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT csv_bulk_insert");
+                await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_bulk_insert");
+                if (!isPrismaUniqueViolation(bulkInsertError)) {
+                  throw bulkInsertError;
                 }
-                throw insertError;
               }
-              await this.auditLog.record(tx, {
-                organizationId: actor.organizationId,
-                actorId: actor.userId,
-                actorRole: actor.role,
-                action: "LEAD_CREATED_FROM_IMPORT",
-                entityType: "LEAD",
-                entityId: leadId,
-                afterJson: { importJobId: job.id, importRowId: row.id },
-                ...meta,
-              });
-              if (ownerId) {
-                await tx.leadOwnershipHistory.create({
-                  data: {
+
+              if (bulkSucceeded) {
+                await this.auditLog.recordMany(
+                  tx,
+                  pendingInserts.map((item) => ({
                     organizationId: actor.organizationId,
-                    leadId,
-                    newOwnerId: ownerId,
+                    actorId: actor.userId,
+                    actorRole: actor.role,
+                    action: "LEAD_CREATED_FROM_IMPORT",
+                    entityType: "LEAD",
+                    entityId: item.leadId,
+                    afterJson: { importJobId: job.id, importRowId: item.row.id },
+                    ...meta,
+                  })),
+                );
+                const ownershipHistory = pendingInserts
+                  .filter((item) => Boolean(item.ownerId))
+                  .map((item) => ({
+                    organizationId: actor.organizationId,
+                    leadId: item.leadId,
+                    newOwnerId: item.ownerId!,
                     changedById: actor.userId,
-                    assignmentMode: "IMPORT",
+                    assignmentMode: "IMPORT" as const,
                     reason: "Assigned during CSV import",
-                  },
+                  }));
+                if (ownershipHistory.length > 0) {
+                  await tx.leadOwnershipHistory.createMany({ data: ownershipHistory });
+                }
+                await tx.csvImportRow.updateMany({
+                  where: { id: { in: pendingInserts.map((item) => item.row.id) } },
+                  data: { status: "INSERTED", resolution: "INSERT" },
                 });
+                created += pendingInserts.length;
+                processedRows += pendingInserts.length;
+              } else {
+                // Fallback row-by-row when a concurrent write conflicted with one of the rows in this chunk.
+                for (const item of pendingInserts) {
+                  await tx.$executeRawUnsafe("SAVEPOINT csv_row_insert");
+                  try {
+                    await tx.lead.create({
+                      data: item.leadData,
+                      select: { id: true },
+                    });
+                    await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_row_insert");
+                  } catch (insertError) {
+                    await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT csv_row_insert");
+                    await tx.$executeRawUnsafe("RELEASE SAVEPOINT csv_row_insert");
+                    if (isPrismaUniqueViolation(insertError)) {
+                      await failRow(
+                        item.row.id,
+                        "A matching record was created concurrently during import",
+                      );
+                      continue;
+                    }
+                    throw insertError;
+                  }
+                  await this.auditLog.record(tx, {
+                    organizationId: actor.organizationId,
+                    actorId: actor.userId,
+                    actorRole: actor.role,
+                    action: "LEAD_CREATED_FROM_IMPORT",
+                    entityType: "LEAD",
+                    entityId: item.leadId,
+                    afterJson: { importJobId: job.id, importRowId: item.row.id },
+                    ...meta,
+                  });
+                  if (item.ownerId) {
+                    await tx.leadOwnershipHistory.create({
+                      data: {
+                        organizationId: actor.organizationId,
+                        leadId: item.leadId,
+                        newOwnerId: item.ownerId,
+                        changedById: actor.userId,
+                        assignmentMode: "IMPORT",
+                        reason: "Assigned during CSV import",
+                      },
+                    });
+                  }
+                  await tx.csvImportRow.update({
+                    where: { id: item.row.id },
+                    data: { status: "INSERTED", resolution: "INSERT" },
+                  });
+                  created += 1;
+                  processedRows += 1;
+                }
               }
-              await tx.csvImportRow.update({
-                where: { id: row.id },
-                data: { status: "INSERTED", resolution },
-              });
-              created += 1;
-              processedRows += 1;
             }
             return { created, skipped, merged, failed };
-          });
+          }, IMPORT_TX_OPTIONS);
         } catch (error) {
           processedRows = processedBeforeChunk;
           if (!isPrismaUniqueViolation(error)) throw error;
@@ -938,12 +1064,11 @@ export class LeadCsvImportService {
 
   private async *errorRows(jobId: string): AsyncGenerator<string[]> {
     yield ["rowNumber", "errorMessage", "sourceRow"];
-    let skip = 0;
+    let lastRowNumber = 0;
     while (true) {
       const rows = await this.prisma.csvImportRow.findMany({
-        where: { jobId, status: { in: ["INVALID", "FAILED"] } },
+        where: { jobId, status: { in: ["INVALID", "FAILED"] }, rowNumber: { gt: lastRowNumber } },
         orderBy: { rowNumber: "asc" },
-        skip,
         take: IMPORT_BATCH_SIZE,
       });
       if (rows.length === 0) return;
@@ -954,7 +1079,7 @@ export class LeadCsvImportService {
           sanitizeCsvCell(JSON.stringify(row.sourceRowJson ?? {})),
         ];
       }
-      skip += rows.length;
+      lastRowNumber = rows[rows.length - 1]!.rowNumber;
     }
   }
 

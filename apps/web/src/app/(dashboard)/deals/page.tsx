@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -19,6 +20,7 @@ import {
   ErrorFallback,
   Input,
   ModalDialog,
+  Pagination,
   SelectField,
   SkeletonTable,
 } from "../../../components/ui";
@@ -69,24 +71,55 @@ function toLocalDateTime(value: string | null): string {
   return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
+function parsePositiveInt(value: string | null, fallback: number, max = 100): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  return Math.min(max, Math.trunc(parsed));
+}
+
 export default function DealsPage() {
+  return (
+    <Suspense fallback={<SkeletonTable rows={5} columns={5} />}>
+      <DealsPageContent />
+    </Suspense>
+  );
+}
+
+function DealsPageContent() {
+  const router = useRouter();
+  const params = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
   const canRead = user ? hasPermission(user.role, Permission.DEALS_READ) : false;
   const canWrite = user ? hasPermission(user.role, Permission.DEALS_WRITE) : false;
   const canDelete = user ? hasPermission(user.role, Permission.DEALS_DELETE) : false;
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<DealStatus | "">("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  const [statusFilter, setStatusFilter] = useState<DealStatus | "">(
+    (params.get("status") as DealStatus | null) ?? "",
+  );
+  const [page, setPage] = useState(() => parsePositiveInt(params.get("page"), 1, 100_000));
+  const [pageSize, setPageSize] = useState(() => parsePositiveInt(params.get("pageSize"), 20, 100));
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<DealRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<DealRow | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set("search", search.trim());
+    if (statusFilter) next.set("status", statusFilter);
+    if (page > 1) next.set("page", String(page));
+    if (pageSize !== 20) next.set("pageSize", String(pageSize));
+    const nextQuery = next.toString();
+    if (nextQuery !== params.toString()) {
+      router.replace(nextQuery ? `/deals?${nextQuery}` : "/deals");
+    }
+  }, [search, statusFilter, page, pageSize, params, router]);
+
   const { data, loading, error, refetch } = useDealsQuery({
     variables: {
       filter: { search: search.trim() || undefined, status: statusFilter || undefined },
-      pagination: { page, pageSize: 20 },
+      pagination: { page, pageSize },
     },
     skip: !canRead,
   });
@@ -111,6 +144,12 @@ export default function DealsPage() {
 
   const deals = data?.deals.items ?? [];
   const pageInfo = data?.deals;
+
+  useEffect(() => {
+    if (pageInfo && pageInfo.totalPages > 0 && page > pageInfo.totalPages) {
+      setPage(pageInfo.totalPages);
+    }
+  }, [pageInfo, page]);
   const stageNames = new Map(
     (stagesData?.pipelineStages ?? []).map((stage) => [stage.id, stage.name]),
   );
@@ -374,30 +413,20 @@ export default function DealsPage() {
               </table>
             </div>
           )}
-          {pageInfo && pageInfo.totalPages > 1 ? (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                Page {pageInfo.page} of {pageInfo.totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((value) => value - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= pageInfo.totalPages}
-                  onClick={() => setPage((value) => value + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+          {pageInfo ? (
+            <Pagination
+              page={pageInfo.page}
+              pageSize={pageInfo.pageSize}
+              totalCount={pageInfo.totalCount}
+              totalPages={pageInfo.totalPages}
+              itemLabel="deals"
+              loading={loading}
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+            />
           ) : null}
         </CardContent>
       </Card>

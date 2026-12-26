@@ -1,0 +1,1001 @@
+firstName,lastName,jobTitle,companyName,email,phone,status,source,score,estimatedValue,notes
+Aarav,Rahman,VP of Sales,Dhaka Tech 1,lead.0001.aarav@example.com,+8801711000000,NEW,WEBSITE,15,2500.00,Sample bulk CSV test lead #1 from website channel.
+Nadia,Rahman,Head of Growth,Apex Systems 1,lead.0002.nadia@example.com,+8801711000001,CONTACTED,FACEBOOK,22,3000.00,Sample bulk CSV test lead #2 from facebook channel.
+Tariq,Rahman,Operations Director,Bengal Logistics 1,lead.0003.tariq@example.com,+8801711000002,QUALIFIED,REFERRAL,29,3500.00,Sample bulk CSV test lead #3 from referral channel.
+Farhana,Rahman,CTO,Delta Retail 1,lead.0004.farhana@example.com,+8801711000003,UNQUALIFIED,COLD_CALL,36,4000.00,Sample bulk CSV test lead #4 from cold call channel.
+Rashed,Rahman,Procurement Lead,Vertex Cloud 1,lead.0005.rashed@example.com,+8801711000004,NEW,EVENT,43,4500.00,Sample bulk CSV test lead #5 from event channel.
+Sadia,Rahman,Founder,Horizon Labs 1,lead.0006.sadia@example.com,+8801711000005,CONTACTED,OTHER,50,5000.00,Sample bulk CSV test lead #6 from other channel.
+Imran,Rahman,Marketing Manager,Summit Health 1,lead.0007.imran@example.com,+8801711000006,QUALIFIED,WEBSITE,57,5500.00,Sample bulk CSV test lead #7 from website channel.
+Maliha,Rahman,IT Director,Beacon Finance 1,lead.0008.maliha@example.com,+8801711000007,UNQUALIFIED,FACEBOOK,64,6000.00,Sample bulk CSV test lead #8 from facebook channel.
+Tanvir,Rahman,Product Lead,Orion Digital 1,lead.0009.tanvir@example.com,+8801711000008,NEW,REFERRAL,71,6500.00,Sample bulk CSV test lead #9 from referral channel.
+Nusrat,Rahman,Business Analyst,Pulse Commerce 1,lead.0010.nusrat@example.com,+8801711000009,CONTACTED,COLD_CALL,78,7000.00,Sample bulk CSV test lead #10 from cold call channel.
+Kamrul,Rahman,VP of Sales,Northstar Foods 1,lead.0011.kamrul@example.com,+8801711000010,QUALIFIED,EVENT,85,7500.00,Sample bulk CSV test lead #11 from event channel.
+Tasnim,Rahman,Head of Growth,Metro Builders 1,lead.0012.tasnim@example.com,+8801711000011,UNQUALIFIED,OTHER,92,8000.00,Sample bulk CSV test lead #12 from other channel.
+Mahmud,Rahman,Operations Director,Crescent Pharma 1,lead.0013.mahmud@example.com,+8801711000012,NEW,WEBSITE,99,8500.00,Sample bulk CSV test lead #13 from website channel.
+Samira,Rahman,CTO,Atlas Manufacturing 1,lead.0014.samira@example.com,+8801711000013,CONTACTED,FACEBOOK,5,9000.00,Sample bulk CSV test lead #14 from facebook channel.
+Rafiq,Rahman,Procurement Lead,Nova Energy 1,lead.0015.rafiq@example.com,+8801711000014,QUALIFIED,REFERRAL,12,9500.00,Sample bulk CSV test lead #15 from referral channel.
+Zarin,Rahman,Founder,Dhaka Tech 2,lead.0016.zarin@example.com,+8801711000015,UNQUALIFIED,COLD_CALL,19,10000.00,Sample bulk CSV test lead #16 from cold call channel.
+Arif,Rahman,Marketing Manager,Apex Systems 2,lead.0017.arif@example.com,+8801711000016,NEW,EVENT,26,10500.00,Sample bulk CSV test lead #17 from event channel.
+Lamia,Rahman,IT Director,Bengal Logistics 2,lead.0018.lamia@example.com,+8801711000017,CONTACTED,OTHER,33,11000.00,Sample bulk CSV test lead #18 from other channel.
+Shafiq,Rahman,Product Lead,Delta Retail 2,lead.0019.shafiq@example.com,+8801711000018,QUALIFIED,WEBSITE,40,11500.00,Sample bulk CSV test lead #19 from website channel.
+Meher,Rahman,Business Analyst,Vertex Cloud 2,lead.0020.meher@example.com,+8801711000019,UNQUALIFIED,FACEBOOK,47,12000.00,Sample bulk CSV test lead #20 from facebook channel.
+Sajid,Rahman,VP of Sales,Horizon Labs 2,lead.0021.sajid@example.com,+8801711000020,NEW,REFERRAL,54,12500.00,Sample bulk CSV test lead #21 from referral channel.
+Anika,Rahman,Head of Growth,Summit Health 2,lead.0022.anika@example.com,+8801711000021,CONTACTED,COLD_CALL,61,13000.00,Sample bulk CSV test lead #22 from cold call channel.
+Fahim,Rahman,Operations Director,Beacon Finance 2,lead.0023.fahim@example.com,+8801711000022,QUALIFIED,EVENT,68,13500.00,Sample bulk CSV test lead #23 from event channel.
+Tania,Rahman,CTO,Orion Digital 2,lead.0024.tania@example.com,+8801711000023,UNQUALIFIED,OTHER,75,14000.00,Sample bulk CSV test lead #24 from other channel.
+Daniel,Rahman,Procurement Lead,Pulse Commerce 2,lead.0025.daniel@example.com,+8801711000024,NEW,WEBSITE,82,14500.00,Sample bulk CSV test lead #25 from website channel.
+Sophia,Rahman,Founder,Northstar Foods 2,lead.0026.sophia@example.com,+8801711000025,CONTACTED,FACEBOOK,89,15000.00,Sample bulk CSV test lead #26 from facebook channel.
+Liam,Rahman,Marketing Manager,Metro Builders 2,lead.0027.liam@example.com,+8801711000026,QUALIFIED,REFERRAL,96,15500.00,Sample bulk CSV test lead #27 from referral channel.
+Olivia,Rahman,IT Director,Crescent Pharma 2,lead.0028.olivia@example.com,+8801711000027,UNQUALIFIED,COLD_CALL,2,16000.00,Sample bulk CSV test lead #28 from cold call channel.
+Noah,Rahman,Product Lead,Atlas Manufacturing 2,lead.0029.noah@example.com,+8801711000028,NEW,EVENT,9,16500.00,Sample bulk CSV test lead #29 from event channel.
+Emma,Rahman,Business Analyst,Nova Energy 2,lead.0030.emma@example.com,+8801711000029,CONTACTED,OTHER,16,17000.00,Sample bulk CSV test lead #30 from other channel.
+Ethan,Rahman,VP of Sales,Dhaka Tech 3,lead.0031.ethan@example.com,+8801711000030,QUALIFIED,WEBSITE,23,17500.00,Sample bulk CSV test lead #31 from website channel.
+Ava,Rahman,Head of Growth,Apex Systems 3,lead.0032.ava@example.com,+8801711000031,UNQUALIFIED,FACEBOOK,30,18000.00,Sample bulk CSV test lead #32 from facebook channel.
+Aarav,Ahmed,Operations Director,Bengal Logistics 3,lead.0033.aarav@example.com,+8801711000032,NEW,REFERRAL,37,18500.00,Sample bulk CSV test lead #33 from referral channel.
+Nadia,Ahmed,CTO,Delta Retail 3,lead.0034.nadia@example.com,+8801711000033,CONTACTED,COLD_CALL,44,19000.00,Sample bulk CSV test lead #34 from cold call channel.
+Tariq,Ahmed,Procurement Lead,Vertex Cloud 3,lead.0035.tariq@example.com,+8801711000034,QUALIFIED,EVENT,51,19500.00,Sample bulk CSV test lead #35 from event channel.
+Farhana,Ahmed,Founder,Horizon Labs 3,lead.0036.farhana@example.com,+8801711000035,UNQUALIFIED,OTHER,58,20000.00,Sample bulk CSV test lead #36 from other channel.
+Rashed,Ahmed,Marketing Manager,Summit Health 3,lead.0037.rashed@example.com,+8801711000036,NEW,WEBSITE,65,20500.00,Sample bulk CSV test lead #37 from website channel.
+Sadia,Ahmed,IT Director,Beacon Finance 3,lead.0038.sadia@example.com,+8801711000037,CONTACTED,FACEBOOK,72,21000.00,Sample bulk CSV test lead #38 from facebook channel.
+Imran,Ahmed,Product Lead,Orion Digital 3,lead.0039.imran@example.com,+8801711000038,QUALIFIED,REFERRAL,79,21500.00,Sample bulk CSV test lead #39 from referral channel.
+Maliha,Ahmed,Business Analyst,Pulse Commerce 3,lead.0040.maliha@example.com,+8801711000039,UNQUALIFIED,COLD_CALL,86,22000.00,Sample bulk CSV test lead #40 from cold call channel.
+Tanvir,Ahmed,VP of Sales,Northstar Foods 3,lead.0041.tanvir@example.com,+8801711000040,NEW,EVENT,93,22500.00,Sample bulk CSV test lead #41 from event channel.
+Nusrat,Ahmed,Head of Growth,Metro Builders 3,lead.0042.nusrat@example.com,+8801711000041,CONTACTED,OTHER,100,23000.00,Sample bulk CSV test lead #42 from other channel.
+Kamrul,Ahmed,Operations Director,Crescent Pharma 3,lead.0043.kamrul@example.com,+8801711000042,QUALIFIED,WEBSITE,6,23500.00,Sample bulk CSV test lead #43 from website channel.
+Tasnim,Ahmed,CTO,Atlas Manufacturing 3,lead.0044.tasnim@example.com,+8801711000043,UNQUALIFIED,FACEBOOK,13,24000.00,Sample bulk CSV test lead #44 from facebook channel.
+Mahmud,Ahmed,Procurement Lead,Nova Energy 3,lead.0045.mahmud@example.com,+8801711000044,NEW,REFERRAL,20,24500.00,Sample bulk CSV test lead #45 from referral channel.
+Samira,Ahmed,Founder,Dhaka Tech 4,lead.0046.samira@example.com,+8801711000045,CONTACTED,COLD_CALL,27,25000.00,Sample bulk CSV test lead #46 from cold call channel.
+Rafiq,Ahmed,Marketing Manager,Apex Systems 4,lead.0047.rafiq@example.com,+8801711000046,QUALIFIED,EVENT,34,25500.00,Sample bulk CSV test lead #47 from event channel.
+Zarin,Ahmed,IT Director,Bengal Logistics 4,lead.0048.zarin@example.com,+8801711000047,UNQUALIFIED,OTHER,41,26000.00,Sample bulk CSV test lead #48 from other channel.
+Arif,Ahmed,Product Lead,Delta Retail 4,lead.0049.arif@example.com,+8801711000048,NEW,WEBSITE,48,26500.00,Sample bulk CSV test lead #49 from website channel.
+Lamia,Ahmed,Business Analyst,Vertex Cloud 4,lead.0050.lamia@example.com,+8801711000049,CONTACTED,FACEBOOK,55,27000.00,Sample bulk CSV test lead #50 from facebook channel.
+Shafiq,Ahmed,VP of Sales,Horizon Labs 4,lead.0051.shafiq@example.com,+8801711000050,QUALIFIED,REFERRAL,62,2500.00,Sample bulk CSV test lead #51 from referral channel.
+Meher,Ahmed,Head of Growth,Summit Health 4,lead.0052.meher@example.com,+8801711000051,UNQUALIFIED,COLD_CALL,69,3000.00,Sample bulk CSV test lead #52 from cold call channel.
+Sajid,Ahmed,Operations Director,Beacon Finance 4,lead.0053.sajid@example.com,+8801711000052,NEW,EVENT,76,3500.00,Sample bulk CSV test lead #53 from event channel.
+Anika,Ahmed,CTO,Orion Digital 4,lead.0054.anika@example.com,+8801711000053,CONTACTED,OTHER,83,4000.00,Sample bulk CSV test lead #54 from other channel.
+Fahim,Ahmed,Procurement Lead,Pulse Commerce 4,lead.0055.fahim@example.com,+8801711000054,QUALIFIED,WEBSITE,90,4500.00,Sample bulk CSV test lead #55 from website channel.
+Tania,Ahmed,Founder,Northstar Foods 4,lead.0056.tania@example.com,+8801711000055,UNQUALIFIED,FACEBOOK,97,5000.00,Sample bulk CSV test lead #56 from facebook channel.
+Daniel,Ahmed,Marketing Manager,Metro Builders 4,lead.0057.daniel@example.com,+8801711000056,NEW,REFERRAL,3,5500.00,Sample bulk CSV test lead #57 from referral channel.
+Sophia,Ahmed,IT Director,Crescent Pharma 4,lead.0058.sophia@example.com,+8801711000057,CONTACTED,COLD_CALL,10,6000.00,Sample bulk CSV test lead #58 from cold call channel.
+Liam,Ahmed,Product Lead,Atlas Manufacturing 4,lead.0059.liam@example.com,+8801711000058,QUALIFIED,EVENT,17,6500.00,Sample bulk CSV test lead #59 from event channel.
+Olivia,Ahmed,Business Analyst,Nova Energy 4,lead.0060.olivia@example.com,+8801711000059,UNQUALIFIED,OTHER,24,7000.00,Sample bulk CSV test lead #60 from other channel.
+Noah,Ahmed,VP of Sales,Dhaka Tech 5,lead.0061.noah@example.com,+8801711000060,NEW,WEBSITE,31,7500.00,Sample bulk CSV test lead #61 from website channel.
+Emma,Ahmed,Head of Growth,Apex Systems 5,lead.0062.emma@example.com,+8801711000061,CONTACTED,FACEBOOK,38,8000.00,Sample bulk CSV test lead #62 from facebook channel.
+Ethan,Ahmed,Operations Director,Bengal Logistics 5,lead.0063.ethan@example.com,+8801711000062,QUALIFIED,REFERRAL,45,8500.00,Sample bulk CSV test lead #63 from referral channel.
+Ava,Ahmed,CTO,Delta Retail 5,lead.0064.ava@example.com,+8801711000063,UNQUALIFIED,COLD_CALL,52,9000.00,Sample bulk CSV test lead #64 from cold call channel.
+Aarav,Hasan,Procurement Lead,Vertex Cloud 5,lead.0065.aarav@example.com,+8801711000064,NEW,EVENT,59,9500.00,Sample bulk CSV test lead #65 from event channel.
+Nadia,Hasan,Founder,Horizon Labs 5,lead.0066.nadia@example.com,+8801711000065,CONTACTED,OTHER,66,10000.00,Sample bulk CSV test lead #66 from other channel.
+Tariq,Hasan,Marketing Manager,Summit Health 5,lead.0067.tariq@example.com,+8801711000066,QUALIFIED,WEBSITE,73,10500.00,Sample bulk CSV test lead #67 from website channel.
+Farhana,Hasan,IT Director,Beacon Finance 5,lead.0068.farhana@example.com,+8801711000067,UNQUALIFIED,FACEBOOK,80,11000.00,Sample bulk CSV test lead #68 from facebook channel.
+Rashed,Hasan,Product Lead,Orion Digital 5,lead.0069.rashed@example.com,+8801711000068,NEW,REFERRAL,87,11500.00,Sample bulk CSV test lead #69 from referral channel.
+Sadia,Hasan,Business Analyst,Pulse Commerce 5,lead.0070.sadia@example.com,+8801711000069,CONTACTED,COLD_CALL,94,12000.00,Sample bulk CSV test lead #70 from cold call channel.
+Imran,Hasan,VP of Sales,Northstar Foods 5,lead.0071.imran@example.com,+8801711000070,QUALIFIED,EVENT,0,12500.00,Sample bulk CSV test lead #71 from event channel.
+Maliha,Hasan,Head of Growth,Metro Builders 5,lead.0072.maliha@example.com,+8801711000071,UNQUALIFIED,OTHER,7,13000.00,Sample bulk CSV test lead #72 from other channel.
+Tanvir,Hasan,Operations Director,Crescent Pharma 5,lead.0073.tanvir@example.com,+8801711000072,NEW,WEBSITE,14,13500.00,Sample bulk CSV test lead #73 from website channel.
+Nusrat,Hasan,CTO,Atlas Manufacturing 5,lead.0074.nusrat@example.com,+8801711000073,CONTACTED,FACEBOOK,21,14000.00,Sample bulk CSV test lead #74 from facebook channel.
+Kamrul,Hasan,Procurement Lead,Nova Energy 5,lead.0075.kamrul@example.com,+8801711000074,QUALIFIED,REFERRAL,28,14500.00,Sample bulk CSV test lead #75 from referral channel.
+Tasnim,Hasan,Founder,Dhaka Tech 6,lead.0076.tasnim@example.com,+8801711000075,UNQUALIFIED,COLD_CALL,35,15000.00,Sample bulk CSV test lead #76 from cold call channel.
+Mahmud,Hasan,Marketing Manager,Apex Systems 6,lead.0077.mahmud@example.com,+8801711000076,NEW,EVENT,42,15500.00,Sample bulk CSV test lead #77 from event channel.
+Samira,Hasan,IT Director,Bengal Logistics 6,lead.0078.samira@example.com,+8801711000077,CONTACTED,OTHER,49,16000.00,Sample bulk CSV test lead #78 from other channel.
+Rafiq,Hasan,Product Lead,Delta Retail 6,lead.0079.rafiq@example.com,+8801711000078,QUALIFIED,WEBSITE,56,16500.00,Sample bulk CSV test lead #79 from website channel.
+Zarin,Hasan,Business Analyst,Vertex Cloud 6,lead.0080.zarin@example.com,+8801711000079,UNQUALIFIED,FACEBOOK,63,17000.00,Sample bulk CSV test lead #80 from facebook channel.
+Arif,Hasan,VP of Sales,Horizon Labs 6,lead.0081.arif@example.com,+8801711000080,NEW,REFERRAL,70,17500.00,Sample bulk CSV test lead #81 from referral channel.
+Lamia,Hasan,Head of Growth,Summit Health 6,lead.0082.lamia@example.com,+8801711000081,CONTACTED,COLD_CALL,77,18000.00,Sample bulk CSV test lead #82 from cold call channel.
+Shafiq,Hasan,Operations Director,Beacon Finance 6,lead.0083.shafiq@example.com,+8801711000082,QUALIFIED,EVENT,84,18500.00,Sample bulk CSV test lead #83 from event channel.
+Meher,Hasan,CTO,Orion Digital 6,lead.0084.meher@example.com,+8801711000083,UNQUALIFIED,OTHER,91,19000.00,Sample bulk CSV test lead #84 from other channel.
+Sajid,Hasan,Procurement Lead,Pulse Commerce 6,lead.0085.sajid@example.com,+8801711000084,NEW,WEBSITE,98,19500.00,Sample bulk CSV test lead #85 from website channel.
+Anika,Hasan,Founder,Northstar Foods 6,lead.0086.anika@example.com,+8801711000085,CONTACTED,FACEBOOK,4,20000.00,Sample bulk CSV test lead #86 from facebook channel.
+Fahim,Hasan,Marketing Manager,Metro Builders 6,lead.0087.fahim@example.com,+8801711000086,QUALIFIED,REFERRAL,11,20500.00,Sample bulk CSV test lead #87 from referral channel.
+Tania,Hasan,IT Director,Crescent Pharma 6,lead.0088.tania@example.com,+8801711000087,UNQUALIFIED,COLD_CALL,18,21000.00,Sample bulk CSV test lead #88 from cold call channel.
+Daniel,Hasan,Product Lead,Atlas Manufacturing 6,lead.0089.daniel@example.com,+8801711000088,NEW,EVENT,25,21500.00,Sample bulk CSV test lead #89 from event channel.
+Sophia,Hasan,Business Analyst,Nova Energy 6,lead.0090.sophia@example.com,+8801711000089,CONTACTED,OTHER,32,22000.00,Sample bulk CSV test lead #90 from other channel.
+Liam,Hasan,VP of Sales,Dhaka Tech 7,lead.0091.liam@example.com,+8801711000090,QUALIFIED,WEBSITE,39,22500.00,Sample bulk CSV test lead #91 from website channel.
+Olivia,Hasan,Head of Growth,Apex Systems 7,lead.0092.olivia@example.com,+8801711000091,UNQUALIFIED,FACEBOOK,46,23000.00,Sample bulk CSV test lead #92 from facebook channel.
+Noah,Hasan,Operations Director,Bengal Logistics 7,lead.0093.noah@example.com,+8801711000092,NEW,REFERRAL,53,23500.00,Sample bulk CSV test lead #93 from referral channel.
+Emma,Hasan,CTO,Delta Retail 7,lead.0094.emma@example.com,+8801711000093,CONTACTED,COLD_CALL,60,24000.00,Sample bulk CSV test lead #94 from cold call channel.
+Ethan,Hasan,Procurement Lead,Vertex Cloud 7,lead.0095.ethan@example.com,+8801711000094,QUALIFIED,EVENT,67,24500.00,Sample bulk CSV test lead #95 from event channel.
+Ava,Hasan,Founder,Horizon Labs 7,lead.0096.ava@example.com,+8801711000095,UNQUALIFIED,OTHER,74,25000.00,Sample bulk CSV test lead #96 from other channel.
+Aarav,Chowdhury,Marketing Manager,Summit Health 7,lead.0097.aarav@example.com,+8801711000096,NEW,WEBSITE,81,25500.00,Sample bulk CSV test lead #97 from website channel.
+Nadia,Chowdhury,IT Director,Beacon Finance 7,lead.0098.nadia@example.com,+8801711000097,CONTACTED,FACEBOOK,88,26000.00,Sample bulk CSV test lead #98 from facebook channel.
+Tariq,Chowdhury,Product Lead,Orion Digital 7,lead.0099.tariq@example.com,+8801711000098,QUALIFIED,REFERRAL,95,26500.00,Sample bulk CSV test lead #99 from referral channel.
+Farhana,Chowdhury,Business Analyst,Pulse Commerce 7,lead.0100.farhana@example.com,+8801711000099,UNQUALIFIED,COLD_CALL,1,27000.00,Sample bulk CSV test lead #100 from cold call channel.
+Rashed,Chowdhury,VP of Sales,Northstar Foods 7,lead.0101.rashed@example.com,+8801711000100,NEW,EVENT,8,2500.00,Sample bulk CSV test lead #101 from event channel.
+Sadia,Chowdhury,Head of Growth,Metro Builders 7,lead.0102.sadia@example.com,+8801711000101,CONTACTED,OTHER,15,3000.00,Sample bulk CSV test lead #102 from other channel.
+Imran,Chowdhury,Operations Director,Crescent Pharma 7,lead.0103.imran@example.com,+8801711000102,QUALIFIED,WEBSITE,22,3500.00,Sample bulk CSV test lead #103 from website channel.
+Maliha,Chowdhury,CTO,Atlas Manufacturing 7,lead.0104.maliha@example.com,+8801711000103,UNQUALIFIED,FACEBOOK,29,4000.00,Sample bulk CSV test lead #104 from facebook channel.
+Tanvir,Chowdhury,Procurement Lead,Nova Energy 7,lead.0105.tanvir@example.com,+8801711000104,NEW,REFERRAL,36,4500.00,Sample bulk CSV test lead #105 from referral channel.
+Nusrat,Chowdhury,Founder,Dhaka Tech 8,lead.0106.nusrat@example.com,+8801711000105,CONTACTED,COLD_CALL,43,5000.00,Sample bulk CSV test lead #106 from cold call channel.
+Kamrul,Chowdhury,Marketing Manager,Apex Systems 8,lead.0107.kamrul@example.com,+8801711000106,QUALIFIED,EVENT,50,5500.00,Sample bulk CSV test lead #107 from event channel.
+Tasnim,Chowdhury,IT Director,Bengal Logistics 8,lead.0108.tasnim@example.com,+8801711000107,UNQUALIFIED,OTHER,57,6000.00,Sample bulk CSV test lead #108 from other channel.
+Mahmud,Chowdhury,Product Lead,Delta Retail 8,lead.0109.mahmud@example.com,+8801711000108,NEW,WEBSITE,64,6500.00,Sample bulk CSV test lead #109 from website channel.
+Samira,Chowdhury,Business Analyst,Vertex Cloud 8,lead.0110.samira@example.com,+8801711000109,CONTACTED,FACEBOOK,71,7000.00,Sample bulk CSV test lead #110 from facebook channel.
+Rafiq,Chowdhury,VP of Sales,Horizon Labs 8,lead.0111.rafiq@example.com,+8801711000110,QUALIFIED,REFERRAL,78,7500.00,Sample bulk CSV test lead #111 from referral channel.
+Zarin,Chowdhury,Head of Growth,Summit Health 8,lead.0112.zarin@example.com,+8801711000111,UNQUALIFIED,COLD_CALL,85,8000.00,Sample bulk CSV test lead #112 from cold call channel.
+Arif,Chowdhury,Operations Director,Beacon Finance 8,lead.0113.arif@example.com,+8801711000112,NEW,EVENT,92,8500.00,Sample bulk CSV test lead #113 from event channel.
+Lamia,Chowdhury,CTO,Orion Digital 8,lead.0114.lamia@example.com,+8801711000113,CONTACTED,OTHER,99,9000.00,Sample bulk CSV test lead #114 from other channel.
+Shafiq,Chowdhury,Procurement Lead,Pulse Commerce 8,lead.0115.shafiq@example.com,+8801711000114,QUALIFIED,WEBSITE,5,9500.00,Sample bulk CSV test lead #115 from website channel.
+Meher,Chowdhury,Founder,Northstar Foods 8,lead.0116.meher@example.com,+8801711000115,UNQUALIFIED,FACEBOOK,12,10000.00,Sample bulk CSV test lead #116 from facebook channel.
+Sajid,Chowdhury,Marketing Manager,Metro Builders 8,lead.0117.sajid@example.com,+8801711000116,NEW,REFERRAL,19,10500.00,Sample bulk CSV test lead #117 from referral channel.
+Anika,Chowdhury,IT Director,Crescent Pharma 8,lead.0118.anika@example.com,+8801711000117,CONTACTED,COLD_CALL,26,11000.00,Sample bulk CSV test lead #118 from cold call channel.
+Fahim,Chowdhury,Product Lead,Atlas Manufacturing 8,lead.0119.fahim@example.com,+8801711000118,QUALIFIED,EVENT,33,11500.00,Sample bulk CSV test lead #119 from event channel.
+Tania,Chowdhury,Business Analyst,Nova Energy 8,lead.0120.tania@example.com,+8801711000119,UNQUALIFIED,OTHER,40,12000.00,Sample bulk CSV test lead #120 from other channel.
+Daniel,Chowdhury,VP of Sales,Dhaka Tech 9,lead.0121.daniel@example.com,+8801711000120,NEW,WEBSITE,47,12500.00,Sample bulk CSV test lead #121 from website channel.
+Sophia,Chowdhury,Head of Growth,Apex Systems 9,lead.0122.sophia@example.com,+8801711000121,CONTACTED,FACEBOOK,54,13000.00,Sample bulk CSV test lead #122 from facebook channel.
+Liam,Chowdhury,Operations Director,Bengal Logistics 9,lead.0123.liam@example.com,+8801711000122,QUALIFIED,REFERRAL,61,13500.00,Sample bulk CSV test lead #123 from referral channel.
+Olivia,Chowdhury,CTO,Delta Retail 9,lead.0124.olivia@example.com,+8801711000123,UNQUALIFIED,COLD_CALL,68,14000.00,Sample bulk CSV test lead #124 from cold call channel.
+Noah,Chowdhury,Procurement Lead,Vertex Cloud 9,lead.0125.noah@example.com,+8801711000124,NEW,EVENT,75,14500.00,Sample bulk CSV test lead #125 from event channel.
+Emma,Chowdhury,Founder,Horizon Labs 9,lead.0126.emma@example.com,+8801711000125,CONTACTED,OTHER,82,15000.00,Sample bulk CSV test lead #126 from other channel.
+Ethan,Chowdhury,Marketing Manager,Summit Health 9,lead.0127.ethan@example.com,+8801711000126,QUALIFIED,WEBSITE,89,15500.00,Sample bulk CSV test lead #127 from website channel.
+Ava,Chowdhury,IT Director,Beacon Finance 9,lead.0128.ava@example.com,+8801711000127,UNQUALIFIED,FACEBOOK,96,16000.00,Sample bulk CSV test lead #128 from facebook channel.
+Aarav,Islam,Product Lead,Orion Digital 9,lead.0129.aarav@example.com,+8801711000128,NEW,REFERRAL,2,16500.00,Sample bulk CSV test lead #129 from referral channel.
+Nadia,Islam,Business Analyst,Pulse Commerce 9,lead.0130.nadia@example.com,+8801711000129,CONTACTED,COLD_CALL,9,17000.00,Sample bulk CSV test lead #130 from cold call channel.
+Tariq,Islam,VP of Sales,Northstar Foods 9,lead.0131.tariq@example.com,+8801711000130,QUALIFIED,EVENT,16,17500.00,Sample bulk CSV test lead #131 from event channel.
+Farhana,Islam,Head of Growth,Metro Builders 9,lead.0132.farhana@example.com,+8801711000131,UNQUALIFIED,OTHER,23,18000.00,Sample bulk CSV test lead #132 from other channel.
+Rashed,Islam,Operations Director,Crescent Pharma 9,lead.0133.rashed@example.com,+8801711000132,NEW,WEBSITE,30,18500.00,Sample bulk CSV test lead #133 from website channel.
+Sadia,Islam,CTO,Atlas Manufacturing 9,lead.0134.sadia@example.com,+8801711000133,CONTACTED,FACEBOOK,37,19000.00,Sample bulk CSV test lead #134 from facebook channel.
+Imran,Islam,Procurement Lead,Nova Energy 9,lead.0135.imran@example.com,+8801711000134,QUALIFIED,REFERRAL,44,19500.00,Sample bulk CSV test lead #135 from referral channel.
+Maliha,Islam,Founder,Dhaka Tech 10,lead.0136.maliha@example.com,+8801711000135,UNQUALIFIED,COLD_CALL,51,20000.00,Sample bulk CSV test lead #136 from cold call channel.
+Tanvir,Islam,Marketing Manager,Apex Systems 10,lead.0137.tanvir@example.com,+8801711000136,NEW,EVENT,58,20500.00,Sample bulk CSV test lead #137 from event channel.
+Nusrat,Islam,IT Director,Bengal Logistics 10,lead.0138.nusrat@example.com,+8801711000137,CONTACTED,OTHER,65,21000.00,Sample bulk CSV test lead #138 from other channel.
+Kamrul,Islam,Product Lead,Delta Retail 10,lead.0139.kamrul@example.com,+8801711000138,QUALIFIED,WEBSITE,72,21500.00,Sample bulk CSV test lead #139 from website channel.
+Tasnim,Islam,Business Analyst,Vertex Cloud 10,lead.0140.tasnim@example.com,+8801711000139,UNQUALIFIED,FACEBOOK,79,22000.00,Sample bulk CSV test lead #140 from facebook channel.
+Mahmud,Islam,VP of Sales,Horizon Labs 10,lead.0141.mahmud@example.com,+8801711000140,NEW,REFERRAL,86,22500.00,Sample bulk CSV test lead #141 from referral channel.
+Samira,Islam,Head of Growth,Summit Health 10,lead.0142.samira@example.com,+8801711000141,CONTACTED,COLD_CALL,93,23000.00,Sample bulk CSV test lead #142 from cold call channel.
+Rafiq,Islam,Operations Director,Beacon Finance 10,lead.0143.rafiq@example.com,+8801711000142,QUALIFIED,EVENT,100,23500.00,Sample bulk CSV test lead #143 from event channel.
+Zarin,Islam,CTO,Orion Digital 10,lead.0144.zarin@example.com,+8801711000143,UNQUALIFIED,OTHER,6,24000.00,Sample bulk CSV test lead #144 from other channel.
+Arif,Islam,Procurement Lead,Pulse Commerce 10,lead.0145.arif@example.com,+8801711000144,NEW,WEBSITE,13,24500.00,Sample bulk CSV test lead #145 from website channel.
+Lamia,Islam,Founder,Northstar Foods 10,lead.0146.lamia@example.com,+8801711000145,CONTACTED,FACEBOOK,20,25000.00,Sample bulk CSV test lead #146 from facebook channel.
+Shafiq,Islam,Marketing Manager,Metro Builders 10,lead.0147.shafiq@example.com,+8801711000146,QUALIFIED,REFERRAL,27,25500.00,Sample bulk CSV test lead #147 from referral channel.
+Meher,Islam,IT Director,Crescent Pharma 10,lead.0148.meher@example.com,+8801711000147,UNQUALIFIED,COLD_CALL,34,26000.00,Sample bulk CSV test lead #148 from cold call channel.
+Sajid,Islam,Product Lead,Atlas Manufacturing 10,lead.0149.sajid@example.com,+8801711000148,NEW,EVENT,41,26500.00,Sample bulk CSV test lead #149 from event channel.
+Anika,Islam,Business Analyst,Nova Energy 10,lead.0150.anika@example.com,+8801711000149,CONTACTED,OTHER,48,27000.00,Sample bulk CSV test lead #150 from other channel.
+Fahim,Islam,VP of Sales,Dhaka Tech 11,lead.0151.fahim@example.com,+8801711000150,QUALIFIED,WEBSITE,55,2500.00,Sample bulk CSV test lead #151 from website channel.
+Tania,Islam,Head of Growth,Apex Systems 11,lead.0152.tania@example.com,+8801711000151,UNQUALIFIED,FACEBOOK,62,3000.00,Sample bulk CSV test lead #152 from facebook channel.
+Daniel,Islam,Operations Director,Bengal Logistics 11,lead.0153.daniel@example.com,+8801711000152,NEW,REFERRAL,69,3500.00,Sample bulk CSV test lead #153 from referral channel.
+Sophia,Islam,CTO,Delta Retail 11,lead.0154.sophia@example.com,+8801711000153,CONTACTED,COLD_CALL,76,4000.00,Sample bulk CSV test lead #154 from cold call channel.
+Liam,Islam,Procurement Lead,Vertex Cloud 11,lead.0155.liam@example.com,+8801711000154,QUALIFIED,EVENT,83,4500.00,Sample bulk CSV test lead #155 from event channel.
+Olivia,Islam,Founder,Horizon Labs 11,lead.0156.olivia@example.com,+8801711000155,UNQUALIFIED,OTHER,90,5000.00,Sample bulk CSV test lead #156 from other channel.
+Noah,Islam,Marketing Manager,Summit Health 11,lead.0157.noah@example.com,+8801711000156,NEW,WEBSITE,97,5500.00,Sample bulk CSV test lead #157 from website channel.
+Emma,Islam,IT Director,Beacon Finance 11,lead.0158.emma@example.com,+8801711000157,CONTACTED,FACEBOOK,3,6000.00,Sample bulk CSV test lead #158 from facebook channel.
+Ethan,Islam,Product Lead,Orion Digital 11,lead.0159.ethan@example.com,+8801711000158,QUALIFIED,REFERRAL,10,6500.00,Sample bulk CSV test lead #159 from referral channel.
+Ava,Islam,Business Analyst,Pulse Commerce 11,lead.0160.ava@example.com,+8801711000159,UNQUALIFIED,COLD_CALL,17,7000.00,Sample bulk CSV test lead #160 from cold call channel.
+Aarav,Karim,VP of Sales,Northstar Foods 11,lead.0161.aarav@example.com,+8801711000160,NEW,EVENT,24,7500.00,Sample bulk CSV test lead #161 from event channel.
+Nadia,Karim,Head of Growth,Metro Builders 11,lead.0162.nadia@example.com,+8801711000161,CONTACTED,OTHER,31,8000.00,Sample bulk CSV test lead #162 from other channel.
+Tariq,Karim,Operations Director,Crescent Pharma 11,lead.0163.tariq@example.com,+8801711000162,QUALIFIED,WEBSITE,38,8500.00,Sample bulk CSV test lead #163 from website channel.
+Farhana,Karim,CTO,Atlas Manufacturing 11,lead.0164.farhana@example.com,+8801711000163,UNQUALIFIED,FACEBOOK,45,9000.00,Sample bulk CSV test lead #164 from facebook channel.
+Rashed,Karim,Procurement Lead,Nova Energy 11,lead.0165.rashed@example.com,+8801711000164,NEW,REFERRAL,52,9500.00,Sample bulk CSV test lead #165 from referral channel.
+Sadia,Karim,Founder,Dhaka Tech 12,lead.0166.sadia@example.com,+8801711000165,CONTACTED,COLD_CALL,59,10000.00,Sample bulk CSV test lead #166 from cold call channel.
+Imran,Karim,Marketing Manager,Apex Systems 12,lead.0167.imran@example.com,+8801711000166,QUALIFIED,EVENT,66,10500.00,Sample bulk CSV test lead #167 from event channel.
+Maliha,Karim,IT Director,Bengal Logistics 12,lead.0168.maliha@example.com,+8801711000167,UNQUALIFIED,OTHER,73,11000.00,Sample bulk CSV test lead #168 from other channel.
+Tanvir,Karim,Product Lead,Delta Retail 12,lead.0169.tanvir@example.com,+8801711000168,NEW,WEBSITE,80,11500.00,Sample bulk CSV test lead #169 from website channel.
+Nusrat,Karim,Business Analyst,Vertex Cloud 12,lead.0170.nusrat@example.com,+8801711000169,CONTACTED,FACEBOOK,87,12000.00,Sample bulk CSV test lead #170 from facebook channel.
+Kamrul,Karim,VP of Sales,Horizon Labs 12,lead.0171.kamrul@example.com,+8801711000170,QUALIFIED,REFERRAL,94,12500.00,Sample bulk CSV test lead #171 from referral channel.
+Tasnim,Karim,Head of Growth,Summit Health 12,lead.0172.tasnim@example.com,+8801711000171,UNQUALIFIED,COLD_CALL,0,13000.00,Sample bulk CSV test lead #172 from cold call channel.
+Mahmud,Karim,Operations Director,Beacon Finance 12,lead.0173.mahmud@example.com,+8801711000172,NEW,EVENT,7,13500.00,Sample bulk CSV test lead #173 from event channel.
+Samira,Karim,CTO,Orion Digital 12,lead.0174.samira@example.com,+8801711000173,CONTACTED,OTHER,14,14000.00,Sample bulk CSV test lead #174 from other channel.
+Rafiq,Karim,Procurement Lead,Pulse Commerce 12,lead.0175.rafiq@example.com,+8801711000174,QUALIFIED,WEBSITE,21,14500.00,Sample bulk CSV test lead #175 from website channel.
+Zarin,Karim,Founder,Northstar Foods 12,lead.0176.zarin@example.com,+8801711000175,UNQUALIFIED,FACEBOOK,28,15000.00,Sample bulk CSV test lead #176 from facebook channel.
+Arif,Karim,Marketing Manager,Metro Builders 12,lead.0177.arif@example.com,+8801711000176,NEW,REFERRAL,35,15500.00,Sample bulk CSV test lead #177 from referral channel.
+Lamia,Karim,IT Director,Crescent Pharma 12,lead.0178.lamia@example.com,+8801711000177,CONTACTED,COLD_CALL,42,16000.00,Sample bulk CSV test lead #178 from cold call channel.
+Shafiq,Karim,Product Lead,Atlas Manufacturing 12,lead.0179.shafiq@example.com,+8801711000178,QUALIFIED,EVENT,49,16500.00,Sample bulk CSV test lead #179 from event channel.
+Meher,Karim,Business Analyst,Nova Energy 12,lead.0180.meher@example.com,+8801711000179,UNQUALIFIED,OTHER,56,17000.00,Sample bulk CSV test lead #180 from other channel.
+Sajid,Karim,VP of Sales,Dhaka Tech 13,lead.0181.sajid@example.com,+8801711000180,NEW,WEBSITE,63,17500.00,Sample bulk CSV test lead #181 from website channel.
+Anika,Karim,Head of Growth,Apex Systems 13,lead.0182.anika@example.com,+8801711000181,CONTACTED,FACEBOOK,70,18000.00,Sample bulk CSV test lead #182 from facebook channel.
+Fahim,Karim,Operations Director,Bengal Logistics 13,lead.0183.fahim@example.com,+8801711000182,QUALIFIED,REFERRAL,77,18500.00,Sample bulk CSV test lead #183 from referral channel.
+Tania,Karim,CTO,Delta Retail 13,lead.0184.tania@example.com,+8801711000183,UNQUALIFIED,COLD_CALL,84,19000.00,Sample bulk CSV test lead #184 from cold call channel.
+Daniel,Karim,Procurement Lead,Vertex Cloud 13,lead.0185.daniel@example.com,+8801711000184,NEW,EVENT,91,19500.00,Sample bulk CSV test lead #185 from event channel.
+Sophia,Karim,Founder,Horizon Labs 13,lead.0186.sophia@example.com,+8801711000185,CONTACTED,OTHER,98,20000.00,Sample bulk CSV test lead #186 from other channel.
+Liam,Karim,Marketing Manager,Summit Health 13,lead.0187.liam@example.com,+8801711000186,QUALIFIED,WEBSITE,4,20500.00,Sample bulk CSV test lead #187 from website channel.
+Olivia,Karim,IT Director,Beacon Finance 13,lead.0188.olivia@example.com,+8801711000187,UNQUALIFIED,FACEBOOK,11,21000.00,Sample bulk CSV test lead #188 from facebook channel.
+Noah,Karim,Product Lead,Orion Digital 13,lead.0189.noah@example.com,+8801711000188,NEW,REFERRAL,18,21500.00,Sample bulk CSV test lead #189 from referral channel.
+Emma,Karim,Business Analyst,Pulse Commerce 13,lead.0190.emma@example.com,+8801711000189,CONTACTED,COLD_CALL,25,22000.00,Sample bulk CSV test lead #190 from cold call channel.
+Ethan,Karim,VP of Sales,Northstar Foods 13,lead.0191.ethan@example.com,+8801711000190,QUALIFIED,EVENT,32,22500.00,Sample bulk CSV test lead #191 from event channel.
+Ava,Karim,Head of Growth,Metro Builders 13,lead.0192.ava@example.com,+8801711000191,UNQUALIFIED,OTHER,39,23000.00,Sample bulk CSV test lead #192 from other channel.
+Aarav,Hossain,Operations Director,Crescent Pharma 13,lead.0193.aarav@example.com,+8801711000192,NEW,WEBSITE,46,23500.00,Sample bulk CSV test lead #193 from website channel.
+Nadia,Hossain,CTO,Atlas Manufacturing 13,lead.0194.nadia@example.com,+8801711000193,CONTACTED,FACEBOOK,53,24000.00,Sample bulk CSV test lead #194 from facebook channel.
+Tariq,Hossain,Procurement Lead,Nova Energy 13,lead.0195.tariq@example.com,+8801711000194,QUALIFIED,REFERRAL,60,24500.00,Sample bulk CSV test lead #195 from referral channel.
+Farhana,Hossain,Founder,Dhaka Tech 14,lead.0196.farhana@example.com,+8801711000195,UNQUALIFIED,COLD_CALL,67,25000.00,Sample bulk CSV test lead #196 from cold call channel.
+Rashed,Hossain,Marketing Manager,Apex Systems 14,lead.0197.rashed@example.com,+8801711000196,NEW,EVENT,74,25500.00,Sample bulk CSV test lead #197 from event channel.
+Sadia,Hossain,IT Director,Bengal Logistics 14,lead.0198.sadia@example.com,+8801711000197,CONTACTED,OTHER,81,26000.00,Sample bulk CSV test lead #198 from other channel.
+Imran,Hossain,Product Lead,Delta Retail 14,lead.0199.imran@example.com,+8801711000198,QUALIFIED,WEBSITE,88,26500.00,Sample bulk CSV test lead #199 from website channel.
+Maliha,Hossain,Business Analyst,Vertex Cloud 14,lead.0200.maliha@example.com,+8801711000199,UNQUALIFIED,FACEBOOK,95,27000.00,Sample bulk CSV test lead #200 from facebook channel.
+Tanvir,Hossain,VP of Sales,Horizon Labs 14,lead.0201.tanvir@example.com,+8801711000200,NEW,REFERRAL,1,2500.00,Sample bulk CSV test lead #201 from referral channel.
+Nusrat,Hossain,Head of Growth,Summit Health 14,lead.0202.nusrat@example.com,+8801711000201,CONTACTED,COLD_CALL,8,3000.00,Sample bulk CSV test lead #202 from cold call channel.
+Kamrul,Hossain,Operations Director,Beacon Finance 14,lead.0203.kamrul@example.com,+8801711000202,QUALIFIED,EVENT,15,3500.00,Sample bulk CSV test lead #203 from event channel.
+Tasnim,Hossain,CTO,Orion Digital 14,lead.0204.tasnim@example.com,+8801711000203,UNQUALIFIED,OTHER,22,4000.00,Sample bulk CSV test lead #204 from other channel.
+Mahmud,Hossain,Procurement Lead,Pulse Commerce 14,lead.0205.mahmud@example.com,+8801711000204,NEW,WEBSITE,29,4500.00,Sample bulk CSV test lead #205 from website channel.
+Samira,Hossain,Founder,Northstar Foods 14,lead.0206.samira@example.com,+8801711000205,CONTACTED,FACEBOOK,36,5000.00,Sample bulk CSV test lead #206 from facebook channel.
+Rafiq,Hossain,Marketing Manager,Metro Builders 14,lead.0207.rafiq@example.com,+8801711000206,QUALIFIED,REFERRAL,43,5500.00,Sample bulk CSV test lead #207 from referral channel.
+Zarin,Hossain,IT Director,Crescent Pharma 14,lead.0208.zarin@example.com,+8801711000207,UNQUALIFIED,COLD_CALL,50,6000.00,Sample bulk CSV test lead #208 from cold call channel.
+Arif,Hossain,Product Lead,Atlas Manufacturing 14,lead.0209.arif@example.com,+8801711000208,NEW,EVENT,57,6500.00,Sample bulk CSV test lead #209 from event channel.
+Lamia,Hossain,Business Analyst,Nova Energy 14,lead.0210.lamia@example.com,+8801711000209,CONTACTED,OTHER,64,7000.00,Sample bulk CSV test lead #210 from other channel.
+Shafiq,Hossain,VP of Sales,Dhaka Tech 15,lead.0211.shafiq@example.com,+8801711000210,QUALIFIED,WEBSITE,71,7500.00,Sample bulk CSV test lead #211 from website channel.
+Meher,Hossain,Head of Growth,Apex Systems 15,lead.0212.meher@example.com,+8801711000211,UNQUALIFIED,FACEBOOK,78,8000.00,Sample bulk CSV test lead #212 from facebook channel.
+Sajid,Hossain,Operations Director,Bengal Logistics 15,lead.0213.sajid@example.com,+8801711000212,NEW,REFERRAL,85,8500.00,Sample bulk CSV test lead #213 from referral channel.
+Anika,Hossain,CTO,Delta Retail 15,lead.0214.anika@example.com,+8801711000213,CONTACTED,COLD_CALL,92,9000.00,Sample bulk CSV test lead #214 from cold call channel.
+Fahim,Hossain,Procurement Lead,Vertex Cloud 15,lead.0215.fahim@example.com,+8801711000214,QUALIFIED,EVENT,99,9500.00,Sample bulk CSV test lead #215 from event channel.
+Tania,Hossain,Founder,Horizon Labs 15,lead.0216.tania@example.com,+8801711000215,UNQUALIFIED,OTHER,5,10000.00,Sample bulk CSV test lead #216 from other channel.
+Daniel,Hossain,Marketing Manager,Summit Health 15,lead.0217.daniel@example.com,+8801711000216,NEW,WEBSITE,12,10500.00,Sample bulk CSV test lead #217 from website channel.
+Sophia,Hossain,IT Director,Beacon Finance 15,lead.0218.sophia@example.com,+8801711000217,CONTACTED,FACEBOOK,19,11000.00,Sample bulk CSV test lead #218 from facebook channel.
+Liam,Hossain,Product Lead,Orion Digital 15,lead.0219.liam@example.com,+8801711000218,QUALIFIED,REFERRAL,26,11500.00,Sample bulk CSV test lead #219 from referral channel.
+Olivia,Hossain,Business Analyst,Pulse Commerce 15,lead.0220.olivia@example.com,+8801711000219,UNQUALIFIED,COLD_CALL,33,12000.00,Sample bulk CSV test lead #220 from cold call channel.
+Noah,Hossain,VP of Sales,Northstar Foods 15,lead.0221.noah@example.com,+8801711000220,NEW,EVENT,40,12500.00,Sample bulk CSV test lead #221 from event channel.
+Emma,Hossain,Head of Growth,Metro Builders 15,lead.0222.emma@example.com,+8801711000221,CONTACTED,OTHER,47,13000.00,Sample bulk CSV test lead #222 from other channel.
+Ethan,Hossain,Operations Director,Crescent Pharma 15,lead.0223.ethan@example.com,+8801711000222,QUALIFIED,WEBSITE,54,13500.00,Sample bulk CSV test lead #223 from website channel.
+Ava,Hossain,CTO,Atlas Manufacturing 15,lead.0224.ava@example.com,+8801711000223,UNQUALIFIED,FACEBOOK,61,14000.00,Sample bulk CSV test lead #224 from facebook channel.
+Aarav,Akter,Procurement Lead,Nova Energy 15,lead.0225.aarav@example.com,+8801711000224,NEW,REFERRAL,68,14500.00,Sample bulk CSV test lead #225 from referral channel.
+Nadia,Akter,Founder,Dhaka Tech 16,lead.0226.nadia@example.com,+8801711000225,CONTACTED,COLD_CALL,75,15000.00,Sample bulk CSV test lead #226 from cold call channel.
+Tariq,Akter,Marketing Manager,Apex Systems 16,lead.0227.tariq@example.com,+8801711000226,QUALIFIED,EVENT,82,15500.00,Sample bulk CSV test lead #227 from event channel.
+Farhana,Akter,IT Director,Bengal Logistics 16,lead.0228.farhana@example.com,+8801711000227,UNQUALIFIED,OTHER,89,16000.00,Sample bulk CSV test lead #228 from other channel.
+Rashed,Akter,Product Lead,Delta Retail 16,lead.0229.rashed@example.com,+8801711000228,NEW,WEBSITE,96,16500.00,Sample bulk CSV test lead #229 from website channel.
+Sadia,Akter,Business Analyst,Vertex Cloud 16,lead.0230.sadia@example.com,+8801711000229,CONTACTED,FACEBOOK,2,17000.00,Sample bulk CSV test lead #230 from facebook channel.
+Imran,Akter,VP of Sales,Horizon Labs 16,lead.0231.imran@example.com,+8801711000230,QUALIFIED,REFERRAL,9,17500.00,Sample bulk CSV test lead #231 from referral channel.
+Maliha,Akter,Head of Growth,Summit Health 16,lead.0232.maliha@example.com,+8801711000231,UNQUALIFIED,COLD_CALL,16,18000.00,Sample bulk CSV test lead #232 from cold call channel.
+Tanvir,Akter,Operations Director,Beacon Finance 16,lead.0233.tanvir@example.com,+8801711000232,NEW,EVENT,23,18500.00,Sample bulk CSV test lead #233 from event channel.
+Nusrat,Akter,CTO,Orion Digital 16,lead.0234.nusrat@example.com,+8801711000233,CONTACTED,OTHER,30,19000.00,Sample bulk CSV test lead #234 from other channel.
+Kamrul,Akter,Procurement Lead,Pulse Commerce 16,lead.0235.kamrul@example.com,+8801711000234,QUALIFIED,WEBSITE,37,19500.00,Sample bulk CSV test lead #235 from website channel.
+Tasnim,Akter,Founder,Northstar Foods 16,lead.0236.tasnim@example.com,+8801711000235,UNQUALIFIED,FACEBOOK,44,20000.00,Sample bulk CSV test lead #236 from facebook channel.
+Mahmud,Akter,Marketing Manager,Metro Builders 16,lead.0237.mahmud@example.com,+8801711000236,NEW,REFERRAL,51,20500.00,Sample bulk CSV test lead #237 from referral channel.
+Samira,Akter,IT Director,Crescent Pharma 16,lead.0238.samira@example.com,+8801711000237,CONTACTED,COLD_CALL,58,21000.00,Sample bulk CSV test lead #238 from cold call channel.
+Rafiq,Akter,Product Lead,Atlas Manufacturing 16,lead.0239.rafiq@example.com,+8801711000238,QUALIFIED,EVENT,65,21500.00,Sample bulk CSV test lead #239 from event channel.
+Zarin,Akter,Business Analyst,Nova Energy 16,lead.0240.zarin@example.com,+8801711000239,UNQUALIFIED,OTHER,72,22000.00,Sample bulk CSV test lead #240 from other channel.
+Arif,Akter,VP of Sales,Dhaka Tech 17,lead.0241.arif@example.com,+8801711000240,NEW,WEBSITE,79,22500.00,Sample bulk CSV test lead #241 from website channel.
+Lamia,Akter,Head of Growth,Apex Systems 17,lead.0242.lamia@example.com,+8801711000241,CONTACTED,FACEBOOK,86,23000.00,Sample bulk CSV test lead #242 from facebook channel.
+Shafiq,Akter,Operations Director,Bengal Logistics 17,lead.0243.shafiq@example.com,+8801711000242,QUALIFIED,REFERRAL,93,23500.00,Sample bulk CSV test lead #243 from referral channel.
+Meher,Akter,CTO,Delta Retail 17,lead.0244.meher@example.com,+8801711000243,UNQUALIFIED,COLD_CALL,100,24000.00,Sample bulk CSV test lead #244 from cold call channel.
+Sajid,Akter,Procurement Lead,Vertex Cloud 17,lead.0245.sajid@example.com,+8801711000244,NEW,EVENT,6,24500.00,Sample bulk CSV test lead #245 from event channel.
+Anika,Akter,Founder,Horizon Labs 17,lead.0246.anika@example.com,+8801711000245,CONTACTED,OTHER,13,25000.00,Sample bulk CSV test lead #246 from other channel.
+Fahim,Akter,Marketing Manager,Summit Health 17,lead.0247.fahim@example.com,+8801711000246,QUALIFIED,WEBSITE,20,25500.00,Sample bulk CSV test lead #247 from website channel.
+Tania,Akter,IT Director,Beacon Finance 17,lead.0248.tania@example.com,+8801711000247,UNQUALIFIED,FACEBOOK,27,26000.00,Sample bulk CSV test lead #248 from facebook channel.
+Daniel,Akter,Product Lead,Orion Digital 17,lead.0249.daniel@example.com,+8801711000248,NEW,REFERRAL,34,26500.00,Sample bulk CSV test lead #249 from referral channel.
+Sophia,Akter,Business Analyst,Pulse Commerce 17,lead.0250.sophia@example.com,+8801711000249,CONTACTED,COLD_CALL,41,27000.00,Sample bulk CSV test lead #250 from cold call channel.
+Liam,Akter,VP of Sales,Northstar Foods 17,lead.0251.liam@example.com,+8801711000250,QUALIFIED,EVENT,48,2500.00,Sample bulk CSV test lead #251 from event channel.
+Olivia,Akter,Head of Growth,Metro Builders 17,lead.0252.olivia@example.com,+8801711000251,UNQUALIFIED,OTHER,55,3000.00,Sample bulk CSV test lead #252 from other channel.
+Noah,Akter,Operations Director,Crescent Pharma 17,lead.0253.noah@example.com,+8801711000252,NEW,WEBSITE,62,3500.00,Sample bulk CSV test lead #253 from website channel.
+Emma,Akter,CTO,Atlas Manufacturing 17,lead.0254.emma@example.com,+8801711000253,CONTACTED,FACEBOOK,69,4000.00,Sample bulk CSV test lead #254 from facebook channel.
+Ethan,Akter,Procurement Lead,Nova Energy 17,lead.0255.ethan@example.com,+8801711000254,QUALIFIED,REFERRAL,76,4500.00,Sample bulk CSV test lead #255 from referral channel.
+Ava,Akter,Founder,Dhaka Tech 18,lead.0256.ava@example.com,+8801711000255,UNQUALIFIED,COLD_CALL,83,5000.00,Sample bulk CSV test lead #256 from cold call channel.
+Aarav,Khan,Marketing Manager,Apex Systems 18,lead.0257.aarav@example.com,+8801711000256,NEW,EVENT,90,5500.00,Sample bulk CSV test lead #257 from event channel.
+Nadia,Khan,IT Director,Bengal Logistics 18,lead.0258.nadia@example.com,+8801711000257,CONTACTED,OTHER,97,6000.00,Sample bulk CSV test lead #258 from other channel.
+Tariq,Khan,Product Lead,Delta Retail 18,lead.0259.tariq@example.com,+8801711000258,QUALIFIED,WEBSITE,3,6500.00,Sample bulk CSV test lead #259 from website channel.
+Farhana,Khan,Business Analyst,Vertex Cloud 18,lead.0260.farhana@example.com,+8801711000259,UNQUALIFIED,FACEBOOK,10,7000.00,Sample bulk CSV test lead #260 from facebook channel.
+Rashed,Khan,VP of Sales,Horizon Labs 18,lead.0261.rashed@example.com,+8801711000260,NEW,REFERRAL,17,7500.00,Sample bulk CSV test lead #261 from referral channel.
+Sadia,Khan,Head of Growth,Summit Health 18,lead.0262.sadia@example.com,+8801711000261,CONTACTED,COLD_CALL,24,8000.00,Sample bulk CSV test lead #262 from cold call channel.
+Imran,Khan,Operations Director,Beacon Finance 18,lead.0263.imran@example.com,+8801711000262,QUALIFIED,EVENT,31,8500.00,Sample bulk CSV test lead #263 from event channel.
+Maliha,Khan,CTO,Orion Digital 18,lead.0264.maliha@example.com,+8801711000263,UNQUALIFIED,OTHER,38,9000.00,Sample bulk CSV test lead #264 from other channel.
+Tanvir,Khan,Procurement Lead,Pulse Commerce 18,lead.0265.tanvir@example.com,+8801711000264,NEW,WEBSITE,45,9500.00,Sample bulk CSV test lead #265 from website channel.
+Nusrat,Khan,Founder,Northstar Foods 18,lead.0266.nusrat@example.com,+8801711000265,CONTACTED,FACEBOOK,52,10000.00,Sample bulk CSV test lead #266 from facebook channel.
+Kamrul,Khan,Marketing Manager,Metro Builders 18,lead.0267.kamrul@example.com,+8801711000266,QUALIFIED,REFERRAL,59,10500.00,Sample bulk CSV test lead #267 from referral channel.
+Tasnim,Khan,IT Director,Crescent Pharma 18,lead.0268.tasnim@example.com,+8801711000267,UNQUALIFIED,COLD_CALL,66,11000.00,Sample bulk CSV test lead #268 from cold call channel.
+Mahmud,Khan,Product Lead,Atlas Manufacturing 18,lead.0269.mahmud@example.com,+8801711000268,NEW,EVENT,73,11500.00,Sample bulk CSV test lead #269 from event channel.
+Samira,Khan,Business Analyst,Nova Energy 18,lead.0270.samira@example.com,+8801711000269,CONTACTED,OTHER,80,12000.00,Sample bulk CSV test lead #270 from other channel.
+Rafiq,Khan,VP of Sales,Dhaka Tech 19,lead.0271.rafiq@example.com,+8801711000270,QUALIFIED,WEBSITE,87,12500.00,Sample bulk CSV test lead #271 from website channel.
+Zarin,Khan,Head of Growth,Apex Systems 19,lead.0272.zarin@example.com,+8801711000271,UNQUALIFIED,FACEBOOK,94,13000.00,Sample bulk CSV test lead #272 from facebook channel.
+Arif,Khan,Operations Director,Bengal Logistics 19,lead.0273.arif@example.com,+8801711000272,NEW,REFERRAL,0,13500.00,Sample bulk CSV test lead #273 from referral channel.
+Lamia,Khan,CTO,Delta Retail 19,lead.0274.lamia@example.com,+8801711000273,CONTACTED,COLD_CALL,7,14000.00,Sample bulk CSV test lead #274 from cold call channel.
+Shafiq,Khan,Procurement Lead,Vertex Cloud 19,lead.0275.shafiq@example.com,+8801711000274,QUALIFIED,EVENT,14,14500.00,Sample bulk CSV test lead #275 from event channel.
+Meher,Khan,Founder,Horizon Labs 19,lead.0276.meher@example.com,+8801711000275,UNQUALIFIED,OTHER,21,15000.00,Sample bulk CSV test lead #276 from other channel.
+Sajid,Khan,Marketing Manager,Summit Health 19,lead.0277.sajid@example.com,+8801711000276,NEW,WEBSITE,28,15500.00,Sample bulk CSV test lead #277 from website channel.
+Anika,Khan,IT Director,Beacon Finance 19,lead.0278.anika@example.com,+8801711000277,CONTACTED,FACEBOOK,35,16000.00,Sample bulk CSV test lead #278 from facebook channel.
+Fahim,Khan,Product Lead,Orion Digital 19,lead.0279.fahim@example.com,+8801711000278,QUALIFIED,REFERRAL,42,16500.00,Sample bulk CSV test lead #279 from referral channel.
+Tania,Khan,Business Analyst,Pulse Commerce 19,lead.0280.tania@example.com,+8801711000279,UNQUALIFIED,COLD_CALL,49,17000.00,Sample bulk CSV test lead #280 from cold call channel.
+Daniel,Khan,VP of Sales,Northstar Foods 19,lead.0281.daniel@example.com,+8801711000280,NEW,EVENT,56,17500.00,Sample bulk CSV test lead #281 from event channel.
+Sophia,Khan,Head of Growth,Metro Builders 19,lead.0282.sophia@example.com,+8801711000281,CONTACTED,OTHER,63,18000.00,Sample bulk CSV test lead #282 from other channel.
+Liam,Khan,Operations Director,Crescent Pharma 19,lead.0283.liam@example.com,+8801711000282,QUALIFIED,WEBSITE,70,18500.00,Sample bulk CSV test lead #283 from website channel.
+Olivia,Khan,CTO,Atlas Manufacturing 19,lead.0284.olivia@example.com,+8801711000283,UNQUALIFIED,FACEBOOK,77,19000.00,Sample bulk CSV test lead #284 from facebook channel.
+Noah,Khan,Procurement Lead,Nova Energy 19,lead.0285.noah@example.com,+8801711000284,NEW,REFERRAL,84,19500.00,Sample bulk CSV test lead #285 from referral channel.
+Emma,Khan,Founder,Dhaka Tech 20,lead.0286.emma@example.com,+8801711000285,CONTACTED,COLD_CALL,91,20000.00,Sample bulk CSV test lead #286 from cold call channel.
+Ethan,Khan,Marketing Manager,Apex Systems 20,lead.0287.ethan@example.com,+8801711000286,QUALIFIED,EVENT,98,20500.00,Sample bulk CSV test lead #287 from event channel.
+Ava,Khan,IT Director,Bengal Logistics 20,lead.0288.ava@example.com,+8801711000287,UNQUALIFIED,OTHER,4,21000.00,Sample bulk CSV test lead #288 from other channel.
+Aarav,Sultana,Product Lead,Delta Retail 20,lead.0289.aarav@example.com,+8801711000288,NEW,WEBSITE,11,21500.00,Sample bulk CSV test lead #289 from website channel.
+Nadia,Sultana,Business Analyst,Vertex Cloud 20,lead.0290.nadia@example.com,+8801711000289,CONTACTED,FACEBOOK,18,22000.00,Sample bulk CSV test lead #290 from facebook channel.
+Tariq,Sultana,VP of Sales,Horizon Labs 20,lead.0291.tariq@example.com,+8801711000290,QUALIFIED,REFERRAL,25,22500.00,Sample bulk CSV test lead #291 from referral channel.
+Farhana,Sultana,Head of Growth,Summit Health 20,lead.0292.farhana@example.com,+8801711000291,UNQUALIFIED,COLD_CALL,32,23000.00,Sample bulk CSV test lead #292 from cold call channel.
+Rashed,Sultana,Operations Director,Beacon Finance 20,lead.0293.rashed@example.com,+8801711000292,NEW,EVENT,39,23500.00,Sample bulk CSV test lead #293 from event channel.
+Sadia,Sultana,CTO,Orion Digital 20,lead.0294.sadia@example.com,+8801711000293,CONTACTED,OTHER,46,24000.00,Sample bulk CSV test lead #294 from other channel.
+Imran,Sultana,Procurement Lead,Pulse Commerce 20,lead.0295.imran@example.com,+8801711000294,QUALIFIED,WEBSITE,53,24500.00,Sample bulk CSV test lead #295 from website channel.
+Maliha,Sultana,Founder,Northstar Foods 20,lead.0296.maliha@example.com,+8801711000295,UNQUALIFIED,FACEBOOK,60,25000.00,Sample bulk CSV test lead #296 from facebook channel.
+Tanvir,Sultana,Marketing Manager,Metro Builders 20,lead.0297.tanvir@example.com,+8801711000296,NEW,REFERRAL,67,25500.00,Sample bulk CSV test lead #297 from referral channel.
+Nusrat,Sultana,IT Director,Crescent Pharma 20,lead.0298.nusrat@example.com,+8801711000297,CONTACTED,COLD_CALL,74,26000.00,Sample bulk CSV test lead #298 from cold call channel.
+Kamrul,Sultana,Product Lead,Atlas Manufacturing 20,lead.0299.kamrul@example.com,+8801711000298,QUALIFIED,EVENT,81,26500.00,Sample bulk CSV test lead #299 from event channel.
+Tasnim,Sultana,Business Analyst,Nova Energy 20,lead.0300.tasnim@example.com,+8801711000299,UNQUALIFIED,OTHER,88,27000.00,Sample bulk CSV test lead #300 from other channel.
+Mahmud,Sultana,VP of Sales,Dhaka Tech 21,lead.0301.mahmud@example.com,+8801711000300,NEW,WEBSITE,95,2500.00,Sample bulk CSV test lead #301 from website channel.
+Samira,Sultana,Head of Growth,Apex Systems 21,lead.0302.samira@example.com,+8801711000301,CONTACTED,FACEBOOK,1,3000.00,Sample bulk CSV test lead #302 from facebook channel.
+Rafiq,Sultana,Operations Director,Bengal Logistics 21,lead.0303.rafiq@example.com,+8801711000302,QUALIFIED,REFERRAL,8,3500.00,Sample bulk CSV test lead #303 from referral channel.
+Zarin,Sultana,CTO,Delta Retail 21,lead.0304.zarin@example.com,+8801711000303,UNQUALIFIED,COLD_CALL,15,4000.00,Sample bulk CSV test lead #304 from cold call channel.
+Arif,Sultana,Procurement Lead,Vertex Cloud 21,lead.0305.arif@example.com,+8801711000304,NEW,EVENT,22,4500.00,Sample bulk CSV test lead #305 from event channel.
+Lamia,Sultana,Founder,Horizon Labs 21,lead.0306.lamia@example.com,+8801711000305,CONTACTED,OTHER,29,5000.00,Sample bulk CSV test lead #306 from other channel.
+Shafiq,Sultana,Marketing Manager,Summit Health 21,lead.0307.shafiq@example.com,+8801711000306,QUALIFIED,WEBSITE,36,5500.00,Sample bulk CSV test lead #307 from website channel.
+Meher,Sultana,IT Director,Beacon Finance 21,lead.0308.meher@example.com,+8801711000307,UNQUALIFIED,FACEBOOK,43,6000.00,Sample bulk CSV test lead #308 from facebook channel.
+Sajid,Sultana,Product Lead,Orion Digital 21,lead.0309.sajid@example.com,+8801711000308,NEW,REFERRAL,50,6500.00,Sample bulk CSV test lead #309 from referral channel.
+Anika,Sultana,Business Analyst,Pulse Commerce 21,lead.0310.anika@example.com,+8801711000309,CONTACTED,COLD_CALL,57,7000.00,Sample bulk CSV test lead #310 from cold call channel.
+Fahim,Sultana,VP of Sales,Northstar Foods 21,lead.0311.fahim@example.com,+8801711000310,QUALIFIED,EVENT,64,7500.00,Sample bulk CSV test lead #311 from event channel.
+Tania,Sultana,Head of Growth,Metro Builders 21,lead.0312.tania@example.com,+8801711000311,UNQUALIFIED,OTHER,71,8000.00,Sample bulk CSV test lead #312 from other channel.
+Daniel,Sultana,Operations Director,Crescent Pharma 21,lead.0313.daniel@example.com,+8801711000312,NEW,WEBSITE,78,8500.00,Sample bulk CSV test lead #313 from website channel.
+Sophia,Sultana,CTO,Atlas Manufacturing 21,lead.0314.sophia@example.com,+8801711000313,CONTACTED,FACEBOOK,85,9000.00,Sample bulk CSV test lead #314 from facebook channel.
+Liam,Sultana,Procurement Lead,Nova Energy 21,lead.0315.liam@example.com,+8801711000314,QUALIFIED,REFERRAL,92,9500.00,Sample bulk CSV test lead #315 from referral channel.
+Olivia,Sultana,Founder,Dhaka Tech 22,lead.0316.olivia@example.com,+8801711000315,UNQUALIFIED,COLD_CALL,99,10000.00,Sample bulk CSV test lead #316 from cold call channel.
+Noah,Sultana,Marketing Manager,Apex Systems 22,lead.0317.noah@example.com,+8801711000316,NEW,EVENT,5,10500.00,Sample bulk CSV test lead #317 from event channel.
+Emma,Sultana,IT Director,Bengal Logistics 22,lead.0318.emma@example.com,+8801711000317,CONTACTED,OTHER,12,11000.00,Sample bulk CSV test lead #318 from other channel.
+Ethan,Sultana,Product Lead,Delta Retail 22,lead.0319.ethan@example.com,+8801711000318,QUALIFIED,WEBSITE,19,11500.00,Sample bulk CSV test lead #319 from website channel.
+Ava,Sultana,Business Analyst,Vertex Cloud 22,lead.0320.ava@example.com,+8801711000319,UNQUALIFIED,FACEBOOK,26,12000.00,Sample bulk CSV test lead #320 from facebook channel.
+Aarav,Uddin,VP of Sales,Horizon Labs 22,lead.0321.aarav@example.com,+8801711000320,NEW,REFERRAL,33,12500.00,Sample bulk CSV test lead #321 from referral channel.
+Nadia,Uddin,Head of Growth,Summit Health 22,lead.0322.nadia@example.com,+8801711000321,CONTACTED,COLD_CALL,40,13000.00,Sample bulk CSV test lead #322 from cold call channel.
+Tariq,Uddin,Operations Director,Beacon Finance 22,lead.0323.tariq@example.com,+8801711000322,QUALIFIED,EVENT,47,13500.00,Sample bulk CSV test lead #323 from event channel.
+Farhana,Uddin,CTO,Orion Digital 22,lead.0324.farhana@example.com,+8801711000323,UNQUALIFIED,OTHER,54,14000.00,Sample bulk CSV test lead #324 from other channel.
+Rashed,Uddin,Procurement Lead,Pulse Commerce 22,lead.0325.rashed@example.com,+8801711000324,NEW,WEBSITE,61,14500.00,Sample bulk CSV test lead #325 from website channel.
+Sadia,Uddin,Founder,Northstar Foods 22,lead.0326.sadia@example.com,+8801711000325,CONTACTED,FACEBOOK,68,15000.00,Sample bulk CSV test lead #326 from facebook channel.
+Imran,Uddin,Marketing Manager,Metro Builders 22,lead.0327.imran@example.com,+8801711000326,QUALIFIED,REFERRAL,75,15500.00,Sample bulk CSV test lead #327 from referral channel.
+Maliha,Uddin,IT Director,Crescent Pharma 22,lead.0328.maliha@example.com,+8801711000327,UNQUALIFIED,COLD_CALL,82,16000.00,Sample bulk CSV test lead #328 from cold call channel.
+Tanvir,Uddin,Product Lead,Atlas Manufacturing 22,lead.0329.tanvir@example.com,+8801711000328,NEW,EVENT,89,16500.00,Sample bulk CSV test lead #329 from event channel.
+Nusrat,Uddin,Business Analyst,Nova Energy 22,lead.0330.nusrat@example.com,+8801711000329,CONTACTED,OTHER,96,17000.00,Sample bulk CSV test lead #330 from other channel.
+Kamrul,Uddin,VP of Sales,Dhaka Tech 23,lead.0331.kamrul@example.com,+8801711000330,QUALIFIED,WEBSITE,2,17500.00,Sample bulk CSV test lead #331 from website channel.
+Tasnim,Uddin,Head of Growth,Apex Systems 23,lead.0332.tasnim@example.com,+8801711000331,UNQUALIFIED,FACEBOOK,9,18000.00,Sample bulk CSV test lead #332 from facebook channel.
+Mahmud,Uddin,Operations Director,Bengal Logistics 23,lead.0333.mahmud@example.com,+8801711000332,NEW,REFERRAL,16,18500.00,Sample bulk CSV test lead #333 from referral channel.
+Samira,Uddin,CTO,Delta Retail 23,lead.0334.samira@example.com,+8801711000333,CONTACTED,COLD_CALL,23,19000.00,Sample bulk CSV test lead #334 from cold call channel.
+Rafiq,Uddin,Procurement Lead,Vertex Cloud 23,lead.0335.rafiq@example.com,+8801711000334,QUALIFIED,EVENT,30,19500.00,Sample bulk CSV test lead #335 from event channel.
+Zarin,Uddin,Founder,Horizon Labs 23,lead.0336.zarin@example.com,+8801711000335,UNQUALIFIED,OTHER,37,20000.00,Sample bulk CSV test lead #336 from other channel.
+Arif,Uddin,Marketing Manager,Summit Health 23,lead.0337.arif@example.com,+8801711000336,NEW,WEBSITE,44,20500.00,Sample bulk CSV test lead #337 from website channel.
+Lamia,Uddin,IT Director,Beacon Finance 23,lead.0338.lamia@example.com,+8801711000337,CONTACTED,FACEBOOK,51,21000.00,Sample bulk CSV test lead #338 from facebook channel.
+Shafiq,Uddin,Product Lead,Orion Digital 23,lead.0339.shafiq@example.com,+8801711000338,QUALIFIED,REFERRAL,58,21500.00,Sample bulk CSV test lead #339 from referral channel.
+Meher,Uddin,Business Analyst,Pulse Commerce 23,lead.0340.meher@example.com,+8801711000339,UNQUALIFIED,COLD_CALL,65,22000.00,Sample bulk CSV test lead #340 from cold call channel.
+Sajid,Uddin,VP of Sales,Northstar Foods 23,lead.0341.sajid@example.com,+8801711000340,NEW,EVENT,72,22500.00,Sample bulk CSV test lead #341 from event channel.
+Anika,Uddin,Head of Growth,Metro Builders 23,lead.0342.anika@example.com,+8801711000341,CONTACTED,OTHER,79,23000.00,Sample bulk CSV test lead #342 from other channel.
+Fahim,Uddin,Operations Director,Crescent Pharma 23,lead.0343.fahim@example.com,+8801711000342,QUALIFIED,WEBSITE,86,23500.00,Sample bulk CSV test lead #343 from website channel.
+Tania,Uddin,CTO,Atlas Manufacturing 23,lead.0344.tania@example.com,+8801711000343,UNQUALIFIED,FACEBOOK,93,24000.00,Sample bulk CSV test lead #344 from facebook channel.
+Daniel,Uddin,Procurement Lead,Nova Energy 23,lead.0345.daniel@example.com,+8801711000344,NEW,REFERRAL,100,24500.00,Sample bulk CSV test lead #345 from referral channel.
+Sophia,Uddin,Founder,Dhaka Tech 24,lead.0346.sophia@example.com,+8801711000345,CONTACTED,COLD_CALL,6,25000.00,Sample bulk CSV test lead #346 from cold call channel.
+Liam,Uddin,Marketing Manager,Apex Systems 24,lead.0347.liam@example.com,+8801711000346,QUALIFIED,EVENT,13,25500.00,Sample bulk CSV test lead #347 from event channel.
+Olivia,Uddin,IT Director,Bengal Logistics 24,lead.0348.olivia@example.com,+8801711000347,UNQUALIFIED,OTHER,20,26000.00,Sample bulk CSV test lead #348 from other channel.
+Noah,Uddin,Product Lead,Delta Retail 24,lead.0349.noah@example.com,+8801711000348,NEW,WEBSITE,27,26500.00,Sample bulk CSV test lead #349 from website channel.
+Emma,Uddin,Business Analyst,Vertex Cloud 24,lead.0350.emma@example.com,+8801711000349,CONTACTED,FACEBOOK,34,27000.00,Sample bulk CSV test lead #350 from facebook channel.
+Ethan,Uddin,VP of Sales,Horizon Labs 24,lead.0351.ethan@example.com,+8801711000350,QUALIFIED,REFERRAL,41,2500.00,Sample bulk CSV test lead #351 from referral channel.
+Ava,Uddin,Head of Growth,Summit Health 24,lead.0352.ava@example.com,+8801711000351,UNQUALIFIED,COLD_CALL,48,3000.00,Sample bulk CSV test lead #352 from cold call channel.
+Aarav,Begum,Operations Director,Beacon Finance 24,lead.0353.aarav@example.com,+8801711000352,NEW,EVENT,55,3500.00,Sample bulk CSV test lead #353 from event channel.
+Nadia,Begum,CTO,Orion Digital 24,lead.0354.nadia@example.com,+8801711000353,CONTACTED,OTHER,62,4000.00,Sample bulk CSV test lead #354 from other channel.
+Tariq,Begum,Procurement Lead,Pulse Commerce 24,lead.0355.tariq@example.com,+8801711000354,QUALIFIED,WEBSITE,69,4500.00,Sample bulk CSV test lead #355 from website channel.
+Farhana,Begum,Founder,Northstar Foods 24,lead.0356.farhana@example.com,+8801711000355,UNQUALIFIED,FACEBOOK,76,5000.00,Sample bulk CSV test lead #356 from facebook channel.
+Rashed,Begum,Marketing Manager,Metro Builders 24,lead.0357.rashed@example.com,+8801711000356,NEW,REFERRAL,83,5500.00,Sample bulk CSV test lead #357 from referral channel.
+Sadia,Begum,IT Director,Crescent Pharma 24,lead.0358.sadia@example.com,+8801711000357,CONTACTED,COLD_CALL,90,6000.00,Sample bulk CSV test lead #358 from cold call channel.
+Imran,Begum,Product Lead,Atlas Manufacturing 24,lead.0359.imran@example.com,+8801711000358,QUALIFIED,EVENT,97,6500.00,Sample bulk CSV test lead #359 from event channel.
+Maliha,Begum,Business Analyst,Nova Energy 24,lead.0360.maliha@example.com,+8801711000359,UNQUALIFIED,OTHER,3,7000.00,Sample bulk CSV test lead #360 from other channel.
+Tanvir,Begum,VP of Sales,Dhaka Tech 25,lead.0361.tanvir@example.com,+8801711000360,NEW,WEBSITE,10,7500.00,Sample bulk CSV test lead #361 from website channel.
+Nusrat,Begum,Head of Growth,Apex Systems 25,lead.0362.nusrat@example.com,+8801711000361,CONTACTED,FACEBOOK,17,8000.00,Sample bulk CSV test lead #362 from facebook channel.
+Kamrul,Begum,Operations Director,Bengal Logistics 25,lead.0363.kamrul@example.com,+8801711000362,QUALIFIED,REFERRAL,24,8500.00,Sample bulk CSV test lead #363 from referral channel.
+Tasnim,Begum,CTO,Delta Retail 25,lead.0364.tasnim@example.com,+8801711000363,UNQUALIFIED,COLD_CALL,31,9000.00,Sample bulk CSV test lead #364 from cold call channel.
+Mahmud,Begum,Procurement Lead,Vertex Cloud 25,lead.0365.mahmud@example.com,+8801711000364,NEW,EVENT,38,9500.00,Sample bulk CSV test lead #365 from event channel.
+Samira,Begum,Founder,Horizon Labs 25,lead.0366.samira@example.com,+8801711000365,CONTACTED,OTHER,45,10000.00,Sample bulk CSV test lead #366 from other channel.
+Rafiq,Begum,Marketing Manager,Summit Health 25,lead.0367.rafiq@example.com,+8801711000366,QUALIFIED,WEBSITE,52,10500.00,Sample bulk CSV test lead #367 from website channel.
+Zarin,Begum,IT Director,Beacon Finance 25,lead.0368.zarin@example.com,+8801711000367,UNQUALIFIED,FACEBOOK,59,11000.00,Sample bulk CSV test lead #368 from facebook channel.
+Arif,Begum,Product Lead,Orion Digital 25,lead.0369.arif@example.com,+8801711000368,NEW,REFERRAL,66,11500.00,Sample bulk CSV test lead #369 from referral channel.
+Lamia,Begum,Business Analyst,Pulse Commerce 25,lead.0370.lamia@example.com,+8801711000369,CONTACTED,COLD_CALL,73,12000.00,Sample bulk CSV test lead #370 from cold call channel.
+Shafiq,Begum,VP of Sales,Northstar Foods 25,lead.0371.shafiq@example.com,+8801711000370,QUALIFIED,EVENT,80,12500.00,Sample bulk CSV test lead #371 from event channel.
+Meher,Begum,Head of Growth,Metro Builders 25,lead.0372.meher@example.com,+8801711000371,UNQUALIFIED,OTHER,87,13000.00,Sample bulk CSV test lead #372 from other channel.
+Sajid,Begum,Operations Director,Crescent Pharma 25,lead.0373.sajid@example.com,+8801711000372,NEW,WEBSITE,94,13500.00,Sample bulk CSV test lead #373 from website channel.
+Anika,Begum,CTO,Atlas Manufacturing 25,lead.0374.anika@example.com,+8801711000373,CONTACTED,FACEBOOK,0,14000.00,Sample bulk CSV test lead #374 from facebook channel.
+Fahim,Begum,Procurement Lead,Nova Energy 25,lead.0375.fahim@example.com,+8801711000374,QUALIFIED,REFERRAL,7,14500.00,Sample bulk CSV test lead #375 from referral channel.
+Tania,Begum,Founder,Dhaka Tech 26,lead.0376.tania@example.com,+8801711000375,UNQUALIFIED,COLD_CALL,14,15000.00,Sample bulk CSV test lead #376 from cold call channel.
+Daniel,Begum,Marketing Manager,Apex Systems 26,lead.0377.daniel@example.com,+8801711000376,NEW,EVENT,21,15500.00,Sample bulk CSV test lead #377 from event channel.
+Sophia,Begum,IT Director,Bengal Logistics 26,lead.0378.sophia@example.com,+8801711000377,CONTACTED,OTHER,28,16000.00,Sample bulk CSV test lead #378 from other channel.
+Liam,Begum,Product Lead,Delta Retail 26,lead.0379.liam@example.com,+8801711000378,QUALIFIED,WEBSITE,35,16500.00,Sample bulk CSV test lead #379 from website channel.
+Olivia,Begum,Business Analyst,Vertex Cloud 26,lead.0380.olivia@example.com,+8801711000379,UNQUALIFIED,FACEBOOK,42,17000.00,Sample bulk CSV test lead #380 from facebook channel.
+Noah,Begum,VP of Sales,Horizon Labs 26,lead.0381.noah@example.com,+8801711000380,NEW,REFERRAL,49,17500.00,Sample bulk CSV test lead #381 from referral channel.
+Emma,Begum,Head of Growth,Summit Health 26,lead.0382.emma@example.com,+8801711000381,CONTACTED,COLD_CALL,56,18000.00,Sample bulk CSV test lead #382 from cold call channel.
+Ethan,Begum,Operations Director,Beacon Finance 26,lead.0383.ethan@example.com,+8801711000382,QUALIFIED,EVENT,63,18500.00,Sample bulk CSV test lead #383 from event channel.
+Ava,Begum,CTO,Orion Digital 26,lead.0384.ava@example.com,+8801711000383,UNQUALIFIED,OTHER,70,19000.00,Sample bulk CSV test lead #384 from other channel.
+Aarav,Siddiqui,Procurement Lead,Pulse Commerce 26,lead.0385.aarav@example.com,+8801711000384,NEW,WEBSITE,77,19500.00,Sample bulk CSV test lead #385 from website channel.
+Nadia,Siddiqui,Founder,Northstar Foods 26,lead.0386.nadia@example.com,+8801711000385,CONTACTED,FACEBOOK,84,20000.00,Sample bulk CSV test lead #386 from facebook channel.
+Tariq,Siddiqui,Marketing Manager,Metro Builders 26,lead.0387.tariq@example.com,+8801711000386,QUALIFIED,REFERRAL,91,20500.00,Sample bulk CSV test lead #387 from referral channel.
+Farhana,Siddiqui,IT Director,Crescent Pharma 26,lead.0388.farhana@example.com,+8801711000387,UNQUALIFIED,COLD_CALL,98,21000.00,Sample bulk CSV test lead #388 from cold call channel.
+Rashed,Siddiqui,Product Lead,Atlas Manufacturing 26,lead.0389.rashed@example.com,+8801711000388,NEW,EVENT,4,21500.00,Sample bulk CSV test lead #389 from event channel.
+Sadia,Siddiqui,Business Analyst,Nova Energy 26,lead.0390.sadia@example.com,+8801711000389,CONTACTED,OTHER,11,22000.00,Sample bulk CSV test lead #390 from other channel.
+Imran,Siddiqui,VP of Sales,Dhaka Tech 27,lead.0391.imran@example.com,+8801711000390,QUALIFIED,WEBSITE,18,22500.00,Sample bulk CSV test lead #391 from website channel.
+Maliha,Siddiqui,Head of Growth,Apex Systems 27,lead.0392.maliha@example.com,+8801711000391,UNQUALIFIED,FACEBOOK,25,23000.00,Sample bulk CSV test lead #392 from facebook channel.
+Tanvir,Siddiqui,Operations Director,Bengal Logistics 27,lead.0393.tanvir@example.com,+8801711000392,NEW,REFERRAL,32,23500.00,Sample bulk CSV test lead #393 from referral channel.
+Nusrat,Siddiqui,CTO,Delta Retail 27,lead.0394.nusrat@example.com,+8801711000393,CONTACTED,COLD_CALL,39,24000.00,Sample bulk CSV test lead #394 from cold call channel.
+Kamrul,Siddiqui,Procurement Lead,Vertex Cloud 27,lead.0395.kamrul@example.com,+8801711000394,QUALIFIED,EVENT,46,24500.00,Sample bulk CSV test lead #395 from event channel.
+Tasnim,Siddiqui,Founder,Horizon Labs 27,lead.0396.tasnim@example.com,+8801711000395,UNQUALIFIED,OTHER,53,25000.00,Sample bulk CSV test lead #396 from other channel.
+Mahmud,Siddiqui,Marketing Manager,Summit Health 27,lead.0397.mahmud@example.com,+8801711000396,NEW,WEBSITE,60,25500.00,Sample bulk CSV test lead #397 from website channel.
+Samira,Siddiqui,IT Director,Beacon Finance 27,lead.0398.samira@example.com,+8801711000397,CONTACTED,FACEBOOK,67,26000.00,Sample bulk CSV test lead #398 from facebook channel.
+Rafiq,Siddiqui,Product Lead,Orion Digital 27,lead.0399.rafiq@example.com,+8801711000398,QUALIFIED,REFERRAL,74,26500.00,Sample bulk CSV test lead #399 from referral channel.
+Zarin,Siddiqui,Business Analyst,Pulse Commerce 27,lead.0400.zarin@example.com,+8801711000399,UNQUALIFIED,COLD_CALL,81,27000.00,Sample bulk CSV test lead #400 from cold call channel.
+Arif,Siddiqui,VP of Sales,Northstar Foods 27,lead.0401.arif@example.com,+8801711000400,NEW,EVENT,88,2500.00,Sample bulk CSV test lead #401 from event channel.
+Lamia,Siddiqui,Head of Growth,Metro Builders 27,lead.0402.lamia@example.com,+8801711000401,CONTACTED,OTHER,95,3000.00,Sample bulk CSV test lead #402 from other channel.
+Shafiq,Siddiqui,Operations Director,Crescent Pharma 27,lead.0403.shafiq@example.com,+8801711000402,QUALIFIED,WEBSITE,1,3500.00,Sample bulk CSV test lead #403 from website channel.
+Meher,Siddiqui,CTO,Atlas Manufacturing 27,lead.0404.meher@example.com,+8801711000403,UNQUALIFIED,FACEBOOK,8,4000.00,Sample bulk CSV test lead #404 from facebook channel.
+Sajid,Siddiqui,Procurement Lead,Nova Energy 27,lead.0405.sajid@example.com,+8801711000404,NEW,REFERRAL,15,4500.00,Sample bulk CSV test lead #405 from referral channel.
+Anika,Siddiqui,Founder,Dhaka Tech 28,lead.0406.anika@example.com,+8801711000405,CONTACTED,COLD_CALL,22,5000.00,Sample bulk CSV test lead #406 from cold call channel.
+Fahim,Siddiqui,Marketing Manager,Apex Systems 28,lead.0407.fahim@example.com,+8801711000406,QUALIFIED,EVENT,29,5500.00,Sample bulk CSV test lead #407 from event channel.
+Tania,Siddiqui,IT Director,Bengal Logistics 28,lead.0408.tania@example.com,+8801711000407,UNQUALIFIED,OTHER,36,6000.00,Sample bulk CSV test lead #408 from other channel.
+Daniel,Siddiqui,Product Lead,Delta Retail 28,lead.0409.daniel@example.com,+8801711000408,NEW,WEBSITE,43,6500.00,Sample bulk CSV test lead #409 from website channel.
+Sophia,Siddiqui,Business Analyst,Vertex Cloud 28,lead.0410.sophia@example.com,+8801711000409,CONTACTED,FACEBOOK,50,7000.00,Sample bulk CSV test lead #410 from facebook channel.
+Liam,Siddiqui,VP of Sales,Horizon Labs 28,lead.0411.liam@example.com,+8801711000410,QUALIFIED,REFERRAL,57,7500.00,Sample bulk CSV test lead #411 from referral channel.
+Olivia,Siddiqui,Head of Growth,Summit Health 28,lead.0412.olivia@example.com,+8801711000411,UNQUALIFIED,COLD_CALL,64,8000.00,Sample bulk CSV test lead #412 from cold call channel.
+Noah,Siddiqui,Operations Director,Beacon Finance 28,lead.0413.noah@example.com,+8801711000412,NEW,EVENT,71,8500.00,Sample bulk CSV test lead #413 from event channel.
+Emma,Siddiqui,CTO,Orion Digital 28,lead.0414.emma@example.com,+8801711000413,CONTACTED,OTHER,78,9000.00,Sample bulk CSV test lead #414 from other channel.
+Ethan,Siddiqui,Procurement Lead,Pulse Commerce 28,lead.0415.ethan@example.com,+8801711000414,QUALIFIED,WEBSITE,85,9500.00,Sample bulk CSV test lead #415 from website channel.
+Ava,Siddiqui,Founder,Northstar Foods 28,lead.0416.ava@example.com,+8801711000415,UNQUALIFIED,FACEBOOK,92,10000.00,Sample bulk CSV test lead #416 from facebook channel.
+Aarav,Mahmood,Marketing Manager,Metro Builders 28,lead.0417.aarav@example.com,+8801711000416,NEW,REFERRAL,99,10500.00,Sample bulk CSV test lead #417 from referral channel.
+Nadia,Mahmood,IT Director,Crescent Pharma 28,lead.0418.nadia@example.com,+8801711000417,CONTACTED,COLD_CALL,5,11000.00,Sample bulk CSV test lead #418 from cold call channel.
+Tariq,Mahmood,Product Lead,Atlas Manufacturing 28,lead.0419.tariq@example.com,+8801711000418,QUALIFIED,EVENT,12,11500.00,Sample bulk CSV test lead #419 from event channel.
+Farhana,Mahmood,Business Analyst,Nova Energy 28,lead.0420.farhana@example.com,+8801711000419,UNQUALIFIED,OTHER,19,12000.00,Sample bulk CSV test lead #420 from other channel.
+Rashed,Mahmood,VP of Sales,Dhaka Tech 29,lead.0421.rashed@example.com,+8801711000420,NEW,WEBSITE,26,12500.00,Sample bulk CSV test lead #421 from website channel.
+Sadia,Mahmood,Head of Growth,Apex Systems 29,lead.0422.sadia@example.com,+8801711000421,CONTACTED,FACEBOOK,33,13000.00,Sample bulk CSV test lead #422 from facebook channel.
+Imran,Mahmood,Operations Director,Bengal Logistics 29,lead.0423.imran@example.com,+8801711000422,QUALIFIED,REFERRAL,40,13500.00,Sample bulk CSV test lead #423 from referral channel.
+Maliha,Mahmood,CTO,Delta Retail 29,lead.0424.maliha@example.com,+8801711000423,UNQUALIFIED,COLD_CALL,47,14000.00,Sample bulk CSV test lead #424 from cold call channel.
+Tanvir,Mahmood,Procurement Lead,Vertex Cloud 29,lead.0425.tanvir@example.com,+8801711000424,NEW,EVENT,54,14500.00,Sample bulk CSV test lead #425 from event channel.
+Nusrat,Mahmood,Founder,Horizon Labs 29,lead.0426.nusrat@example.com,+8801711000425,CONTACTED,OTHER,61,15000.00,Sample bulk CSV test lead #426 from other channel.
+Kamrul,Mahmood,Marketing Manager,Summit Health 29,lead.0427.kamrul@example.com,+8801711000426,QUALIFIED,WEBSITE,68,15500.00,Sample bulk CSV test lead #427 from website channel.
+Tasnim,Mahmood,IT Director,Beacon Finance 29,lead.0428.tasnim@example.com,+8801711000427,UNQUALIFIED,FACEBOOK,75,16000.00,Sample bulk CSV test lead #428 from facebook channel.
+Mahmud,Mahmood,Product Lead,Orion Digital 29,lead.0429.mahmud@example.com,+8801711000428,NEW,REFERRAL,82,16500.00,Sample bulk CSV test lead #429 from referral channel.
+Samira,Mahmood,Business Analyst,Pulse Commerce 29,lead.0430.samira@example.com,+8801711000429,CONTACTED,COLD_CALL,89,17000.00,Sample bulk CSV test lead #430 from cold call channel.
+Rafiq,Mahmood,VP of Sales,Northstar Foods 29,lead.0431.rafiq@example.com,+8801711000430,QUALIFIED,EVENT,96,17500.00,Sample bulk CSV test lead #431 from event channel.
+Zarin,Mahmood,Head of Growth,Metro Builders 29,lead.0432.zarin@example.com,+8801711000431,UNQUALIFIED,OTHER,2,18000.00,Sample bulk CSV test lead #432 from other channel.
+Arif,Mahmood,Operations Director,Crescent Pharma 29,lead.0433.arif@example.com,+8801711000432,NEW,WEBSITE,9,18500.00,Sample bulk CSV test lead #433 from website channel.
+Lamia,Mahmood,CTO,Atlas Manufacturing 29,lead.0434.lamia@example.com,+8801711000433,CONTACTED,FACEBOOK,16,19000.00,Sample bulk CSV test lead #434 from facebook channel.
+Shafiq,Mahmood,Procurement Lead,Nova Energy 29,lead.0435.shafiq@example.com,+8801711000434,QUALIFIED,REFERRAL,23,19500.00,Sample bulk CSV test lead #435 from referral channel.
+Meher,Mahmood,Founder,Dhaka Tech 30,lead.0436.meher@example.com,+8801711000435,UNQUALIFIED,COLD_CALL,30,20000.00,Sample bulk CSV test lead #436 from cold call channel.
+Sajid,Mahmood,Marketing Manager,Apex Systems 30,lead.0437.sajid@example.com,+8801711000436,NEW,EVENT,37,20500.00,Sample bulk CSV test lead #437 from event channel.
+Anika,Mahmood,IT Director,Bengal Logistics 30,lead.0438.anika@example.com,+8801711000437,CONTACTED,OTHER,44,21000.00,Sample bulk CSV test lead #438 from other channel.
+Fahim,Mahmood,Product Lead,Delta Retail 30,lead.0439.fahim@example.com,+8801711000438,QUALIFIED,WEBSITE,51,21500.00,Sample bulk CSV test lead #439 from website channel.
+Tania,Mahmood,Business Analyst,Vertex Cloud 30,lead.0440.tania@example.com,+8801711000439,UNQUALIFIED,FACEBOOK,58,22000.00,Sample bulk CSV test lead #440 from facebook channel.
+Daniel,Mahmood,VP of Sales,Horizon Labs 30,lead.0441.daniel@example.com,+8801711000440,NEW,REFERRAL,65,22500.00,Sample bulk CSV test lead #441 from referral channel.
+Sophia,Mahmood,Head of Growth,Summit Health 30,lead.0442.sophia@example.com,+8801711000441,CONTACTED,COLD_CALL,72,23000.00,Sample bulk CSV test lead #442 from cold call channel.
+Liam,Mahmood,Operations Director,Beacon Finance 30,lead.0443.liam@example.com,+8801711000442,QUALIFIED,EVENT,79,23500.00,Sample bulk CSV test lead #443 from event channel.
+Olivia,Mahmood,CTO,Orion Digital 30,lead.0444.olivia@example.com,+8801711000443,UNQUALIFIED,OTHER,86,24000.00,Sample bulk CSV test lead #444 from other channel.
+Noah,Mahmood,Procurement Lead,Pulse Commerce 30,lead.0445.noah@example.com,+8801711000444,NEW,WEBSITE,93,24500.00,Sample bulk CSV test lead #445 from website channel.
+Emma,Mahmood,Founder,Northstar Foods 30,lead.0446.emma@example.com,+8801711000445,CONTACTED,FACEBOOK,100,25000.00,Sample bulk CSV test lead #446 from facebook channel.
+Ethan,Mahmood,Marketing Manager,Metro Builders 30,lead.0447.ethan@example.com,+8801711000446,QUALIFIED,REFERRAL,6,25500.00,Sample bulk CSV test lead #447 from referral channel.
+Ava,Mahmood,IT Director,Crescent Pharma 30,lead.0448.ava@example.com,+8801711000447,UNQUALIFIED,COLD_CALL,13,26000.00,Sample bulk CSV test lead #448 from cold call channel.
+Aarav,Ali,Product Lead,Atlas Manufacturing 30,lead.0449.aarav@example.com,+8801711000448,NEW,EVENT,20,26500.00,Sample bulk CSV test lead #449 from event channel.
+Nadia,Ali,Business Analyst,Nova Energy 30,lead.0450.nadia@example.com,+8801711000449,CONTACTED,OTHER,27,27000.00,Sample bulk CSV test lead #450 from other channel.
+Tariq,Ali,VP of Sales,Dhaka Tech 31,lead.0451.tariq@example.com,+8801711000450,QUALIFIED,WEBSITE,34,2500.00,Sample bulk CSV test lead #451 from website channel.
+Farhana,Ali,Head of Growth,Apex Systems 31,lead.0452.farhana@example.com,+8801711000451,UNQUALIFIED,FACEBOOK,41,3000.00,Sample bulk CSV test lead #452 from facebook channel.
+Rashed,Ali,Operations Director,Bengal Logistics 31,lead.0453.rashed@example.com,+8801711000452,NEW,REFERRAL,48,3500.00,Sample bulk CSV test lead #453 from referral channel.
+Sadia,Ali,CTO,Delta Retail 31,lead.0454.sadia@example.com,+8801711000453,CONTACTED,COLD_CALL,55,4000.00,Sample bulk CSV test lead #454 from cold call channel.
+Imran,Ali,Procurement Lead,Vertex Cloud 31,lead.0455.imran@example.com,+8801711000454,QUALIFIED,EVENT,62,4500.00,Sample bulk CSV test lead #455 from event channel.
+Maliha,Ali,Founder,Horizon Labs 31,lead.0456.maliha@example.com,+8801711000455,UNQUALIFIED,OTHER,69,5000.00,Sample bulk CSV test lead #456 from other channel.
+Tanvir,Ali,Marketing Manager,Summit Health 31,lead.0457.tanvir@example.com,+8801711000456,NEW,WEBSITE,76,5500.00,Sample bulk CSV test lead #457 from website channel.
+Nusrat,Ali,IT Director,Beacon Finance 31,lead.0458.nusrat@example.com,+8801711000457,CONTACTED,FACEBOOK,83,6000.00,Sample bulk CSV test lead #458 from facebook channel.
+Kamrul,Ali,Product Lead,Orion Digital 31,lead.0459.kamrul@example.com,+8801711000458,QUALIFIED,REFERRAL,90,6500.00,Sample bulk CSV test lead #459 from referral channel.
+Tasnim,Ali,Business Analyst,Pulse Commerce 31,lead.0460.tasnim@example.com,+8801711000459,UNQUALIFIED,COLD_CALL,97,7000.00,Sample bulk CSV test lead #460 from cold call channel.
+Mahmud,Ali,VP of Sales,Northstar Foods 31,lead.0461.mahmud@example.com,+8801711000460,NEW,EVENT,3,7500.00,Sample bulk CSV test lead #461 from event channel.
+Samira,Ali,Head of Growth,Metro Builders 31,lead.0462.samira@example.com,+8801711000461,CONTACTED,OTHER,10,8000.00,Sample bulk CSV test lead #462 from other channel.
+Rafiq,Ali,Operations Director,Crescent Pharma 31,lead.0463.rafiq@example.com,+8801711000462,QUALIFIED,WEBSITE,17,8500.00,Sample bulk CSV test lead #463 from website channel.
+Zarin,Ali,CTO,Atlas Manufacturing 31,lead.0464.zarin@example.com,+8801711000463,UNQUALIFIED,FACEBOOK,24,9000.00,Sample bulk CSV test lead #464 from facebook channel.
+Arif,Ali,Procurement Lead,Nova Energy 31,lead.0465.arif@example.com,+8801711000464,NEW,REFERRAL,31,9500.00,Sample bulk CSV test lead #465 from referral channel.
+Lamia,Ali,Founder,Dhaka Tech 32,lead.0466.lamia@example.com,+8801711000465,CONTACTED,COLD_CALL,38,10000.00,Sample bulk CSV test lead #466 from cold call channel.
+Shafiq,Ali,Marketing Manager,Apex Systems 32,lead.0467.shafiq@example.com,+8801711000466,QUALIFIED,EVENT,45,10500.00,Sample bulk CSV test lead #467 from event channel.
+Meher,Ali,IT Director,Bengal Logistics 32,lead.0468.meher@example.com,+8801711000467,UNQUALIFIED,OTHER,52,11000.00,Sample bulk CSV test lead #468 from other channel.
+Sajid,Ali,Product Lead,Delta Retail 32,lead.0469.sajid@example.com,+8801711000468,NEW,WEBSITE,59,11500.00,Sample bulk CSV test lead #469 from website channel.
+Anika,Ali,Business Analyst,Vertex Cloud 32,lead.0470.anika@example.com,+8801711000469,CONTACTED,FACEBOOK,66,12000.00,Sample bulk CSV test lead #470 from facebook channel.
+Fahim,Ali,VP of Sales,Horizon Labs 32,lead.0471.fahim@example.com,+8801711000470,QUALIFIED,REFERRAL,73,12500.00,Sample bulk CSV test lead #471 from referral channel.
+Tania,Ali,Head of Growth,Summit Health 32,lead.0472.tania@example.com,+8801711000471,UNQUALIFIED,COLD_CALL,80,13000.00,Sample bulk CSV test lead #472 from cold call channel.
+Daniel,Ali,Operations Director,Beacon Finance 32,lead.0473.daniel@example.com,+8801711000472,NEW,EVENT,87,13500.00,Sample bulk CSV test lead #473 from event channel.
+Sophia,Ali,CTO,Orion Digital 32,lead.0474.sophia@example.com,+8801711000473,CONTACTED,OTHER,94,14000.00,Sample bulk CSV test lead #474 from other channel.
+Liam,Ali,Procurement Lead,Pulse Commerce 32,lead.0475.liam@example.com,+8801711000474,QUALIFIED,WEBSITE,0,14500.00,Sample bulk CSV test lead #475 from website channel.
+Olivia,Ali,Founder,Northstar Foods 32,lead.0476.olivia@example.com,+8801711000475,UNQUALIFIED,FACEBOOK,7,15000.00,Sample bulk CSV test lead #476 from facebook channel.
+Noah,Ali,Marketing Manager,Metro Builders 32,lead.0477.noah@example.com,+8801711000476,NEW,REFERRAL,14,15500.00,Sample bulk CSV test lead #477 from referral channel.
+Emma,Ali,IT Director,Crescent Pharma 32,lead.0478.emma@example.com,+8801711000477,CONTACTED,COLD_CALL,21,16000.00,Sample bulk CSV test lead #478 from cold call channel.
+Ethan,Ali,Product Lead,Atlas Manufacturing 32,lead.0479.ethan@example.com,+8801711000478,QUALIFIED,EVENT,28,16500.00,Sample bulk CSV test lead #479 from event channel.
+Ava,Ali,Business Analyst,Nova Energy 32,lead.0480.ava@example.com,+8801711000479,UNQUALIFIED,OTHER,35,17000.00,Sample bulk CSV test lead #480 from other channel.
+Aarav,Kabir,VP of Sales,Dhaka Tech 33,lead.0481.aarav@example.com,+8801711000480,NEW,WEBSITE,42,17500.00,Sample bulk CSV test lead #481 from website channel.
+Nadia,Kabir,Head of Growth,Apex Systems 33,lead.0482.nadia@example.com,+8801711000481,CONTACTED,FACEBOOK,49,18000.00,Sample bulk CSV test lead #482 from facebook channel.
+Tariq,Kabir,Operations Director,Bengal Logistics 33,lead.0483.tariq@example.com,+8801711000482,QUALIFIED,REFERRAL,56,18500.00,Sample bulk CSV test lead #483 from referral channel.
+Farhana,Kabir,CTO,Delta Retail 33,lead.0484.farhana@example.com,+8801711000483,UNQUALIFIED,COLD_CALL,63,19000.00,Sample bulk CSV test lead #484 from cold call channel.
+Rashed,Kabir,Procurement Lead,Vertex Cloud 33,lead.0485.rashed@example.com,+8801711000484,NEW,EVENT,70,19500.00,Sample bulk CSV test lead #485 from event channel.
+Sadia,Kabir,Founder,Horizon Labs 33,lead.0486.sadia@example.com,+8801711000485,CONTACTED,OTHER,77,20000.00,Sample bulk CSV test lead #486 from other channel.
+Imran,Kabir,Marketing Manager,Summit Health 33,lead.0487.imran@example.com,+8801711000486,QUALIFIED,WEBSITE,84,20500.00,Sample bulk CSV test lead #487 from website channel.
+Maliha,Kabir,IT Director,Beacon Finance 33,lead.0488.maliha@example.com,+8801711000487,UNQUALIFIED,FACEBOOK,91,21000.00,Sample bulk CSV test lead #488 from facebook channel.
+Tanvir,Kabir,Product Lead,Orion Digital 33,lead.0489.tanvir@example.com,+8801711000488,NEW,REFERRAL,98,21500.00,Sample bulk CSV test lead #489 from referral channel.
+Nusrat,Kabir,Business Analyst,Pulse Commerce 33,lead.0490.nusrat@example.com,+8801711000489,CONTACTED,COLD_CALL,4,22000.00,Sample bulk CSV test lead #490 from cold call channel.
+Kamrul,Kabir,VP of Sales,Northstar Foods 33,lead.0491.kamrul@example.com,+8801711000490,QUALIFIED,EVENT,11,22500.00,Sample bulk CSV test lead #491 from event channel.
+Tasnim,Kabir,Head of Growth,Metro Builders 33,lead.0492.tasnim@example.com,+8801711000491,UNQUALIFIED,OTHER,18,23000.00,Sample bulk CSV test lead #492 from other channel.
+Mahmud,Kabir,Operations Director,Crescent Pharma 33,lead.0493.mahmud@example.com,+8801711000492,NEW,WEBSITE,25,23500.00,Sample bulk CSV test lead #493 from website channel.
+Samira,Kabir,CTO,Atlas Manufacturing 33,lead.0494.samira@example.com,+8801711000493,CONTACTED,FACEBOOK,32,24000.00,Sample bulk CSV test lead #494 from facebook channel.
+Rafiq,Kabir,Procurement Lead,Nova Energy 33,lead.0495.rafiq@example.com,+8801711000494,QUALIFIED,REFERRAL,39,24500.00,Sample bulk CSV test lead #495 from referral channel.
+Zarin,Kabir,Founder,Dhaka Tech 34,lead.0496.zarin@example.com,+8801711000495,UNQUALIFIED,COLD_CALL,46,25000.00,Sample bulk CSV test lead #496 from cold call channel.
+Arif,Kabir,Marketing Manager,Apex Systems 34,lead.0497.arif@example.com,+8801711000496,NEW,EVENT,53,25500.00,Sample bulk CSV test lead #497 from event channel.
+Lamia,Kabir,IT Director,Bengal Logistics 34,lead.0498.lamia@example.com,+8801711000497,CONTACTED,OTHER,60,26000.00,Sample bulk CSV test lead #498 from other channel.
+Shafiq,Kabir,Product Lead,Delta Retail 34,lead.0499.shafiq@example.com,+8801711000498,QUALIFIED,WEBSITE,67,26500.00,Sample bulk CSV test lead #499 from website channel.
+Meher,Kabir,Business Analyst,Vertex Cloud 34,lead.0500.meher@example.com,+8801711000499,UNQUALIFIED,FACEBOOK,74,27000.00,Sample bulk CSV test lead #500 from facebook channel.
+Sajid,Kabir,VP of Sales,Horizon Labs 34,lead.0501.sajid@example.com,+8801711000500,NEW,REFERRAL,81,2500.00,Sample bulk CSV test lead #501 from referral channel.
+Anika,Kabir,Head of Growth,Summit Health 34,lead.0502.anika@example.com,+8801711000501,CONTACTED,COLD_CALL,88,3000.00,Sample bulk CSV test lead #502 from cold call channel.
+Fahim,Kabir,Operations Director,Beacon Finance 34,lead.0503.fahim@example.com,+8801711000502,QUALIFIED,EVENT,95,3500.00,Sample bulk CSV test lead #503 from event channel.
+Tania,Kabir,CTO,Orion Digital 34,lead.0504.tania@example.com,+8801711000503,UNQUALIFIED,OTHER,1,4000.00,Sample bulk CSV test lead #504 from other channel.
+Daniel,Kabir,Procurement Lead,Pulse Commerce 34,lead.0505.daniel@example.com,+8801711000504,NEW,WEBSITE,8,4500.00,Sample bulk CSV test lead #505 from website channel.
+Sophia,Kabir,Founder,Northstar Foods 34,lead.0506.sophia@example.com,+8801711000505,CONTACTED,FACEBOOK,15,5000.00,Sample bulk CSV test lead #506 from facebook channel.
+Liam,Kabir,Marketing Manager,Metro Builders 34,lead.0507.liam@example.com,+8801711000506,QUALIFIED,REFERRAL,22,5500.00,Sample bulk CSV test lead #507 from referral channel.
+Olivia,Kabir,IT Director,Crescent Pharma 34,lead.0508.olivia@example.com,+8801711000507,UNQUALIFIED,COLD_CALL,29,6000.00,Sample bulk CSV test lead #508 from cold call channel.
+Noah,Kabir,Product Lead,Atlas Manufacturing 34,lead.0509.noah@example.com,+8801711000508,NEW,EVENT,36,6500.00,Sample bulk CSV test lead #509 from event channel.
+Emma,Kabir,Business Analyst,Nova Energy 34,lead.0510.emma@example.com,+8801711000509,CONTACTED,OTHER,43,7000.00,Sample bulk CSV test lead #510 from other channel.
+Ethan,Kabir,VP of Sales,Dhaka Tech 35,lead.0511.ethan@example.com,+8801711000510,QUALIFIED,WEBSITE,50,7500.00,Sample bulk CSV test lead #511 from website channel.
+Ava,Kabir,Head of Growth,Apex Systems 35,lead.0512.ava@example.com,+8801711000511,UNQUALIFIED,FACEBOOK,57,8000.00,Sample bulk CSV test lead #512 from facebook channel.
+Aarav,Patel,Operations Director,Bengal Logistics 35,lead.0513.aarav@example.com,+8801711000512,NEW,REFERRAL,64,8500.00,Sample bulk CSV test lead #513 from referral channel.
+Nadia,Patel,CTO,Delta Retail 35,lead.0514.nadia@example.com,+8801711000513,CONTACTED,COLD_CALL,71,9000.00,Sample bulk CSV test lead #514 from cold call channel.
+Tariq,Patel,Procurement Lead,Vertex Cloud 35,lead.0515.tariq@example.com,+8801711000514,QUALIFIED,EVENT,78,9500.00,Sample bulk CSV test lead #515 from event channel.
+Farhana,Patel,Founder,Horizon Labs 35,lead.0516.farhana@example.com,+8801711000515,UNQUALIFIED,OTHER,85,10000.00,Sample bulk CSV test lead #516 from other channel.
+Rashed,Patel,Marketing Manager,Summit Health 35,lead.0517.rashed@example.com,+8801711000516,NEW,WEBSITE,92,10500.00,Sample bulk CSV test lead #517 from website channel.
+Sadia,Patel,IT Director,Beacon Finance 35,lead.0518.sadia@example.com,+8801711000517,CONTACTED,FACEBOOK,99,11000.00,Sample bulk CSV test lead #518 from facebook channel.
+Imran,Patel,Product Lead,Orion Digital 35,lead.0519.imran@example.com,+8801711000518,QUALIFIED,REFERRAL,5,11500.00,Sample bulk CSV test lead #519 from referral channel.
+Maliha,Patel,Business Analyst,Pulse Commerce 35,lead.0520.maliha@example.com,+8801711000519,UNQUALIFIED,COLD_CALL,12,12000.00,Sample bulk CSV test lead #520 from cold call channel.
+Tanvir,Patel,VP of Sales,Northstar Foods 35,lead.0521.tanvir@example.com,+8801711000520,NEW,EVENT,19,12500.00,Sample bulk CSV test lead #521 from event channel.
+Nusrat,Patel,Head of Growth,Metro Builders 35,lead.0522.nusrat@example.com,+8801711000521,CONTACTED,OTHER,26,13000.00,Sample bulk CSV test lead #522 from other channel.
+Kamrul,Patel,Operations Director,Crescent Pharma 35,lead.0523.kamrul@example.com,+8801711000522,QUALIFIED,WEBSITE,33,13500.00,Sample bulk CSV test lead #523 from website channel.
+Tasnim,Patel,CTO,Atlas Manufacturing 35,lead.0524.tasnim@example.com,+8801711000523,UNQUALIFIED,FACEBOOK,40,14000.00,Sample bulk CSV test lead #524 from facebook channel.
+Mahmud,Patel,Procurement Lead,Nova Energy 35,lead.0525.mahmud@example.com,+8801711000524,NEW,REFERRAL,47,14500.00,Sample bulk CSV test lead #525 from referral channel.
+Samira,Patel,Founder,Dhaka Tech 36,lead.0526.samira@example.com,+8801711000525,CONTACTED,COLD_CALL,54,15000.00,Sample bulk CSV test lead #526 from cold call channel.
+Rafiq,Patel,Marketing Manager,Apex Systems 36,lead.0527.rafiq@example.com,+8801711000526,QUALIFIED,EVENT,61,15500.00,Sample bulk CSV test lead #527 from event channel.
+Zarin,Patel,IT Director,Bengal Logistics 36,lead.0528.zarin@example.com,+8801711000527,UNQUALIFIED,OTHER,68,16000.00,Sample bulk CSV test lead #528 from other channel.
+Arif,Patel,Product Lead,Delta Retail 36,lead.0529.arif@example.com,+8801711000528,NEW,WEBSITE,75,16500.00,Sample bulk CSV test lead #529 from website channel.
+Lamia,Patel,Business Analyst,Vertex Cloud 36,lead.0530.lamia@example.com,+8801711000529,CONTACTED,FACEBOOK,82,17000.00,Sample bulk CSV test lead #530 from facebook channel.
+Shafiq,Patel,VP of Sales,Horizon Labs 36,lead.0531.shafiq@example.com,+8801711000530,QUALIFIED,REFERRAL,89,17500.00,Sample bulk CSV test lead #531 from referral channel.
+Meher,Patel,Head of Growth,Summit Health 36,lead.0532.meher@example.com,+8801711000531,UNQUALIFIED,COLD_CALL,96,18000.00,Sample bulk CSV test lead #532 from cold call channel.
+Sajid,Patel,Operations Director,Beacon Finance 36,lead.0533.sajid@example.com,+8801711000532,NEW,EVENT,2,18500.00,Sample bulk CSV test lead #533 from event channel.
+Anika,Patel,CTO,Orion Digital 36,lead.0534.anika@example.com,+8801711000533,CONTACTED,OTHER,9,19000.00,Sample bulk CSV test lead #534 from other channel.
+Fahim,Patel,Procurement Lead,Pulse Commerce 36,lead.0535.fahim@example.com,+8801711000534,QUALIFIED,WEBSITE,16,19500.00,Sample bulk CSV test lead #535 from website channel.
+Tania,Patel,Founder,Northstar Foods 36,lead.0536.tania@example.com,+8801711000535,UNQUALIFIED,FACEBOOK,23,20000.00,Sample bulk CSV test lead #536 from facebook channel.
+Daniel,Patel,Marketing Manager,Metro Builders 36,lead.0537.daniel@example.com,+8801711000536,NEW,REFERRAL,30,20500.00,Sample bulk CSV test lead #537 from referral channel.
+Sophia,Patel,IT Director,Crescent Pharma 36,lead.0538.sophia@example.com,+8801711000537,CONTACTED,COLD_CALL,37,21000.00,Sample bulk CSV test lead #538 from cold call channel.
+Liam,Patel,Product Lead,Atlas Manufacturing 36,lead.0539.liam@example.com,+8801711000538,QUALIFIED,EVENT,44,21500.00,Sample bulk CSV test lead #539 from event channel.
+Olivia,Patel,Business Analyst,Nova Energy 36,lead.0540.olivia@example.com,+8801711000539,UNQUALIFIED,OTHER,51,22000.00,Sample bulk CSV test lead #540 from other channel.
+Noah,Patel,VP of Sales,Dhaka Tech 37,lead.0541.noah@example.com,+8801711000540,NEW,WEBSITE,58,22500.00,Sample bulk CSV test lead #541 from website channel.
+Emma,Patel,Head of Growth,Apex Systems 37,lead.0542.emma@example.com,+8801711000541,CONTACTED,FACEBOOK,65,23000.00,Sample bulk CSV test lead #542 from facebook channel.
+Ethan,Patel,Operations Director,Bengal Logistics 37,lead.0543.ethan@example.com,+8801711000542,QUALIFIED,REFERRAL,72,23500.00,Sample bulk CSV test lead #543 from referral channel.
+Ava,Patel,CTO,Delta Retail 37,lead.0544.ava@example.com,+8801711000543,UNQUALIFIED,COLD_CALL,79,24000.00,Sample bulk CSV test lead #544 from cold call channel.
+Aarav,Shah,Procurement Lead,Vertex Cloud 37,lead.0545.aarav@example.com,+8801711000544,NEW,EVENT,86,24500.00,Sample bulk CSV test lead #545 from event channel.
+Nadia,Shah,Founder,Horizon Labs 37,lead.0546.nadia@example.com,+8801711000545,CONTACTED,OTHER,93,25000.00,Sample bulk CSV test lead #546 from other channel.
+Tariq,Shah,Marketing Manager,Summit Health 37,lead.0547.tariq@example.com,+8801711000546,QUALIFIED,WEBSITE,100,25500.00,Sample bulk CSV test lead #547 from website channel.
+Farhana,Shah,IT Director,Beacon Finance 37,lead.0548.farhana@example.com,+8801711000547,UNQUALIFIED,FACEBOOK,6,26000.00,Sample bulk CSV test lead #548 from facebook channel.
+Rashed,Shah,Product Lead,Orion Digital 37,lead.0549.rashed@example.com,+8801711000548,NEW,REFERRAL,13,26500.00,Sample bulk CSV test lead #549 from referral channel.
+Sadia,Shah,Business Analyst,Pulse Commerce 37,lead.0550.sadia@example.com,+8801711000549,CONTACTED,COLD_CALL,20,27000.00,Sample bulk CSV test lead #550 from cold call channel.
+Imran,Shah,VP of Sales,Northstar Foods 37,lead.0551.imran@example.com,+8801711000550,QUALIFIED,EVENT,27,2500.00,Sample bulk CSV test lead #551 from event channel.
+Maliha,Shah,Head of Growth,Metro Builders 37,lead.0552.maliha@example.com,+8801711000551,UNQUALIFIED,OTHER,34,3000.00,Sample bulk CSV test lead #552 from other channel.
+Tanvir,Shah,Operations Director,Crescent Pharma 37,lead.0553.tanvir@example.com,+8801711000552,NEW,WEBSITE,41,3500.00,Sample bulk CSV test lead #553 from website channel.
+Nusrat,Shah,CTO,Atlas Manufacturing 37,lead.0554.nusrat@example.com,+8801711000553,CONTACTED,FACEBOOK,48,4000.00,Sample bulk CSV test lead #554 from facebook channel.
+Kamrul,Shah,Procurement Lead,Nova Energy 37,lead.0555.kamrul@example.com,+8801711000554,QUALIFIED,REFERRAL,55,4500.00,Sample bulk CSV test lead #555 from referral channel.
+Tasnim,Shah,Founder,Dhaka Tech 38,lead.0556.tasnim@example.com,+8801711000555,UNQUALIFIED,COLD_CALL,62,5000.00,Sample bulk CSV test lead #556 from cold call channel.
+Mahmud,Shah,Marketing Manager,Apex Systems 38,lead.0557.mahmud@example.com,+8801711000556,NEW,EVENT,69,5500.00,Sample bulk CSV test lead #557 from event channel.
+Samira,Shah,IT Director,Bengal Logistics 38,lead.0558.samira@example.com,+8801711000557,CONTACTED,OTHER,76,6000.00,Sample bulk CSV test lead #558 from other channel.
+Rafiq,Shah,Product Lead,Delta Retail 38,lead.0559.rafiq@example.com,+8801711000558,QUALIFIED,WEBSITE,83,6500.00,Sample bulk CSV test lead #559 from website channel.
+Zarin,Shah,Business Analyst,Vertex Cloud 38,lead.0560.zarin@example.com,+8801711000559,UNQUALIFIED,FACEBOOK,90,7000.00,Sample bulk CSV test lead #560 from facebook channel.
+Arif,Shah,VP of Sales,Horizon Labs 38,lead.0561.arif@example.com,+8801711000560,NEW,REFERRAL,97,7500.00,Sample bulk CSV test lead #561 from referral channel.
+Lamia,Shah,Head of Growth,Summit Health 38,lead.0562.lamia@example.com,+8801711000561,CONTACTED,COLD_CALL,3,8000.00,Sample bulk CSV test lead #562 from cold call channel.
+Shafiq,Shah,Operations Director,Beacon Finance 38,lead.0563.shafiq@example.com,+8801711000562,QUALIFIED,EVENT,10,8500.00,Sample bulk CSV test lead #563 from event channel.
+Meher,Shah,CTO,Orion Digital 38,lead.0564.meher@example.com,+8801711000563,UNQUALIFIED,OTHER,17,9000.00,Sample bulk CSV test lead #564 from other channel.
+Sajid,Shah,Procurement Lead,Pulse Commerce 38,lead.0565.sajid@example.com,+8801711000564,NEW,WEBSITE,24,9500.00,Sample bulk CSV test lead #565 from website channel.
+Anika,Shah,Founder,Northstar Foods 38,lead.0566.anika@example.com,+8801711000565,CONTACTED,FACEBOOK,31,10000.00,Sample bulk CSV test lead #566 from facebook channel.
+Fahim,Shah,Marketing Manager,Metro Builders 38,lead.0567.fahim@example.com,+8801711000566,QUALIFIED,REFERRAL,38,10500.00,Sample bulk CSV test lead #567 from referral channel.
+Tania,Shah,IT Director,Crescent Pharma 38,lead.0568.tania@example.com,+8801711000567,UNQUALIFIED,COLD_CALL,45,11000.00,Sample bulk CSV test lead #568 from cold call channel.
+Daniel,Shah,Product Lead,Atlas Manufacturing 38,lead.0569.daniel@example.com,+8801711000568,NEW,EVENT,52,11500.00,Sample bulk CSV test lead #569 from event channel.
+Sophia,Shah,Business Analyst,Nova Energy 38,lead.0570.sophia@example.com,+8801711000569,CONTACTED,OTHER,59,12000.00,Sample bulk CSV test lead #570 from other channel.
+Liam,Shah,VP of Sales,Dhaka Tech 39,lead.0571.liam@example.com,+8801711000570,QUALIFIED,WEBSITE,66,12500.00,Sample bulk CSV test lead #571 from website channel.
+Olivia,Shah,Head of Growth,Apex Systems 39,lead.0572.olivia@example.com,+8801711000571,UNQUALIFIED,FACEBOOK,73,13000.00,Sample bulk CSV test lead #572 from facebook channel.
+Noah,Shah,Operations Director,Bengal Logistics 39,lead.0573.noah@example.com,+8801711000572,NEW,REFERRAL,80,13500.00,Sample bulk CSV test lead #573 from referral channel.
+Emma,Shah,CTO,Delta Retail 39,lead.0574.emma@example.com,+8801711000573,CONTACTED,COLD_CALL,87,14000.00,Sample bulk CSV test lead #574 from cold call channel.
+Ethan,Shah,Procurement Lead,Vertex Cloud 39,lead.0575.ethan@example.com,+8801711000574,QUALIFIED,EVENT,94,14500.00,Sample bulk CSV test lead #575 from event channel.
+Ava,Shah,Founder,Horizon Labs 39,lead.0576.ava@example.com,+8801711000575,UNQUALIFIED,OTHER,0,15000.00,Sample bulk CSV test lead #576 from other channel.
+Aarav,Mehta,Marketing Manager,Summit Health 39,lead.0577.aarav@example.com,+8801711000576,NEW,WEBSITE,7,15500.00,Sample bulk CSV test lead #577 from website channel.
+Nadia,Mehta,IT Director,Beacon Finance 39,lead.0578.nadia@example.com,+8801711000577,CONTACTED,FACEBOOK,14,16000.00,Sample bulk CSV test lead #578 from facebook channel.
+Tariq,Mehta,Product Lead,Orion Digital 39,lead.0579.tariq@example.com,+8801711000578,QUALIFIED,REFERRAL,21,16500.00,Sample bulk CSV test lead #579 from referral channel.
+Farhana,Mehta,Business Analyst,Pulse Commerce 39,lead.0580.farhana@example.com,+8801711000579,UNQUALIFIED,COLD_CALL,28,17000.00,Sample bulk CSV test lead #580 from cold call channel.
+Rashed,Mehta,VP of Sales,Northstar Foods 39,lead.0581.rashed@example.com,+8801711000580,NEW,EVENT,35,17500.00,Sample bulk CSV test lead #581 from event channel.
+Sadia,Mehta,Head of Growth,Metro Builders 39,lead.0582.sadia@example.com,+8801711000581,CONTACTED,OTHER,42,18000.00,Sample bulk CSV test lead #582 from other channel.
+Imran,Mehta,Operations Director,Crescent Pharma 39,lead.0583.imran@example.com,+8801711000582,QUALIFIED,WEBSITE,49,18500.00,Sample bulk CSV test lead #583 from website channel.
+Maliha,Mehta,CTO,Atlas Manufacturing 39,lead.0584.maliha@example.com,+8801711000583,UNQUALIFIED,FACEBOOK,56,19000.00,Sample bulk CSV test lead #584 from facebook channel.
+Tanvir,Mehta,Procurement Lead,Nova Energy 39,lead.0585.tanvir@example.com,+8801711000584,NEW,REFERRAL,63,19500.00,Sample bulk CSV test lead #585 from referral channel.
+Nusrat,Mehta,Founder,Dhaka Tech 40,lead.0586.nusrat@example.com,+8801711000585,CONTACTED,COLD_CALL,70,20000.00,Sample bulk CSV test lead #586 from cold call channel.
+Kamrul,Mehta,Marketing Manager,Apex Systems 40,lead.0587.kamrul@example.com,+8801711000586,QUALIFIED,EVENT,77,20500.00,Sample bulk CSV test lead #587 from event channel.
+Tasnim,Mehta,IT Director,Bengal Logistics 40,lead.0588.tasnim@example.com,+8801711000587,UNQUALIFIED,OTHER,84,21000.00,Sample bulk CSV test lead #588 from other channel.
+Mahmud,Mehta,Product Lead,Delta Retail 40,lead.0589.mahmud@example.com,+8801711000588,NEW,WEBSITE,91,21500.00,Sample bulk CSV test lead #589 from website channel.
+Samira,Mehta,Business Analyst,Vertex Cloud 40,lead.0590.samira@example.com,+8801711000589,CONTACTED,FACEBOOK,98,22000.00,Sample bulk CSV test lead #590 from facebook channel.
+Rafiq,Mehta,VP of Sales,Horizon Labs 40,lead.0591.rafiq@example.com,+8801711000590,QUALIFIED,REFERRAL,4,22500.00,Sample bulk CSV test lead #591 from referral channel.
+Zarin,Mehta,Head of Growth,Summit Health 40,lead.0592.zarin@example.com,+8801711000591,UNQUALIFIED,COLD_CALL,11,23000.00,Sample bulk CSV test lead #592 from cold call channel.
+Arif,Mehta,Operations Director,Beacon Finance 40,lead.0593.arif@example.com,+8801711000592,NEW,EVENT,18,23500.00,Sample bulk CSV test lead #593 from event channel.
+Lamia,Mehta,CTO,Orion Digital 40,lead.0594.lamia@example.com,+8801711000593,CONTACTED,OTHER,25,24000.00,Sample bulk CSV test lead #594 from other channel.
+Shafiq,Mehta,Procurement Lead,Pulse Commerce 40,lead.0595.shafiq@example.com,+8801711000594,QUALIFIED,WEBSITE,32,24500.00,Sample bulk CSV test lead #595 from website channel.
+Meher,Mehta,Founder,Northstar Foods 40,lead.0596.meher@example.com,+8801711000595,UNQUALIFIED,FACEBOOK,39,25000.00,Sample bulk CSV test lead #596 from facebook channel.
+Sajid,Mehta,Marketing Manager,Metro Builders 40,lead.0597.sajid@example.com,+8801711000596,NEW,REFERRAL,46,25500.00,Sample bulk CSV test lead #597 from referral channel.
+Anika,Mehta,IT Director,Crescent Pharma 40,lead.0598.anika@example.com,+8801711000597,CONTACTED,COLD_CALL,53,26000.00,Sample bulk CSV test lead #598 from cold call channel.
+Fahim,Mehta,Product Lead,Atlas Manufacturing 40,lead.0599.fahim@example.com,+8801711000598,QUALIFIED,EVENT,60,26500.00,Sample bulk CSV test lead #599 from event channel.
+Tania,Mehta,Business Analyst,Nova Energy 40,lead.0600.tania@example.com,+8801711000599,UNQUALIFIED,OTHER,67,27000.00,Sample bulk CSV test lead #600 from other channel.
+Daniel,Mehta,VP of Sales,Dhaka Tech 41,lead.0601.daniel@example.com,+8801711000600,NEW,WEBSITE,74,2500.00,Sample bulk CSV test lead #601 from website channel.
+Sophia,Mehta,Head of Growth,Apex Systems 41,lead.0602.sophia@example.com,+8801711000601,CONTACTED,FACEBOOK,81,3000.00,Sample bulk CSV test lead #602 from facebook channel.
+Liam,Mehta,Operations Director,Bengal Logistics 41,lead.0603.liam@example.com,+8801711000602,QUALIFIED,REFERRAL,88,3500.00,Sample bulk CSV test lead #603 from referral channel.
+Olivia,Mehta,CTO,Delta Retail 41,lead.0604.olivia@example.com,+8801711000603,UNQUALIFIED,COLD_CALL,95,4000.00,Sample bulk CSV test lead #604 from cold call channel.
+Noah,Mehta,Procurement Lead,Vertex Cloud 41,lead.0605.noah@example.com,+8801711000604,NEW,EVENT,1,4500.00,Sample bulk CSV test lead #605 from event channel.
+Emma,Mehta,Founder,Horizon Labs 41,lead.0606.emma@example.com,+8801711000605,CONTACTED,OTHER,8,5000.00,Sample bulk CSV test lead #606 from other channel.
+Ethan,Mehta,Marketing Manager,Summit Health 41,lead.0607.ethan@example.com,+8801711000606,QUALIFIED,WEBSITE,15,5500.00,Sample bulk CSV test lead #607 from website channel.
+Ava,Mehta,IT Director,Beacon Finance 41,lead.0608.ava@example.com,+8801711000607,UNQUALIFIED,FACEBOOK,22,6000.00,Sample bulk CSV test lead #608 from facebook channel.
+Aarav,Kapoor,Product Lead,Orion Digital 41,lead.0609.aarav@example.com,+8801711000608,NEW,REFERRAL,29,6500.00,Sample bulk CSV test lead #609 from referral channel.
+Nadia,Kapoor,Business Analyst,Pulse Commerce 41,lead.0610.nadia@example.com,+8801711000609,CONTACTED,COLD_CALL,36,7000.00,Sample bulk CSV test lead #610 from cold call channel.
+Tariq,Kapoor,VP of Sales,Northstar Foods 41,lead.0611.tariq@example.com,+8801711000610,QUALIFIED,EVENT,43,7500.00,Sample bulk CSV test lead #611 from event channel.
+Farhana,Kapoor,Head of Growth,Metro Builders 41,lead.0612.farhana@example.com,+8801711000611,UNQUALIFIED,OTHER,50,8000.00,Sample bulk CSV test lead #612 from other channel.
+Rashed,Kapoor,Operations Director,Crescent Pharma 41,lead.0613.rashed@example.com,+8801711000612,NEW,WEBSITE,57,8500.00,Sample bulk CSV test lead #613 from website channel.
+Sadia,Kapoor,CTO,Atlas Manufacturing 41,lead.0614.sadia@example.com,+8801711000613,CONTACTED,FACEBOOK,64,9000.00,Sample bulk CSV test lead #614 from facebook channel.
+Imran,Kapoor,Procurement Lead,Nova Energy 41,lead.0615.imran@example.com,+8801711000614,QUALIFIED,REFERRAL,71,9500.00,Sample bulk CSV test lead #615 from referral channel.
+Maliha,Kapoor,Founder,Dhaka Tech 42,lead.0616.maliha@example.com,+8801711000615,UNQUALIFIED,COLD_CALL,78,10000.00,Sample bulk CSV test lead #616 from cold call channel.
+Tanvir,Kapoor,Marketing Manager,Apex Systems 42,lead.0617.tanvir@example.com,+8801711000616,NEW,EVENT,85,10500.00,Sample bulk CSV test lead #617 from event channel.
+Nusrat,Kapoor,IT Director,Bengal Logistics 42,lead.0618.nusrat@example.com,+8801711000617,CONTACTED,OTHER,92,11000.00,Sample bulk CSV test lead #618 from other channel.
+Kamrul,Kapoor,Product Lead,Delta Retail 42,lead.0619.kamrul@example.com,+8801711000618,QUALIFIED,WEBSITE,99,11500.00,Sample bulk CSV test lead #619 from website channel.
+Tasnim,Kapoor,Business Analyst,Vertex Cloud 42,lead.0620.tasnim@example.com,+8801711000619,UNQUALIFIED,FACEBOOK,5,12000.00,Sample bulk CSV test lead #620 from facebook channel.
+Mahmud,Kapoor,VP of Sales,Horizon Labs 42,lead.0621.mahmud@example.com,+8801711000620,NEW,REFERRAL,12,12500.00,Sample bulk CSV test lead #621 from referral channel.
+Samira,Kapoor,Head of Growth,Summit Health 42,lead.0622.samira@example.com,+8801711000621,CONTACTED,COLD_CALL,19,13000.00,Sample bulk CSV test lead #622 from cold call channel.
+Rafiq,Kapoor,Operations Director,Beacon Finance 42,lead.0623.rafiq@example.com,+8801711000622,QUALIFIED,EVENT,26,13500.00,Sample bulk CSV test lead #623 from event channel.
+Zarin,Kapoor,CTO,Orion Digital 42,lead.0624.zarin@example.com,+8801711000623,UNQUALIFIED,OTHER,33,14000.00,Sample bulk CSV test lead #624 from other channel.
+Arif,Kapoor,Procurement Lead,Pulse Commerce 42,lead.0625.arif@example.com,+8801711000624,NEW,WEBSITE,40,14500.00,Sample bulk CSV test lead #625 from website channel.
+Lamia,Kapoor,Founder,Northstar Foods 42,lead.0626.lamia@example.com,+8801711000625,CONTACTED,FACEBOOK,47,15000.00,Sample bulk CSV test lead #626 from facebook channel.
+Shafiq,Kapoor,Marketing Manager,Metro Builders 42,lead.0627.shafiq@example.com,+8801711000626,QUALIFIED,REFERRAL,54,15500.00,Sample bulk CSV test lead #627 from referral channel.
+Meher,Kapoor,IT Director,Crescent Pharma 42,lead.0628.meher@example.com,+8801711000627,UNQUALIFIED,COLD_CALL,61,16000.00,Sample bulk CSV test lead #628 from cold call channel.
+Sajid,Kapoor,Product Lead,Atlas Manufacturing 42,lead.0629.sajid@example.com,+8801711000628,NEW,EVENT,68,16500.00,Sample bulk CSV test lead #629 from event channel.
+Anika,Kapoor,Business Analyst,Nova Energy 42,lead.0630.anika@example.com,+8801711000629,CONTACTED,OTHER,75,17000.00,Sample bulk CSV test lead #630 from other channel.
+Fahim,Kapoor,VP of Sales,Dhaka Tech 43,lead.0631.fahim@example.com,+8801711000630,QUALIFIED,WEBSITE,82,17500.00,Sample bulk CSV test lead #631 from website channel.
+Tania,Kapoor,Head of Growth,Apex Systems 43,lead.0632.tania@example.com,+8801711000631,UNQUALIFIED,FACEBOOK,89,18000.00,Sample bulk CSV test lead #632 from facebook channel.
+Daniel,Kapoor,Operations Director,Bengal Logistics 43,lead.0633.daniel@example.com,+8801711000632,NEW,REFERRAL,96,18500.00,Sample bulk CSV test lead #633 from referral channel.
+Sophia,Kapoor,CTO,Delta Retail 43,lead.0634.sophia@example.com,+8801711000633,CONTACTED,COLD_CALL,2,19000.00,Sample bulk CSV test lead #634 from cold call channel.
+Liam,Kapoor,Procurement Lead,Vertex Cloud 43,lead.0635.liam@example.com,+8801711000634,QUALIFIED,EVENT,9,19500.00,Sample bulk CSV test lead #635 from event channel.
+Olivia,Kapoor,Founder,Horizon Labs 43,lead.0636.olivia@example.com,+8801711000635,UNQUALIFIED,OTHER,16,20000.00,Sample bulk CSV test lead #636 from other channel.
+Noah,Kapoor,Marketing Manager,Summit Health 43,lead.0637.noah@example.com,+8801711000636,NEW,WEBSITE,23,20500.00,Sample bulk CSV test lead #637 from website channel.
+Emma,Kapoor,IT Director,Beacon Finance 43,lead.0638.emma@example.com,+8801711000637,CONTACTED,FACEBOOK,30,21000.00,Sample bulk CSV test lead #638 from facebook channel.
+Ethan,Kapoor,Product Lead,Orion Digital 43,lead.0639.ethan@example.com,+8801711000638,QUALIFIED,REFERRAL,37,21500.00,Sample bulk CSV test lead #639 from referral channel.
+Ava,Kapoor,Business Analyst,Pulse Commerce 43,lead.0640.ava@example.com,+8801711000639,UNQUALIFIED,COLD_CALL,44,22000.00,Sample bulk CSV test lead #640 from cold call channel.
+Aarav,Miller,VP of Sales,Northstar Foods 43,lead.0641.aarav@example.com,+8801711000640,NEW,EVENT,51,22500.00,Sample bulk CSV test lead #641 from event channel.
+Nadia,Miller,Head of Growth,Metro Builders 43,lead.0642.nadia@example.com,+8801711000641,CONTACTED,OTHER,58,23000.00,Sample bulk CSV test lead #642 from other channel.
+Tariq,Miller,Operations Director,Crescent Pharma 43,lead.0643.tariq@example.com,+8801711000642,QUALIFIED,WEBSITE,65,23500.00,Sample bulk CSV test lead #643 from website channel.
+Farhana,Miller,CTO,Atlas Manufacturing 43,lead.0644.farhana@example.com,+8801711000643,UNQUALIFIED,FACEBOOK,72,24000.00,Sample bulk CSV test lead #644 from facebook channel.
+Rashed,Miller,Procurement Lead,Nova Energy 43,lead.0645.rashed@example.com,+8801711000644,NEW,REFERRAL,79,24500.00,Sample bulk CSV test lead #645 from referral channel.
+Sadia,Miller,Founder,Dhaka Tech 44,lead.0646.sadia@example.com,+8801711000645,CONTACTED,COLD_CALL,86,25000.00,Sample bulk CSV test lead #646 from cold call channel.
+Imran,Miller,Marketing Manager,Apex Systems 44,lead.0647.imran@example.com,+8801711000646,QUALIFIED,EVENT,93,25500.00,Sample bulk CSV test lead #647 from event channel.
+Maliha,Miller,IT Director,Bengal Logistics 44,lead.0648.maliha@example.com,+8801711000647,UNQUALIFIED,OTHER,100,26000.00,Sample bulk CSV test lead #648 from other channel.
+Tanvir,Miller,Product Lead,Delta Retail 44,lead.0649.tanvir@example.com,+8801711000648,NEW,WEBSITE,6,26500.00,Sample bulk CSV test lead #649 from website channel.
+Nusrat,Miller,Business Analyst,Vertex Cloud 44,lead.0650.nusrat@example.com,+8801711000649,CONTACTED,FACEBOOK,13,27000.00,Sample bulk CSV test lead #650 from facebook channel.
+Kamrul,Miller,VP of Sales,Horizon Labs 44,lead.0651.kamrul@example.com,+8801711000650,QUALIFIED,REFERRAL,20,2500.00,Sample bulk CSV test lead #651 from referral channel.
+Tasnim,Miller,Head of Growth,Summit Health 44,lead.0652.tasnim@example.com,+8801711000651,UNQUALIFIED,COLD_CALL,27,3000.00,Sample bulk CSV test lead #652 from cold call channel.
+Mahmud,Miller,Operations Director,Beacon Finance 44,lead.0653.mahmud@example.com,+8801711000652,NEW,EVENT,34,3500.00,Sample bulk CSV test lead #653 from event channel.
+Samira,Miller,CTO,Orion Digital 44,lead.0654.samira@example.com,+8801711000653,CONTACTED,OTHER,41,4000.00,Sample bulk CSV test lead #654 from other channel.
+Rafiq,Miller,Procurement Lead,Pulse Commerce 44,lead.0655.rafiq@example.com,+8801711000654,QUALIFIED,WEBSITE,48,4500.00,Sample bulk CSV test lead #655 from website channel.
+Zarin,Miller,Founder,Northstar Foods 44,lead.0656.zarin@example.com,+8801711000655,UNQUALIFIED,FACEBOOK,55,5000.00,Sample bulk CSV test lead #656 from facebook channel.
+Arif,Miller,Marketing Manager,Metro Builders 44,lead.0657.arif@example.com,+8801711000656,NEW,REFERRAL,62,5500.00,Sample bulk CSV test lead #657 from referral channel.
+Lamia,Miller,IT Director,Crescent Pharma 44,lead.0658.lamia@example.com,+8801711000657,CONTACTED,COLD_CALL,69,6000.00,Sample bulk CSV test lead #658 from cold call channel.
+Shafiq,Miller,Product Lead,Atlas Manufacturing 44,lead.0659.shafiq@example.com,+8801711000658,QUALIFIED,EVENT,76,6500.00,Sample bulk CSV test lead #659 from event channel.
+Meher,Miller,Business Analyst,Nova Energy 44,lead.0660.meher@example.com,+8801711000659,UNQUALIFIED,OTHER,83,7000.00,Sample bulk CSV test lead #660 from other channel.
+Sajid,Miller,VP of Sales,Dhaka Tech 45,lead.0661.sajid@example.com,+8801711000660,NEW,WEBSITE,90,7500.00,Sample bulk CSV test lead #661 from website channel.
+Anika,Miller,Head of Growth,Apex Systems 45,lead.0662.anika@example.com,+8801711000661,CONTACTED,FACEBOOK,97,8000.00,Sample bulk CSV test lead #662 from facebook channel.
+Fahim,Miller,Operations Director,Bengal Logistics 45,lead.0663.fahim@example.com,+8801711000662,QUALIFIED,REFERRAL,3,8500.00,Sample bulk CSV test lead #663 from referral channel.
+Tania,Miller,CTO,Delta Retail 45,lead.0664.tania@example.com,+8801711000663,UNQUALIFIED,COLD_CALL,10,9000.00,Sample bulk CSV test lead #664 from cold call channel.
+Daniel,Miller,Procurement Lead,Vertex Cloud 45,lead.0665.daniel@example.com,+8801711000664,NEW,EVENT,17,9500.00,Sample bulk CSV test lead #665 from event channel.
+Sophia,Miller,Founder,Horizon Labs 45,lead.0666.sophia@example.com,+8801711000665,CONTACTED,OTHER,24,10000.00,Sample bulk CSV test lead #666 from other channel.
+Liam,Miller,Marketing Manager,Summit Health 45,lead.0667.liam@example.com,+8801711000666,QUALIFIED,WEBSITE,31,10500.00,Sample bulk CSV test lead #667 from website channel.
+Olivia,Miller,IT Director,Beacon Finance 45,lead.0668.olivia@example.com,+8801711000667,UNQUALIFIED,FACEBOOK,38,11000.00,Sample bulk CSV test lead #668 from facebook channel.
+Noah,Miller,Product Lead,Orion Digital 45,lead.0669.noah@example.com,+8801711000668,NEW,REFERRAL,45,11500.00,Sample bulk CSV test lead #669 from referral channel.
+Emma,Miller,Business Analyst,Pulse Commerce 45,lead.0670.emma@example.com,+8801711000669,CONTACTED,COLD_CALL,52,12000.00,Sample bulk CSV test lead #670 from cold call channel.
+Ethan,Miller,VP of Sales,Northstar Foods 45,lead.0671.ethan@example.com,+8801711000670,QUALIFIED,EVENT,59,12500.00,Sample bulk CSV test lead #671 from event channel.
+Ava,Miller,Head of Growth,Metro Builders 45,lead.0672.ava@example.com,+8801711000671,UNQUALIFIED,OTHER,66,13000.00,Sample bulk CSV test lead #672 from other channel.
+Aarav,Carter,Operations Director,Crescent Pharma 45,lead.0673.aarav@example.com,+8801711000672,NEW,WEBSITE,73,13500.00,Sample bulk CSV test lead #673 from website channel.
+Nadia,Carter,CTO,Atlas Manufacturing 45,lead.0674.nadia@example.com,+8801711000673,CONTACTED,FACEBOOK,80,14000.00,Sample bulk CSV test lead #674 from facebook channel.
+Tariq,Carter,Procurement Lead,Nova Energy 45,lead.0675.tariq@example.com,+8801711000674,QUALIFIED,REFERRAL,87,14500.00,Sample bulk CSV test lead #675 from referral channel.
+Farhana,Carter,Founder,Dhaka Tech 46,lead.0676.farhana@example.com,+8801711000675,UNQUALIFIED,COLD_CALL,94,15000.00,Sample bulk CSV test lead #676 from cold call channel.
+Rashed,Carter,Marketing Manager,Apex Systems 46,lead.0677.rashed@example.com,+8801711000676,NEW,EVENT,0,15500.00,Sample bulk CSV test lead #677 from event channel.
+Sadia,Carter,IT Director,Bengal Logistics 46,lead.0678.sadia@example.com,+8801711000677,CONTACTED,OTHER,7,16000.00,Sample bulk CSV test lead #678 from other channel.
+Imran,Carter,Product Lead,Delta Retail 46,lead.0679.imran@example.com,+8801711000678,QUALIFIED,WEBSITE,14,16500.00,Sample bulk CSV test lead #679 from website channel.
+Maliha,Carter,Business Analyst,Vertex Cloud 46,lead.0680.maliha@example.com,+8801711000679,UNQUALIFIED,FACEBOOK,21,17000.00,Sample bulk CSV test lead #680 from facebook channel.
+Tanvir,Carter,VP of Sales,Horizon Labs 46,lead.0681.tanvir@example.com,+8801711000680,NEW,REFERRAL,28,17500.00,Sample bulk CSV test lead #681 from referral channel.
+Nusrat,Carter,Head of Growth,Summit Health 46,lead.0682.nusrat@example.com,+8801711000681,CONTACTED,COLD_CALL,35,18000.00,Sample bulk CSV test lead #682 from cold call channel.
+Kamrul,Carter,Operations Director,Beacon Finance 46,lead.0683.kamrul@example.com,+8801711000682,QUALIFIED,EVENT,42,18500.00,Sample bulk CSV test lead #683 from event channel.
+Tasnim,Carter,CTO,Orion Digital 46,lead.0684.tasnim@example.com,+8801711000683,UNQUALIFIED,OTHER,49,19000.00,Sample bulk CSV test lead #684 from other channel.
+Mahmud,Carter,Procurement Lead,Pulse Commerce 46,lead.0685.mahmud@example.com,+8801711000684,NEW,WEBSITE,56,19500.00,Sample bulk CSV test lead #685 from website channel.
+Samira,Carter,Founder,Northstar Foods 46,lead.0686.samira@example.com,+8801711000685,CONTACTED,FACEBOOK,63,20000.00,Sample bulk CSV test lead #686 from facebook channel.
+Rafiq,Carter,Marketing Manager,Metro Builders 46,lead.0687.rafiq@example.com,+8801711000686,QUALIFIED,REFERRAL,70,20500.00,Sample bulk CSV test lead #687 from referral channel.
+Zarin,Carter,IT Director,Crescent Pharma 46,lead.0688.zarin@example.com,+8801711000687,UNQUALIFIED,COLD_CALL,77,21000.00,Sample bulk CSV test lead #688 from cold call channel.
+Arif,Carter,Product Lead,Atlas Manufacturing 46,lead.0689.arif@example.com,+8801711000688,NEW,EVENT,84,21500.00,Sample bulk CSV test lead #689 from event channel.
+Lamia,Carter,Business Analyst,Nova Energy 46,lead.0690.lamia@example.com,+8801711000689,CONTACTED,OTHER,91,22000.00,Sample bulk CSV test lead #690 from other channel.
+Shafiq,Carter,VP of Sales,Dhaka Tech 47,lead.0691.shafiq@example.com,+8801711000690,QUALIFIED,WEBSITE,98,22500.00,Sample bulk CSV test lead #691 from website channel.
+Meher,Carter,Head of Growth,Apex Systems 47,lead.0692.meher@example.com,+8801711000691,UNQUALIFIED,FACEBOOK,4,23000.00,Sample bulk CSV test lead #692 from facebook channel.
+Sajid,Carter,Operations Director,Bengal Logistics 47,lead.0693.sajid@example.com,+8801711000692,NEW,REFERRAL,11,23500.00,Sample bulk CSV test lead #693 from referral channel.
+Anika,Carter,CTO,Delta Retail 47,lead.0694.anika@example.com,+8801711000693,CONTACTED,COLD_CALL,18,24000.00,Sample bulk CSV test lead #694 from cold call channel.
+Fahim,Carter,Procurement Lead,Vertex Cloud 47,lead.0695.fahim@example.com,+8801711000694,QUALIFIED,EVENT,25,24500.00,Sample bulk CSV test lead #695 from event channel.
+Tania,Carter,Founder,Horizon Labs 47,lead.0696.tania@example.com,+8801711000695,UNQUALIFIED,OTHER,32,25000.00,Sample bulk CSV test lead #696 from other channel.
+Daniel,Carter,Marketing Manager,Summit Health 47,lead.0697.daniel@example.com,+8801711000696,NEW,WEBSITE,39,25500.00,Sample bulk CSV test lead #697 from website channel.
+Sophia,Carter,IT Director,Beacon Finance 47,lead.0698.sophia@example.com,+8801711000697,CONTACTED,FACEBOOK,46,26000.00,Sample bulk CSV test lead #698 from facebook channel.
+Liam,Carter,Product Lead,Orion Digital 47,lead.0699.liam@example.com,+8801711000698,QUALIFIED,REFERRAL,53,26500.00,Sample bulk CSV test lead #699 from referral channel.
+Olivia,Carter,Business Analyst,Pulse Commerce 47,lead.0700.olivia@example.com,+8801711000699,UNQUALIFIED,COLD_CALL,60,27000.00,Sample bulk CSV test lead #700 from cold call channel.
+Noah,Carter,VP of Sales,Northstar Foods 47,lead.0701.noah@example.com,+8801711000700,NEW,EVENT,67,2500.00,Sample bulk CSV test lead #701 from event channel.
+Emma,Carter,Head of Growth,Metro Builders 47,lead.0702.emma@example.com,+8801711000701,CONTACTED,OTHER,74,3000.00,Sample bulk CSV test lead #702 from other channel.
+Ethan,Carter,Operations Director,Crescent Pharma 47,lead.0703.ethan@example.com,+8801711000702,QUALIFIED,WEBSITE,81,3500.00,Sample bulk CSV test lead #703 from website channel.
+Ava,Carter,CTO,Atlas Manufacturing 47,lead.0704.ava@example.com,+8801711000703,UNQUALIFIED,FACEBOOK,88,4000.00,Sample bulk CSV test lead #704 from facebook channel.
+Aarav,Bennett,Procurement Lead,Nova Energy 47,lead.0705.aarav@example.com,+8801711000704,NEW,REFERRAL,95,4500.00,Sample bulk CSV test lead #705 from referral channel.
+Nadia,Bennett,Founder,Dhaka Tech 48,lead.0706.nadia@example.com,+8801711000705,CONTACTED,COLD_CALL,1,5000.00,Sample bulk CSV test lead #706 from cold call channel.
+Tariq,Bennett,Marketing Manager,Apex Systems 48,lead.0707.tariq@example.com,+8801711000706,QUALIFIED,EVENT,8,5500.00,Sample bulk CSV test lead #707 from event channel.
+Farhana,Bennett,IT Director,Bengal Logistics 48,lead.0708.farhana@example.com,+8801711000707,UNQUALIFIED,OTHER,15,6000.00,Sample bulk CSV test lead #708 from other channel.
+Rashed,Bennett,Product Lead,Delta Retail 48,lead.0709.rashed@example.com,+8801711000708,NEW,WEBSITE,22,6500.00,Sample bulk CSV test lead #709 from website channel.
+Sadia,Bennett,Business Analyst,Vertex Cloud 48,lead.0710.sadia@example.com,+8801711000709,CONTACTED,FACEBOOK,29,7000.00,Sample bulk CSV test lead #710 from facebook channel.
+Imran,Bennett,VP of Sales,Horizon Labs 48,lead.0711.imran@example.com,+8801711000710,QUALIFIED,REFERRAL,36,7500.00,Sample bulk CSV test lead #711 from referral channel.
+Maliha,Bennett,Head of Growth,Summit Health 48,lead.0712.maliha@example.com,+8801711000711,UNQUALIFIED,COLD_CALL,43,8000.00,Sample bulk CSV test lead #712 from cold call channel.
+Tanvir,Bennett,Operations Director,Beacon Finance 48,lead.0713.tanvir@example.com,+8801711000712,NEW,EVENT,50,8500.00,Sample bulk CSV test lead #713 from event channel.
+Nusrat,Bennett,CTO,Orion Digital 48,lead.0714.nusrat@example.com,+8801711000713,CONTACTED,OTHER,57,9000.00,Sample bulk CSV test lead #714 from other channel.
+Kamrul,Bennett,Procurement Lead,Pulse Commerce 48,lead.0715.kamrul@example.com,+8801711000714,QUALIFIED,WEBSITE,64,9500.00,Sample bulk CSV test lead #715 from website channel.
+Tasnim,Bennett,Founder,Northstar Foods 48,lead.0716.tasnim@example.com,+8801711000715,UNQUALIFIED,FACEBOOK,71,10000.00,Sample bulk CSV test lead #716 from facebook channel.
+Mahmud,Bennett,Marketing Manager,Metro Builders 48,lead.0717.mahmud@example.com,+8801711000716,NEW,REFERRAL,78,10500.00,Sample bulk CSV test lead #717 from referral channel.
+Samira,Bennett,IT Director,Crescent Pharma 48,lead.0718.samira@example.com,+8801711000717,CONTACTED,COLD_CALL,85,11000.00,Sample bulk CSV test lead #718 from cold call channel.
+Rafiq,Bennett,Product Lead,Atlas Manufacturing 48,lead.0719.rafiq@example.com,+8801711000718,QUALIFIED,EVENT,92,11500.00,Sample bulk CSV test lead #719 from event channel.
+Zarin,Bennett,Business Analyst,Nova Energy 48,lead.0720.zarin@example.com,+8801711000719,UNQUALIFIED,OTHER,99,12000.00,Sample bulk CSV test lead #720 from other channel.
+Arif,Bennett,VP of Sales,Dhaka Tech 49,lead.0721.arif@example.com,+8801711000720,NEW,WEBSITE,5,12500.00,Sample bulk CSV test lead #721 from website channel.
+Lamia,Bennett,Head of Growth,Apex Systems 49,lead.0722.lamia@example.com,+8801711000721,CONTACTED,FACEBOOK,12,13000.00,Sample bulk CSV test lead #722 from facebook channel.
+Shafiq,Bennett,Operations Director,Bengal Logistics 49,lead.0723.shafiq@example.com,+8801711000722,QUALIFIED,REFERRAL,19,13500.00,Sample bulk CSV test lead #723 from referral channel.
+Meher,Bennett,CTO,Delta Retail 49,lead.0724.meher@example.com,+8801711000723,UNQUALIFIED,COLD_CALL,26,14000.00,Sample bulk CSV test lead #724 from cold call channel.
+Sajid,Bennett,Procurement Lead,Vertex Cloud 49,lead.0725.sajid@example.com,+8801711000724,NEW,EVENT,33,14500.00,Sample bulk CSV test lead #725 from event channel.
+Anika,Bennett,Founder,Horizon Labs 49,lead.0726.anika@example.com,+8801711000725,CONTACTED,OTHER,40,15000.00,Sample bulk CSV test lead #726 from other channel.
+Fahim,Bennett,Marketing Manager,Summit Health 49,lead.0727.fahim@example.com,+8801711000726,QUALIFIED,WEBSITE,47,15500.00,Sample bulk CSV test lead #727 from website channel.
+Tania,Bennett,IT Director,Beacon Finance 49,lead.0728.tania@example.com,+8801711000727,UNQUALIFIED,FACEBOOK,54,16000.00,Sample bulk CSV test lead #728 from facebook channel.
+Daniel,Bennett,Product Lead,Orion Digital 49,lead.0729.daniel@example.com,+8801711000728,NEW,REFERRAL,61,16500.00,Sample bulk CSV test lead #729 from referral channel.
+Sophia,Bennett,Business Analyst,Pulse Commerce 49,lead.0730.sophia@example.com,+8801711000729,CONTACTED,COLD_CALL,68,17000.00,Sample bulk CSV test lead #730 from cold call channel.
+Liam,Bennett,VP of Sales,Northstar Foods 49,lead.0731.liam@example.com,+8801711000730,QUALIFIED,EVENT,75,17500.00,Sample bulk CSV test lead #731 from event channel.
+Olivia,Bennett,Head of Growth,Metro Builders 49,lead.0732.olivia@example.com,+8801711000731,UNQUALIFIED,OTHER,82,18000.00,Sample bulk CSV test lead #732 from other channel.
+Noah,Bennett,Operations Director,Crescent Pharma 49,lead.0733.noah@example.com,+8801711000732,NEW,WEBSITE,89,18500.00,Sample bulk CSV test lead #733 from website channel.
+Emma,Bennett,CTO,Atlas Manufacturing 49,lead.0734.emma@example.com,+8801711000733,CONTACTED,FACEBOOK,96,19000.00,Sample bulk CSV test lead #734 from facebook channel.
+Ethan,Bennett,Procurement Lead,Nova Energy 49,lead.0735.ethan@example.com,+8801711000734,QUALIFIED,REFERRAL,2,19500.00,Sample bulk CSV test lead #735 from referral channel.
+Ava,Bennett,Founder,Dhaka Tech 50,lead.0736.ava@example.com,+8801711000735,UNQUALIFIED,COLD_CALL,9,20000.00,Sample bulk CSV test lead #736 from cold call channel.
+Aarav,Brooks,Marketing Manager,Apex Systems 50,lead.0737.aarav@example.com,+8801711000736,NEW,EVENT,16,20500.00,Sample bulk CSV test lead #737 from event channel.
+Nadia,Brooks,IT Director,Bengal Logistics 50,lead.0738.nadia@example.com,+8801711000737,CONTACTED,OTHER,23,21000.00,Sample bulk CSV test lead #738 from other channel.
+Tariq,Brooks,Product Lead,Delta Retail 50,lead.0739.tariq@example.com,+8801711000738,QUALIFIED,WEBSITE,30,21500.00,Sample bulk CSV test lead #739 from website channel.
+Farhana,Brooks,Business Analyst,Vertex Cloud 50,lead.0740.farhana@example.com,+8801711000739,UNQUALIFIED,FACEBOOK,37,22000.00,Sample bulk CSV test lead #740 from facebook channel.
+Rashed,Brooks,VP of Sales,Horizon Labs 50,lead.0741.rashed@example.com,+8801711000740,NEW,REFERRAL,44,22500.00,Sample bulk CSV test lead #741 from referral channel.
+Sadia,Brooks,Head of Growth,Summit Health 50,lead.0742.sadia@example.com,+8801711000741,CONTACTED,COLD_CALL,51,23000.00,Sample bulk CSV test lead #742 from cold call channel.
+Imran,Brooks,Operations Director,Beacon Finance 50,lead.0743.imran@example.com,+8801711000742,QUALIFIED,EVENT,58,23500.00,Sample bulk CSV test lead #743 from event channel.
+Maliha,Brooks,CTO,Orion Digital 50,lead.0744.maliha@example.com,+8801711000743,UNQUALIFIED,OTHER,65,24000.00,Sample bulk CSV test lead #744 from other channel.
+Tanvir,Brooks,Procurement Lead,Pulse Commerce 50,lead.0745.tanvir@example.com,+8801711000744,NEW,WEBSITE,72,24500.00,Sample bulk CSV test lead #745 from website channel.
+Nusrat,Brooks,Founder,Northstar Foods 50,lead.0746.nusrat@example.com,+8801711000745,CONTACTED,FACEBOOK,79,25000.00,Sample bulk CSV test lead #746 from facebook channel.
+Kamrul,Brooks,Marketing Manager,Metro Builders 50,lead.0747.kamrul@example.com,+8801711000746,QUALIFIED,REFERRAL,86,25500.00,Sample bulk CSV test lead #747 from referral channel.
+Tasnim,Brooks,IT Director,Crescent Pharma 50,lead.0748.tasnim@example.com,+8801711000747,UNQUALIFIED,COLD_CALL,93,26000.00,Sample bulk CSV test lead #748 from cold call channel.
+Mahmud,Brooks,Product Lead,Atlas Manufacturing 50,lead.0749.mahmud@example.com,+8801711000748,NEW,EVENT,100,26500.00,Sample bulk CSV test lead #749 from event channel.
+Samira,Brooks,Business Analyst,Nova Energy 50,lead.0750.samira@example.com,+8801711000749,CONTACTED,OTHER,6,27000.00,Sample bulk CSV test lead #750 from other channel.
+Rafiq,Brooks,VP of Sales,Dhaka Tech 51,lead.0751.rafiq@example.com,+8801711000750,QUALIFIED,WEBSITE,13,2500.00,Sample bulk CSV test lead #751 from website channel.
+Zarin,Brooks,Head of Growth,Apex Systems 51,lead.0752.zarin@example.com,+8801711000751,UNQUALIFIED,FACEBOOK,20,3000.00,Sample bulk CSV test lead #752 from facebook channel.
+Arif,Brooks,Operations Director,Bengal Logistics 51,lead.0753.arif@example.com,+8801711000752,NEW,REFERRAL,27,3500.00,Sample bulk CSV test lead #753 from referral channel.
+Lamia,Brooks,CTO,Delta Retail 51,lead.0754.lamia@example.com,+8801711000753,CONTACTED,COLD_CALL,34,4000.00,Sample bulk CSV test lead #754 from cold call channel.
+Shafiq,Brooks,Procurement Lead,Vertex Cloud 51,lead.0755.shafiq@example.com,+8801711000754,QUALIFIED,EVENT,41,4500.00,Sample bulk CSV test lead #755 from event channel.
+Meher,Brooks,Founder,Horizon Labs 51,lead.0756.meher@example.com,+8801711000755,UNQUALIFIED,OTHER,48,5000.00,Sample bulk CSV test lead #756 from other channel.
+Sajid,Brooks,Marketing Manager,Summit Health 51,lead.0757.sajid@example.com,+8801711000756,NEW,WEBSITE,55,5500.00,Sample bulk CSV test lead #757 from website channel.
+Anika,Brooks,IT Director,Beacon Finance 51,lead.0758.anika@example.com,+8801711000757,CONTACTED,FACEBOOK,62,6000.00,Sample bulk CSV test lead #758 from facebook channel.
+Fahim,Brooks,Product Lead,Orion Digital 51,lead.0759.fahim@example.com,+8801711000758,QUALIFIED,REFERRAL,69,6500.00,Sample bulk CSV test lead #759 from referral channel.
+Tania,Brooks,Business Analyst,Pulse Commerce 51,lead.0760.tania@example.com,+8801711000759,UNQUALIFIED,COLD_CALL,76,7000.00,Sample bulk CSV test lead #760 from cold call channel.
+Daniel,Brooks,VP of Sales,Northstar Foods 51,lead.0761.daniel@example.com,+8801711000760,NEW,EVENT,83,7500.00,Sample bulk CSV test lead #761 from event channel.
+Sophia,Brooks,Head of Growth,Metro Builders 51,lead.0762.sophia@example.com,+8801711000761,CONTACTED,OTHER,90,8000.00,Sample bulk CSV test lead #762 from other channel.
+Liam,Brooks,Operations Director,Crescent Pharma 51,lead.0763.liam@example.com,+8801711000762,QUALIFIED,WEBSITE,97,8500.00,Sample bulk CSV test lead #763 from website channel.
+Olivia,Brooks,CTO,Atlas Manufacturing 51,lead.0764.olivia@example.com,+8801711000763,UNQUALIFIED,FACEBOOK,3,9000.00,Sample bulk CSV test lead #764 from facebook channel.
+Noah,Brooks,Procurement Lead,Nova Energy 51,lead.0765.noah@example.com,+8801711000764,NEW,REFERRAL,10,9500.00,Sample bulk CSV test lead #765 from referral channel.
+Emma,Brooks,Founder,Dhaka Tech 52,lead.0766.emma@example.com,+8801711000765,CONTACTED,COLD_CALL,17,10000.00,Sample bulk CSV test lead #766 from cold call channel.
+Ethan,Brooks,Marketing Manager,Apex Systems 52,lead.0767.ethan@example.com,+8801711000766,QUALIFIED,EVENT,24,10500.00,Sample bulk CSV test lead #767 from event channel.
+Ava,Brooks,IT Director,Bengal Logistics 52,lead.0768.ava@example.com,+8801711000767,UNQUALIFIED,OTHER,31,11000.00,Sample bulk CSV test lead #768 from other channel.
+Aarav,Rahman,Product Lead,Delta Retail 52,lead.0769.aarav@example.com,+8801711000768,NEW,WEBSITE,38,11500.00,Sample bulk CSV test lead #769 from website channel.
+Nadia,Rahman,Business Analyst,Vertex Cloud 52,lead.0770.nadia@example.com,+8801711000769,CONTACTED,FACEBOOK,45,12000.00,Sample bulk CSV test lead #770 from facebook channel.
+Tariq,Rahman,VP of Sales,Horizon Labs 52,lead.0771.tariq@example.com,+8801711000770,QUALIFIED,REFERRAL,52,12500.00,Sample bulk CSV test lead #771 from referral channel.
+Farhana,Rahman,Head of Growth,Summit Health 52,lead.0772.farhana@example.com,+8801711000771,UNQUALIFIED,COLD_CALL,59,13000.00,Sample bulk CSV test lead #772 from cold call channel.
+Rashed,Rahman,Operations Director,Beacon Finance 52,lead.0773.rashed@example.com,+8801711000772,NEW,EVENT,66,13500.00,Sample bulk CSV test lead #773 from event channel.
+Sadia,Rahman,CTO,Orion Digital 52,lead.0774.sadia@example.com,+8801711000773,CONTACTED,OTHER,73,14000.00,Sample bulk CSV test lead #774 from other channel.
+Imran,Rahman,Procurement Lead,Pulse Commerce 52,lead.0775.imran@example.com,+8801711000774,QUALIFIED,WEBSITE,80,14500.00,Sample bulk CSV test lead #775 from website channel.
+Maliha,Rahman,Founder,Northstar Foods 52,lead.0776.maliha@example.com,+8801711000775,UNQUALIFIED,FACEBOOK,87,15000.00,Sample bulk CSV test lead #776 from facebook channel.
+Tanvir,Rahman,Marketing Manager,Metro Builders 52,lead.0777.tanvir@example.com,+8801711000776,NEW,REFERRAL,94,15500.00,Sample bulk CSV test lead #777 from referral channel.
+Nusrat,Rahman,IT Director,Crescent Pharma 52,lead.0778.nusrat@example.com,+8801711000777,CONTACTED,COLD_CALL,0,16000.00,Sample bulk CSV test lead #778 from cold call channel.
+Kamrul,Rahman,Product Lead,Atlas Manufacturing 52,lead.0779.kamrul@example.com,+8801711000778,QUALIFIED,EVENT,7,16500.00,Sample bulk CSV test lead #779 from event channel.
+Tasnim,Rahman,Business Analyst,Nova Energy 52,lead.0780.tasnim@example.com,+8801711000779,UNQUALIFIED,OTHER,14,17000.00,Sample bulk CSV test lead #780 from other channel.
+Mahmud,Rahman,VP of Sales,Dhaka Tech 53,lead.0781.mahmud@example.com,+8801711000780,NEW,WEBSITE,21,17500.00,Sample bulk CSV test lead #781 from website channel.
+Samira,Rahman,Head of Growth,Apex Systems 53,lead.0782.samira@example.com,+8801711000781,CONTACTED,FACEBOOK,28,18000.00,Sample bulk CSV test lead #782 from facebook channel.
+Rafiq,Rahman,Operations Director,Bengal Logistics 53,lead.0783.rafiq@example.com,+8801711000782,QUALIFIED,REFERRAL,35,18500.00,Sample bulk CSV test lead #783 from referral channel.
+Zarin,Rahman,CTO,Delta Retail 53,lead.0784.zarin@example.com,+8801711000783,UNQUALIFIED,COLD_CALL,42,19000.00,Sample bulk CSV test lead #784 from cold call channel.
+Arif,Rahman,Procurement Lead,Vertex Cloud 53,lead.0785.arif@example.com,+8801711000784,NEW,EVENT,49,19500.00,Sample bulk CSV test lead #785 from event channel.
+Lamia,Rahman,Founder,Horizon Labs 53,lead.0786.lamia@example.com,+8801711000785,CONTACTED,OTHER,56,20000.00,Sample bulk CSV test lead #786 from other channel.
+Shafiq,Rahman,Marketing Manager,Summit Health 53,lead.0787.shafiq@example.com,+8801711000786,QUALIFIED,WEBSITE,63,20500.00,Sample bulk CSV test lead #787 from website channel.
+Meher,Rahman,IT Director,Beacon Finance 53,lead.0788.meher@example.com,+8801711000787,UNQUALIFIED,FACEBOOK,70,21000.00,Sample bulk CSV test lead #788 from facebook channel.
+Sajid,Rahman,Product Lead,Orion Digital 53,lead.0789.sajid@example.com,+8801711000788,NEW,REFERRAL,77,21500.00,Sample bulk CSV test lead #789 from referral channel.
+Anika,Rahman,Business Analyst,Pulse Commerce 53,lead.0790.anika@example.com,+8801711000789,CONTACTED,COLD_CALL,84,22000.00,Sample bulk CSV test lead #790 from cold call channel.
+Fahim,Rahman,VP of Sales,Northstar Foods 53,lead.0791.fahim@example.com,+8801711000790,QUALIFIED,EVENT,91,22500.00,Sample bulk CSV test lead #791 from event channel.
+Tania,Rahman,Head of Growth,Metro Builders 53,lead.0792.tania@example.com,+8801711000791,UNQUALIFIED,OTHER,98,23000.00,Sample bulk CSV test lead #792 from other channel.
+Daniel,Rahman,Operations Director,Crescent Pharma 53,lead.0793.daniel@example.com,+8801711000792,NEW,WEBSITE,4,23500.00,Sample bulk CSV test lead #793 from website channel.
+Sophia,Rahman,CTO,Atlas Manufacturing 53,lead.0794.sophia@example.com,+8801711000793,CONTACTED,FACEBOOK,11,24000.00,Sample bulk CSV test lead #794 from facebook channel.
+Liam,Rahman,Procurement Lead,Nova Energy 53,lead.0795.liam@example.com,+8801711000794,QUALIFIED,REFERRAL,18,24500.00,Sample bulk CSV test lead #795 from referral channel.
+Olivia,Rahman,Founder,Dhaka Tech 54,lead.0796.olivia@example.com,+8801711000795,UNQUALIFIED,COLD_CALL,25,25000.00,Sample bulk CSV test lead #796 from cold call channel.
+Noah,Rahman,Marketing Manager,Apex Systems 54,lead.0797.noah@example.com,+8801711000796,NEW,EVENT,32,25500.00,Sample bulk CSV test lead #797 from event channel.
+Emma,Rahman,IT Director,Bengal Logistics 54,lead.0798.emma@example.com,+8801711000797,CONTACTED,OTHER,39,26000.00,Sample bulk CSV test lead #798 from other channel.
+Ethan,Rahman,Product Lead,Delta Retail 54,lead.0799.ethan@example.com,+8801711000798,QUALIFIED,WEBSITE,46,26500.00,Sample bulk CSV test lead #799 from website channel.
+Ava,Rahman,Business Analyst,Vertex Cloud 54,lead.0800.ava@example.com,+8801711000799,UNQUALIFIED,FACEBOOK,53,27000.00,Sample bulk CSV test lead #800 from facebook channel.
+Aarav,Ahmed,VP of Sales,Horizon Labs 54,lead.0801.aarav@example.com,+8801711000800,NEW,REFERRAL,60,2500.00,Sample bulk CSV test lead #801 from referral channel.
+Nadia,Ahmed,Head of Growth,Summit Health 54,lead.0802.nadia@example.com,+8801711000801,CONTACTED,COLD_CALL,67,3000.00,Sample bulk CSV test lead #802 from cold call channel.
+Tariq,Ahmed,Operations Director,Beacon Finance 54,lead.0803.tariq@example.com,+8801711000802,QUALIFIED,EVENT,74,3500.00,Sample bulk CSV test lead #803 from event channel.
+Farhana,Ahmed,CTO,Orion Digital 54,lead.0804.farhana@example.com,+8801711000803,UNQUALIFIED,OTHER,81,4000.00,Sample bulk CSV test lead #804 from other channel.
+Rashed,Ahmed,Procurement Lead,Pulse Commerce 54,lead.0805.rashed@example.com,+8801711000804,NEW,WEBSITE,88,4500.00,Sample bulk CSV test lead #805 from website channel.
+Sadia,Ahmed,Founder,Northstar Foods 54,lead.0806.sadia@example.com,+8801711000805,CONTACTED,FACEBOOK,95,5000.00,Sample bulk CSV test lead #806 from facebook channel.
+Imran,Ahmed,Marketing Manager,Metro Builders 54,lead.0807.imran@example.com,+8801711000806,QUALIFIED,REFERRAL,1,5500.00,Sample bulk CSV test lead #807 from referral channel.
+Maliha,Ahmed,IT Director,Crescent Pharma 54,lead.0808.maliha@example.com,+8801711000807,UNQUALIFIED,COLD_CALL,8,6000.00,Sample bulk CSV test lead #808 from cold call channel.
+Tanvir,Ahmed,Product Lead,Atlas Manufacturing 54,lead.0809.tanvir@example.com,+8801711000808,NEW,EVENT,15,6500.00,Sample bulk CSV test lead #809 from event channel.
+Nusrat,Ahmed,Business Analyst,Nova Energy 54,lead.0810.nusrat@example.com,+8801711000809,CONTACTED,OTHER,22,7000.00,Sample bulk CSV test lead #810 from other channel.
+Kamrul,Ahmed,VP of Sales,Dhaka Tech 55,lead.0811.kamrul@example.com,+8801711000810,QUALIFIED,WEBSITE,29,7500.00,Sample bulk CSV test lead #811 from website channel.
+Tasnim,Ahmed,Head of Growth,Apex Systems 55,lead.0812.tasnim@example.com,+8801711000811,UNQUALIFIED,FACEBOOK,36,8000.00,Sample bulk CSV test lead #812 from facebook channel.
+Mahmud,Ahmed,Operations Director,Bengal Logistics 55,lead.0813.mahmud@example.com,+8801711000812,NEW,REFERRAL,43,8500.00,Sample bulk CSV test lead #813 from referral channel.
+Samira,Ahmed,CTO,Delta Retail 55,lead.0814.samira@example.com,+8801711000813,CONTACTED,COLD_CALL,50,9000.00,Sample bulk CSV test lead #814 from cold call channel.
+Rafiq,Ahmed,Procurement Lead,Vertex Cloud 55,lead.0815.rafiq@example.com,+8801711000814,QUALIFIED,EVENT,57,9500.00,Sample bulk CSV test lead #815 from event channel.
+Zarin,Ahmed,Founder,Horizon Labs 55,lead.0816.zarin@example.com,+8801711000815,UNQUALIFIED,OTHER,64,10000.00,Sample bulk CSV test lead #816 from other channel.
+Arif,Ahmed,Marketing Manager,Summit Health 55,lead.0817.arif@example.com,+8801711000816,NEW,WEBSITE,71,10500.00,Sample bulk CSV test lead #817 from website channel.
+Lamia,Ahmed,IT Director,Beacon Finance 55,lead.0818.lamia@example.com,+8801711000817,CONTACTED,FACEBOOK,78,11000.00,Sample bulk CSV test lead #818 from facebook channel.
+Shafiq,Ahmed,Product Lead,Orion Digital 55,lead.0819.shafiq@example.com,+8801711000818,QUALIFIED,REFERRAL,85,11500.00,Sample bulk CSV test lead #819 from referral channel.
+Meher,Ahmed,Business Analyst,Pulse Commerce 55,lead.0820.meher@example.com,+8801711000819,UNQUALIFIED,COLD_CALL,92,12000.00,Sample bulk CSV test lead #820 from cold call channel.
+Sajid,Ahmed,VP of Sales,Northstar Foods 55,lead.0821.sajid@example.com,+8801711000820,NEW,EVENT,99,12500.00,Sample bulk CSV test lead #821 from event channel.
+Anika,Ahmed,Head of Growth,Metro Builders 55,lead.0822.anika@example.com,+8801711000821,CONTACTED,OTHER,5,13000.00,Sample bulk CSV test lead #822 from other channel.
+Fahim,Ahmed,Operations Director,Crescent Pharma 55,lead.0823.fahim@example.com,+8801711000822,QUALIFIED,WEBSITE,12,13500.00,Sample bulk CSV test lead #823 from website channel.
+Tania,Ahmed,CTO,Atlas Manufacturing 55,lead.0824.tania@example.com,+8801711000823,UNQUALIFIED,FACEBOOK,19,14000.00,Sample bulk CSV test lead #824 from facebook channel.
+Daniel,Ahmed,Procurement Lead,Nova Energy 55,lead.0825.daniel@example.com,+8801711000824,NEW,REFERRAL,26,14500.00,Sample bulk CSV test lead #825 from referral channel.
+Sophia,Ahmed,Founder,Dhaka Tech 56,lead.0826.sophia@example.com,+8801711000825,CONTACTED,COLD_CALL,33,15000.00,Sample bulk CSV test lead #826 from cold call channel.
+Liam,Ahmed,Marketing Manager,Apex Systems 56,lead.0827.liam@example.com,+8801711000826,QUALIFIED,EVENT,40,15500.00,Sample bulk CSV test lead #827 from event channel.
+Olivia,Ahmed,IT Director,Bengal Logistics 56,lead.0828.olivia@example.com,+8801711000827,UNQUALIFIED,OTHER,47,16000.00,Sample bulk CSV test lead #828 from other channel.
+Noah,Ahmed,Product Lead,Delta Retail 56,lead.0829.noah@example.com,+8801711000828,NEW,WEBSITE,54,16500.00,Sample bulk CSV test lead #829 from website channel.
+Emma,Ahmed,Business Analyst,Vertex Cloud 56,lead.0830.emma@example.com,+8801711000829,CONTACTED,FACEBOOK,61,17000.00,Sample bulk CSV test lead #830 from facebook channel.
+Ethan,Ahmed,VP of Sales,Horizon Labs 56,lead.0831.ethan@example.com,+8801711000830,QUALIFIED,REFERRAL,68,17500.00,Sample bulk CSV test lead #831 from referral channel.
+Ava,Ahmed,Head of Growth,Summit Health 56,lead.0832.ava@example.com,+8801711000831,UNQUALIFIED,COLD_CALL,75,18000.00,Sample bulk CSV test lead #832 from cold call channel.
+Aarav,Hasan,Operations Director,Beacon Finance 56,lead.0833.aarav@example.com,+8801711000832,NEW,EVENT,82,18500.00,Sample bulk CSV test lead #833 from event channel.
+Nadia,Hasan,CTO,Orion Digital 56,lead.0834.nadia@example.com,+8801711000833,CONTACTED,OTHER,89,19000.00,Sample bulk CSV test lead #834 from other channel.
+Tariq,Hasan,Procurement Lead,Pulse Commerce 56,lead.0835.tariq@example.com,+8801711000834,QUALIFIED,WEBSITE,96,19500.00,Sample bulk CSV test lead #835 from website channel.
+Farhana,Hasan,Founder,Northstar Foods 56,lead.0836.farhana@example.com,+8801711000835,UNQUALIFIED,FACEBOOK,2,20000.00,Sample bulk CSV test lead #836 from facebook channel.
+Rashed,Hasan,Marketing Manager,Metro Builders 56,lead.0837.rashed@example.com,+8801711000836,NEW,REFERRAL,9,20500.00,Sample bulk CSV test lead #837 from referral channel.
+Sadia,Hasan,IT Director,Crescent Pharma 56,lead.0838.sadia@example.com,+8801711000837,CONTACTED,COLD_CALL,16,21000.00,Sample bulk CSV test lead #838 from cold call channel.
+Imran,Hasan,Product Lead,Atlas Manufacturing 56,lead.0839.imran@example.com,+8801711000838,QUALIFIED,EVENT,23,21500.00,Sample bulk CSV test lead #839 from event channel.
+Maliha,Hasan,Business Analyst,Nova Energy 56,lead.0840.maliha@example.com,+8801711000839,UNQUALIFIED,OTHER,30,22000.00,Sample bulk CSV test lead #840 from other channel.
+Tanvir,Hasan,VP of Sales,Dhaka Tech 57,lead.0841.tanvir@example.com,+8801711000840,NEW,WEBSITE,37,22500.00,Sample bulk CSV test lead #841 from website channel.
+Nusrat,Hasan,Head of Growth,Apex Systems 57,lead.0842.nusrat@example.com,+8801711000841,CONTACTED,FACEBOOK,44,23000.00,Sample bulk CSV test lead #842 from facebook channel.
+Kamrul,Hasan,Operations Director,Bengal Logistics 57,lead.0843.kamrul@example.com,+8801711000842,QUALIFIED,REFERRAL,51,23500.00,Sample bulk CSV test lead #843 from referral channel.
+Tasnim,Hasan,CTO,Delta Retail 57,lead.0844.tasnim@example.com,+8801711000843,UNQUALIFIED,COLD_CALL,58,24000.00,Sample bulk CSV test lead #844 from cold call channel.
+Mahmud,Hasan,Procurement Lead,Vertex Cloud 57,lead.0845.mahmud@example.com,+8801711000844,NEW,EVENT,65,24500.00,Sample bulk CSV test lead #845 from event channel.
+Samira,Hasan,Founder,Horizon Labs 57,lead.0846.samira@example.com,+8801711000845,CONTACTED,OTHER,72,25000.00,Sample bulk CSV test lead #846 from other channel.
+Rafiq,Hasan,Marketing Manager,Summit Health 57,lead.0847.rafiq@example.com,+8801711000846,QUALIFIED,WEBSITE,79,25500.00,Sample bulk CSV test lead #847 from website channel.
+Zarin,Hasan,IT Director,Beacon Finance 57,lead.0848.zarin@example.com,+8801711000847,UNQUALIFIED,FACEBOOK,86,26000.00,Sample bulk CSV test lead #848 from facebook channel.
+Arif,Hasan,Product Lead,Orion Digital 57,lead.0849.arif@example.com,+8801711000848,NEW,REFERRAL,93,26500.00,Sample bulk CSV test lead #849 from referral channel.
+Lamia,Hasan,Business Analyst,Pulse Commerce 57,lead.0850.lamia@example.com,+8801711000849,CONTACTED,COLD_CALL,100,27000.00,Sample bulk CSV test lead #850 from cold call channel.
+Shafiq,Hasan,VP of Sales,Northstar Foods 57,lead.0851.shafiq@example.com,+8801711000850,QUALIFIED,EVENT,6,2500.00,Sample bulk CSV test lead #851 from event channel.
+Meher,Hasan,Head of Growth,Metro Builders 57,lead.0852.meher@example.com,+8801711000851,UNQUALIFIED,OTHER,13,3000.00,Sample bulk CSV test lead #852 from other channel.
+Sajid,Hasan,Operations Director,Crescent Pharma 57,lead.0853.sajid@example.com,+8801711000852,NEW,WEBSITE,20,3500.00,Sample bulk CSV test lead #853 from website channel.
+Anika,Hasan,CTO,Atlas Manufacturing 57,lead.0854.anika@example.com,+8801711000853,CONTACTED,FACEBOOK,27,4000.00,Sample bulk CSV test lead #854 from facebook channel.
+Fahim,Hasan,Procurement Lead,Nova Energy 57,lead.0855.fahim@example.com,+8801711000854,QUALIFIED,REFERRAL,34,4500.00,Sample bulk CSV test lead #855 from referral channel.
+Tania,Hasan,Founder,Dhaka Tech 58,lead.0856.tania@example.com,+8801711000855,UNQUALIFIED,COLD_CALL,41,5000.00,Sample bulk CSV test lead #856 from cold call channel.
+Daniel,Hasan,Marketing Manager,Apex Systems 58,lead.0857.daniel@example.com,+8801711000856,NEW,EVENT,48,5500.00,Sample bulk CSV test lead #857 from event channel.
+Sophia,Hasan,IT Director,Bengal Logistics 58,lead.0858.sophia@example.com,+8801711000857,CONTACTED,OTHER,55,6000.00,Sample bulk CSV test lead #858 from other channel.
+Liam,Hasan,Product Lead,Delta Retail 58,lead.0859.liam@example.com,+8801711000858,QUALIFIED,WEBSITE,62,6500.00,Sample bulk CSV test lead #859 from website channel.
+Olivia,Hasan,Business Analyst,Vertex Cloud 58,lead.0860.olivia@example.com,+8801711000859,UNQUALIFIED,FACEBOOK,69,7000.00,Sample bulk CSV test lead #860 from facebook channel.
+Noah,Hasan,VP of Sales,Horizon Labs 58,lead.0861.noah@example.com,+8801711000860,NEW,REFERRAL,76,7500.00,Sample bulk CSV test lead #861 from referral channel.
+Emma,Hasan,Head of Growth,Summit Health 58,lead.0862.emma@example.com,+8801711000861,CONTACTED,COLD_CALL,83,8000.00,Sample bulk CSV test lead #862 from cold call channel.
+Ethan,Hasan,Operations Director,Beacon Finance 58,lead.0863.ethan@example.com,+8801711000862,QUALIFIED,EVENT,90,8500.00,Sample bulk CSV test lead #863 from event channel.
+Ava,Hasan,CTO,Orion Digital 58,lead.0864.ava@example.com,+8801711000863,UNQUALIFIED,OTHER,97,9000.00,Sample bulk CSV test lead #864 from other channel.
+Aarav,Chowdhury,Procurement Lead,Pulse Commerce 58,lead.0865.aarav@example.com,+8801711000864,NEW,WEBSITE,3,9500.00,Sample bulk CSV test lead #865 from website channel.
+Nadia,Chowdhury,Founder,Northstar Foods 58,lead.0866.nadia@example.com,+8801711000865,CONTACTED,FACEBOOK,10,10000.00,Sample bulk CSV test lead #866 from facebook channel.
+Tariq,Chowdhury,Marketing Manager,Metro Builders 58,lead.0867.tariq@example.com,+8801711000866,QUALIFIED,REFERRAL,17,10500.00,Sample bulk CSV test lead #867 from referral channel.
+Farhana,Chowdhury,IT Director,Crescent Pharma 58,lead.0868.farhana@example.com,+8801711000867,UNQUALIFIED,COLD_CALL,24,11000.00,Sample bulk CSV test lead #868 from cold call channel.
+Rashed,Chowdhury,Product Lead,Atlas Manufacturing 58,lead.0869.rashed@example.com,+8801711000868,NEW,EVENT,31,11500.00,Sample bulk CSV test lead #869 from event channel.
+Sadia,Chowdhury,Business Analyst,Nova Energy 58,lead.0870.sadia@example.com,+8801711000869,CONTACTED,OTHER,38,12000.00,Sample bulk CSV test lead #870 from other channel.
+Imran,Chowdhury,VP of Sales,Dhaka Tech 59,lead.0871.imran@example.com,+8801711000870,QUALIFIED,WEBSITE,45,12500.00,Sample bulk CSV test lead #871 from website channel.
+Maliha,Chowdhury,Head of Growth,Apex Systems 59,lead.0872.maliha@example.com,+8801711000871,UNQUALIFIED,FACEBOOK,52,13000.00,Sample bulk CSV test lead #872 from facebook channel.
+Tanvir,Chowdhury,Operations Director,Bengal Logistics 59,lead.0873.tanvir@example.com,+8801711000872,NEW,REFERRAL,59,13500.00,Sample bulk CSV test lead #873 from referral channel.
+Nusrat,Chowdhury,CTO,Delta Retail 59,lead.0874.nusrat@example.com,+8801711000873,CONTACTED,COLD_CALL,66,14000.00,Sample bulk CSV test lead #874 from cold call channel.
+Kamrul,Chowdhury,Procurement Lead,Vertex Cloud 59,lead.0875.kamrul@example.com,+8801711000874,QUALIFIED,EVENT,73,14500.00,Sample bulk CSV test lead #875 from event channel.
+Tasnim,Chowdhury,Founder,Horizon Labs 59,lead.0876.tasnim@example.com,+8801711000875,UNQUALIFIED,OTHER,80,15000.00,Sample bulk CSV test lead #876 from other channel.
+Mahmud,Chowdhury,Marketing Manager,Summit Health 59,lead.0877.mahmud@example.com,+8801711000876,NEW,WEBSITE,87,15500.00,Sample bulk CSV test lead #877 from website channel.
+Samira,Chowdhury,IT Director,Beacon Finance 59,lead.0878.samira@example.com,+8801711000877,CONTACTED,FACEBOOK,94,16000.00,Sample bulk CSV test lead #878 from facebook channel.
+Rafiq,Chowdhury,Product Lead,Orion Digital 59,lead.0879.rafiq@example.com,+8801711000878,QUALIFIED,REFERRAL,0,16500.00,Sample bulk CSV test lead #879 from referral channel.
+Zarin,Chowdhury,Business Analyst,Pulse Commerce 59,lead.0880.zarin@example.com,+8801711000879,UNQUALIFIED,COLD_CALL,7,17000.00,Sample bulk CSV test lead #880 from cold call channel.
+Arif,Chowdhury,VP of Sales,Northstar Foods 59,lead.0881.arif@example.com,+8801711000880,NEW,EVENT,14,17500.00,Sample bulk CSV test lead #881 from event channel.
+Lamia,Chowdhury,Head of Growth,Metro Builders 59,lead.0882.lamia@example.com,+8801711000881,CONTACTED,OTHER,21,18000.00,Sample bulk CSV test lead #882 from other channel.
+Shafiq,Chowdhury,Operations Director,Crescent Pharma 59,lead.0883.shafiq@example.com,+8801711000882,QUALIFIED,WEBSITE,28,18500.00,Sample bulk CSV test lead #883 from website channel.
+Meher,Chowdhury,CTO,Atlas Manufacturing 59,lead.0884.meher@example.com,+8801711000883,UNQUALIFIED,FACEBOOK,35,19000.00,Sample bulk CSV test lead #884 from facebook channel.
+Sajid,Chowdhury,Procurement Lead,Nova Energy 59,lead.0885.sajid@example.com,+8801711000884,NEW,REFERRAL,42,19500.00,Sample bulk CSV test lead #885 from referral channel.
+Anika,Chowdhury,Founder,Dhaka Tech 60,lead.0886.anika@example.com,+8801711000885,CONTACTED,COLD_CALL,49,20000.00,Sample bulk CSV test lead #886 from cold call channel.
+Fahim,Chowdhury,Marketing Manager,Apex Systems 60,lead.0887.fahim@example.com,+8801711000886,QUALIFIED,EVENT,56,20500.00,Sample bulk CSV test lead #887 from event channel.
+Tania,Chowdhury,IT Director,Bengal Logistics 60,lead.0888.tania@example.com,+8801711000887,UNQUALIFIED,OTHER,63,21000.00,Sample bulk CSV test lead #888 from other channel.
+Daniel,Chowdhury,Product Lead,Delta Retail 60,lead.0889.daniel@example.com,+8801711000888,NEW,WEBSITE,70,21500.00,Sample bulk CSV test lead #889 from website channel.
+Sophia,Chowdhury,Business Analyst,Vertex Cloud 60,lead.0890.sophia@example.com,+8801711000889,CONTACTED,FACEBOOK,77,22000.00,Sample bulk CSV test lead #890 from facebook channel.
+Liam,Chowdhury,VP of Sales,Horizon Labs 60,lead.0891.liam@example.com,+8801711000890,QUALIFIED,REFERRAL,84,22500.00,Sample bulk CSV test lead #891 from referral channel.
+Olivia,Chowdhury,Head of Growth,Summit Health 60,lead.0892.olivia@example.com,+8801711000891,UNQUALIFIED,COLD_CALL,91,23000.00,Sample bulk CSV test lead #892 from cold call channel.
+Noah,Chowdhury,Operations Director,Beacon Finance 60,lead.0893.noah@example.com,+8801711000892,NEW,EVENT,98,23500.00,Sample bulk CSV test lead #893 from event channel.
+Emma,Chowdhury,CTO,Orion Digital 60,lead.0894.emma@example.com,+8801711000893,CONTACTED,OTHER,4,24000.00,Sample bulk CSV test lead #894 from other channel.
+Ethan,Chowdhury,Procurement Lead,Pulse Commerce 60,lead.0895.ethan@example.com,+8801711000894,QUALIFIED,WEBSITE,11,24500.00,Sample bulk CSV test lead #895 from website channel.
+Ava,Chowdhury,Founder,Northstar Foods 60,lead.0896.ava@example.com,+8801711000895,UNQUALIFIED,FACEBOOK,18,25000.00,Sample bulk CSV test lead #896 from facebook channel.
+Aarav,Islam,Marketing Manager,Metro Builders 60,lead.0897.aarav@example.com,+8801711000896,NEW,REFERRAL,25,25500.00,Sample bulk CSV test lead #897 from referral channel.
+Nadia,Islam,IT Director,Crescent Pharma 60,lead.0898.nadia@example.com,+8801711000897,CONTACTED,COLD_CALL,32,26000.00,Sample bulk CSV test lead #898 from cold call channel.
+Tariq,Islam,Product Lead,Atlas Manufacturing 60,lead.0899.tariq@example.com,+8801711000898,QUALIFIED,EVENT,39,26500.00,Sample bulk CSV test lead #899 from event channel.
+Farhana,Islam,Business Analyst,Nova Energy 60,lead.0900.farhana@example.com,+8801711000899,UNQUALIFIED,OTHER,46,27000.00,Sample bulk CSV test lead #900 from other channel.
+Rashed,Islam,VP of Sales,Dhaka Tech 61,lead.0901.rashed@example.com,+8801711000900,NEW,WEBSITE,53,2500.00,Sample bulk CSV test lead #901 from website channel.
+Sadia,Islam,Head of Growth,Apex Systems 61,lead.0902.sadia@example.com,+8801711000901,CONTACTED,FACEBOOK,60,3000.00,Sample bulk CSV test lead #902 from facebook channel.
+Imran,Islam,Operations Director,Bengal Logistics 61,lead.0903.imran@example.com,+8801711000902,QUALIFIED,REFERRAL,67,3500.00,Sample bulk CSV test lead #903 from referral channel.
+Maliha,Islam,CTO,Delta Retail 61,lead.0904.maliha@example.com,+8801711000903,UNQUALIFIED,COLD_CALL,74,4000.00,Sample bulk CSV test lead #904 from cold call channel.
+Tanvir,Islam,Procurement Lead,Vertex Cloud 61,lead.0905.tanvir@example.com,+8801711000904,NEW,EVENT,81,4500.00,Sample bulk CSV test lead #905 from event channel.
+Nusrat,Islam,Founder,Horizon Labs 61,lead.0906.nusrat@example.com,+8801711000905,CONTACTED,OTHER,88,5000.00,Sample bulk CSV test lead #906 from other channel.
+Kamrul,Islam,Marketing Manager,Summit Health 61,lead.0907.kamrul@example.com,+8801711000906,QUALIFIED,WEBSITE,95,5500.00,Sample bulk CSV test lead #907 from website channel.
+Tasnim,Islam,IT Director,Beacon Finance 61,lead.0908.tasnim@example.com,+8801711000907,UNQUALIFIED,FACEBOOK,1,6000.00,Sample bulk CSV test lead #908 from facebook channel.
+Mahmud,Islam,Product Lead,Orion Digital 61,lead.0909.mahmud@example.com,+8801711000908,NEW,REFERRAL,8,6500.00,Sample bulk CSV test lead #909 from referral channel.
+Samira,Islam,Business Analyst,Pulse Commerce 61,lead.0910.samira@example.com,+8801711000909,CONTACTED,COLD_CALL,15,7000.00,Sample bulk CSV test lead #910 from cold call channel.
+Rafiq,Islam,VP of Sales,Northstar Foods 61,lead.0911.rafiq@example.com,+8801711000910,QUALIFIED,EVENT,22,7500.00,Sample bulk CSV test lead #911 from event channel.
+Zarin,Islam,Head of Growth,Metro Builders 61,lead.0912.zarin@example.com,+8801711000911,UNQUALIFIED,OTHER,29,8000.00,Sample bulk CSV test lead #912 from other channel.
+Arif,Islam,Operations Director,Crescent Pharma 61,lead.0913.arif@example.com,+8801711000912,NEW,WEBSITE,36,8500.00,Sample bulk CSV test lead #913 from website channel.
+Lamia,Islam,CTO,Atlas Manufacturing 61,lead.0914.lamia@example.com,+8801711000913,CONTACTED,FACEBOOK,43,9000.00,Sample bulk CSV test lead #914 from facebook channel.
+Shafiq,Islam,Procurement Lead,Nova Energy 61,lead.0915.shafiq@example.com,+8801711000914,QUALIFIED,REFERRAL,50,9500.00,Sample bulk CSV test lead #915 from referral channel.
+Meher,Islam,Founder,Dhaka Tech 62,lead.0916.meher@example.com,+8801711000915,UNQUALIFIED,COLD_CALL,57,10000.00,Sample bulk CSV test lead #916 from cold call channel.
+Sajid,Islam,Marketing Manager,Apex Systems 62,lead.0917.sajid@example.com,+8801711000916,NEW,EVENT,64,10500.00,Sample bulk CSV test lead #917 from event channel.
+Anika,Islam,IT Director,Bengal Logistics 62,lead.0918.anika@example.com,+8801711000917,CONTACTED,OTHER,71,11000.00,Sample bulk CSV test lead #918 from other channel.
+Fahim,Islam,Product Lead,Delta Retail 62,lead.0919.fahim@example.com,+8801711000918,QUALIFIED,WEBSITE,78,11500.00,Sample bulk CSV test lead #919 from website channel.
+Tania,Islam,Business Analyst,Vertex Cloud 62,lead.0920.tania@example.com,+8801711000919,UNQUALIFIED,FACEBOOK,85,12000.00,Sample bulk CSV test lead #920 from facebook channel.
+Daniel,Islam,VP of Sales,Horizon Labs 62,lead.0921.daniel@example.com,+8801711000920,NEW,REFERRAL,92,12500.00,Sample bulk CSV test lead #921 from referral channel.
+Sophia,Islam,Head of Growth,Summit Health 62,lead.0922.sophia@example.com,+8801711000921,CONTACTED,COLD_CALL,99,13000.00,Sample bulk CSV test lead #922 from cold call channel.
+Liam,Islam,Operations Director,Beacon Finance 62,lead.0923.liam@example.com,+8801711000922,QUALIFIED,EVENT,5,13500.00,Sample bulk CSV test lead #923 from event channel.
+Olivia,Islam,CTO,Orion Digital 62,lead.0924.olivia@example.com,+8801711000923,UNQUALIFIED,OTHER,12,14000.00,Sample bulk CSV test lead #924 from other channel.
+Noah,Islam,Procurement Lead,Pulse Commerce 62,lead.0925.noah@example.com,+8801711000924,NEW,WEBSITE,19,14500.00,Sample bulk CSV test lead #925 from website channel.
+Emma,Islam,Founder,Northstar Foods 62,lead.0926.emma@example.com,+8801711000925,CONTACTED,FACEBOOK,26,15000.00,Sample bulk CSV test lead #926 from facebook channel.
+Ethan,Islam,Marketing Manager,Metro Builders 62,lead.0927.ethan@example.com,+8801711000926,QUALIFIED,REFERRAL,33,15500.00,Sample bulk CSV test lead #927 from referral channel.
+Ava,Islam,IT Director,Crescent Pharma 62,lead.0928.ava@example.com,+8801711000927,UNQUALIFIED,COLD_CALL,40,16000.00,Sample bulk CSV test lead #928 from cold call channel.
+Aarav,Karim,Product Lead,Atlas Manufacturing 62,lead.0929.aarav@example.com,+8801711000928,NEW,EVENT,47,16500.00,Sample bulk CSV test lead #929 from event channel.
+Nadia,Karim,Business Analyst,Nova Energy 62,lead.0930.nadia@example.com,+8801711000929,CONTACTED,OTHER,54,17000.00,Sample bulk CSV test lead #930 from other channel.
+Tariq,Karim,VP of Sales,Dhaka Tech 63,lead.0931.tariq@example.com,+8801711000930,QUALIFIED,WEBSITE,61,17500.00,Sample bulk CSV test lead #931 from website channel.
+Farhana,Karim,Head of Growth,Apex Systems 63,lead.0932.farhana@example.com,+8801711000931,UNQUALIFIED,FACEBOOK,68,18000.00,Sample bulk CSV test lead #932 from facebook channel.
+Rashed,Karim,Operations Director,Bengal Logistics 63,lead.0933.rashed@example.com,+8801711000932,NEW,REFERRAL,75,18500.00,Sample bulk CSV test lead #933 from referral channel.
+Sadia,Karim,CTO,Delta Retail 63,lead.0934.sadia@example.com,+8801711000933,CONTACTED,COLD_CALL,82,19000.00,Sample bulk CSV test lead #934 from cold call channel.
+Imran,Karim,Procurement Lead,Vertex Cloud 63,lead.0935.imran@example.com,+8801711000934,QUALIFIED,EVENT,89,19500.00,Sample bulk CSV test lead #935 from event channel.
+Maliha,Karim,Founder,Horizon Labs 63,lead.0936.maliha@example.com,+8801711000935,UNQUALIFIED,OTHER,96,20000.00,Sample bulk CSV test lead #936 from other channel.
+Tanvir,Karim,Marketing Manager,Summit Health 63,lead.0937.tanvir@example.com,+8801711000936,NEW,WEBSITE,2,20500.00,Sample bulk CSV test lead #937 from website channel.
+Nusrat,Karim,IT Director,Beacon Finance 63,lead.0938.nusrat@example.com,+8801711000937,CONTACTED,FACEBOOK,9,21000.00,Sample bulk CSV test lead #938 from facebook channel.
+Kamrul,Karim,Product Lead,Orion Digital 63,lead.0939.kamrul@example.com,+8801711000938,QUALIFIED,REFERRAL,16,21500.00,Sample bulk CSV test lead #939 from referral channel.
+Tasnim,Karim,Business Analyst,Pulse Commerce 63,lead.0940.tasnim@example.com,+8801711000939,UNQUALIFIED,COLD_CALL,23,22000.00,Sample bulk CSV test lead #940 from cold call channel.
+Mahmud,Karim,VP of Sales,Northstar Foods 63,lead.0941.mahmud@example.com,+8801711000940,NEW,EVENT,30,22500.00,Sample bulk CSV test lead #941 from event channel.
+Samira,Karim,Head of Growth,Metro Builders 63,lead.0942.samira@example.com,+8801711000941,CONTACTED,OTHER,37,23000.00,Sample bulk CSV test lead #942 from other channel.
+Rafiq,Karim,Operations Director,Crescent Pharma 63,lead.0943.rafiq@example.com,+8801711000942,QUALIFIED,WEBSITE,44,23500.00,Sample bulk CSV test lead #943 from website channel.
+Zarin,Karim,CTO,Atlas Manufacturing 63,lead.0944.zarin@example.com,+8801711000943,UNQUALIFIED,FACEBOOK,51,24000.00,Sample bulk CSV test lead #944 from facebook channel.
+Arif,Karim,Procurement Lead,Nova Energy 63,lead.0945.arif@example.com,+8801711000944,NEW,REFERRAL,58,24500.00,Sample bulk CSV test lead #945 from referral channel.
+Lamia,Karim,Founder,Dhaka Tech 64,lead.0946.lamia@example.com,+8801711000945,CONTACTED,COLD_CALL,65,25000.00,Sample bulk CSV test lead #946 from cold call channel.
+Shafiq,Karim,Marketing Manager,Apex Systems 64,lead.0947.shafiq@example.com,+8801711000946,QUALIFIED,EVENT,72,25500.00,Sample bulk CSV test lead #947 from event channel.
+Meher,Karim,IT Director,Bengal Logistics 64,lead.0948.meher@example.com,+8801711000947,UNQUALIFIED,OTHER,79,26000.00,Sample bulk CSV test lead #948 from other channel.
+Sajid,Karim,Product Lead,Delta Retail 64,lead.0949.sajid@example.com,+8801711000948,NEW,WEBSITE,86,26500.00,Sample bulk CSV test lead #949 from website channel.
+Anika,Karim,Business Analyst,Vertex Cloud 64,lead.0950.anika@example.com,+8801711000949,CONTACTED,FACEBOOK,93,27000.00,Sample bulk CSV test lead #950 from facebook channel.
+Fahim,Karim,VP of Sales,Horizon Labs 64,lead.0951.fahim@example.com,+8801711000950,QUALIFIED,REFERRAL,100,2500.00,Sample bulk CSV test lead #951 from referral channel.
+Tania,Karim,Head of Growth,Summit Health 64,lead.0952.tania@example.com,+8801711000951,UNQUALIFIED,COLD_CALL,6,3000.00,Sample bulk CSV test lead #952 from cold call channel.
+Daniel,Karim,Operations Director,Beacon Finance 64,lead.0953.daniel@example.com,+8801711000952,NEW,EVENT,13,3500.00,Sample bulk CSV test lead #953 from event channel.
+Sophia,Karim,CTO,Orion Digital 64,lead.0954.sophia@example.com,+8801711000953,CONTACTED,OTHER,20,4000.00,Sample bulk CSV test lead #954 from other channel.
+Liam,Karim,Procurement Lead,Pulse Commerce 64,lead.0955.liam@example.com,+8801711000954,QUALIFIED,WEBSITE,27,4500.00,Sample bulk CSV test lead #955 from website channel.
+Olivia,Karim,Founder,Northstar Foods 64,lead.0956.olivia@example.com,+8801711000955,UNQUALIFIED,FACEBOOK,34,5000.00,Sample bulk CSV test lead #956 from facebook channel.
+Noah,Karim,Marketing Manager,Metro Builders 64,lead.0957.noah@example.com,+8801711000956,NEW,REFERRAL,41,5500.00,Sample bulk CSV test lead #957 from referral channel.
+Emma,Karim,IT Director,Crescent Pharma 64,lead.0958.emma@example.com,+8801711000957,CONTACTED,COLD_CALL,48,6000.00,Sample bulk CSV test lead #958 from cold call channel.
+Ethan,Karim,Product Lead,Atlas Manufacturing 64,lead.0959.ethan@example.com,+8801711000958,QUALIFIED,EVENT,55,6500.00,Sample bulk CSV test lead #959 from event channel.
+Ava,Karim,Business Analyst,Nova Energy 64,lead.0960.ava@example.com,+8801711000959,UNQUALIFIED,OTHER,62,7000.00,Sample bulk CSV test lead #960 from other channel.
+Aarav,Hossain,VP of Sales,Dhaka Tech 65,lead.0961.aarav@example.com,+8801711000960,NEW,WEBSITE,69,7500.00,Sample bulk CSV test lead #961 from website channel.
+Nadia,Hossain,Head of Growth,Apex Systems 65,lead.0962.nadia@example.com,+8801711000961,CONTACTED,FACEBOOK,76,8000.00,Sample bulk CSV test lead #962 from facebook channel.
+Tariq,Hossain,Operations Director,Bengal Logistics 65,lead.0963.tariq@example.com,+8801711000962,QUALIFIED,REFERRAL,83,8500.00,Sample bulk CSV test lead #963 from referral channel.
+Farhana,Hossain,CTO,Delta Retail 65,lead.0964.farhana@example.com,+8801711000963,UNQUALIFIED,COLD_CALL,90,9000.00,Sample bulk CSV test lead #964 from cold call channel.
+Rashed,Hossain,Procurement Lead,Vertex Cloud 65,lead.0965.rashed@example.com,+8801711000964,NEW,EVENT,97,9500.00,Sample bulk CSV test lead #965 from event channel.
+Sadia,Hossain,Founder,Horizon Labs 65,lead.0966.sadia@example.com,+8801711000965,CONTACTED,OTHER,3,10000.00,Sample bulk CSV test lead #966 from other channel.
+Imran,Hossain,Marketing Manager,Summit Health 65,lead.0967.imran@example.com,+8801711000966,QUALIFIED,WEBSITE,10,10500.00,Sample bulk CSV test lead #967 from website channel.
+Maliha,Hossain,IT Director,Beacon Finance 65,lead.0968.maliha@example.com,+8801711000967,UNQUALIFIED,FACEBOOK,17,11000.00,Sample bulk CSV test lead #968 from facebook channel.
+Tanvir,Hossain,Product Lead,Orion Digital 65,lead.0969.tanvir@example.com,+8801711000968,NEW,REFERRAL,24,11500.00,Sample bulk CSV test lead #969 from referral channel.
+Nusrat,Hossain,Business Analyst,Pulse Commerce 65,lead.0970.nusrat@example.com,+8801711000969,CONTACTED,COLD_CALL,31,12000.00,Sample bulk CSV test lead #970 from cold call channel.
+Kamrul,Hossain,VP of Sales,Northstar Foods 65,lead.0971.kamrul@example.com,+8801711000970,QUALIFIED,EVENT,38,12500.00,Sample bulk CSV test lead #971 from event channel.
+Tasnim,Hossain,Head of Growth,Metro Builders 65,lead.0972.tasnim@example.com,+8801711000971,UNQUALIFIED,OTHER,45,13000.00,Sample bulk CSV test lead #972 from other channel.
+Mahmud,Hossain,Operations Director,Crescent Pharma 65,lead.0973.mahmud@example.com,+8801711000972,NEW,WEBSITE,52,13500.00,Sample bulk CSV test lead #973 from website channel.
+Samira,Hossain,CTO,Atlas Manufacturing 65,lead.0974.samira@example.com,+8801711000973,CONTACTED,FACEBOOK,59,14000.00,Sample bulk CSV test lead #974 from facebook channel.
+Rafiq,Hossain,Procurement Lead,Nova Energy 65,lead.0975.rafiq@example.com,+8801711000974,QUALIFIED,REFERRAL,66,14500.00,Sample bulk CSV test lead #975 from referral channel.
+Zarin,Hossain,Founder,Dhaka Tech 66,lead.0976.zarin@example.com,+8801711000975,UNQUALIFIED,COLD_CALL,73,15000.00,Sample bulk CSV test lead #976 from cold call channel.
+Arif,Hossain,Marketing Manager,Apex Systems 66,lead.0977.arif@example.com,+8801711000976,NEW,EVENT,80,15500.00,Sample bulk CSV test lead #977 from event channel.
+Lamia,Hossain,IT Director,Bengal Logistics 66,lead.0978.lamia@example.com,+8801711000977,CONTACTED,OTHER,87,16000.00,Sample bulk CSV test lead #978 from other channel.
+Shafiq,Hossain,Product Lead,Delta Retail 66,lead.0979.shafiq@example.com,+8801711000978,QUALIFIED,WEBSITE,94,16500.00,Sample bulk CSV test lead #979 from website channel.
+Meher,Hossain,Business Analyst,Vertex Cloud 66,lead.0980.meher@example.com,+8801711000979,UNQUALIFIED,FACEBOOK,0,17000.00,Sample bulk CSV test lead #980 from facebook channel.
+Sajid,Hossain,VP of Sales,Horizon Labs 66,lead.0981.sajid@example.com,+8801711000980,NEW,REFERRAL,7,17500.00,Sample bulk CSV test lead #981 from referral channel.
+Anika,Hossain,Head of Growth,Summit Health 66,lead.0982.anika@example.com,+8801711000981,CONTACTED,COLD_CALL,14,18000.00,Sample bulk CSV test lead #982 from cold call channel.
+Fahim,Hossain,Operations Director,Beacon Finance 66,lead.0983.fahim@example.com,+8801711000982,QUALIFIED,EVENT,21,18500.00,Sample bulk CSV test lead #983 from event channel.
+Tania,Hossain,CTO,Orion Digital 66,lead.0984.tania@example.com,+8801711000983,UNQUALIFIED,OTHER,28,19000.00,Sample bulk CSV test lead #984 from other channel.
+Daniel,Hossain,Procurement Lead,Pulse Commerce 66,lead.0985.daniel@example.com,+8801711000984,NEW,WEBSITE,35,19500.00,Sample bulk CSV test lead #985 from website channel.
+Sophia,Hossain,Founder,Northstar Foods 66,lead.0986.sophia@example.com,+8801711000985,CONTACTED,FACEBOOK,42,20000.00,Sample bulk CSV test lead #986 from facebook channel.
+Liam,Hossain,Marketing Manager,Metro Builders 66,lead.0987.liam@example.com,+8801711000986,QUALIFIED,REFERRAL,49,20500.00,Sample bulk CSV test lead #987 from referral channel.
+Olivia,Hossain,IT Director,Crescent Pharma 66,lead.0988.olivia@example.com,+8801711000987,UNQUALIFIED,COLD_CALL,56,21000.00,Sample bulk CSV test lead #988 from cold call channel.
+Noah,Hossain,Product Lead,Atlas Manufacturing 66,lead.0989.noah@example.com,+8801711000988,NEW,EVENT,63,21500.00,Sample bulk CSV test lead #989 from event channel.
+Emma,Hossain,Business Analyst,Nova Energy 66,lead.0990.emma@example.com,+8801711000989,CONTACTED,OTHER,70,22000.00,Sample bulk CSV test lead #990 from other channel.
+Ethan,Hossain,VP of Sales,Dhaka Tech 67,lead.0991.ethan@example.com,+8801711000990,QUALIFIED,WEBSITE,77,22500.00,Sample bulk CSV test lead #991 from website channel.
+Ava,Hossain,Head of Growth,Apex Systems 67,lead.0992.ava@example.com,+8801711000991,UNQUALIFIED,FACEBOOK,84,23000.00,Sample bulk CSV test lead #992 from facebook channel.
+Aarav,Akter,Operations Director,Bengal Logistics 67,lead.0993.aarav@example.com,+8801711000992,NEW,REFERRAL,91,23500.00,Sample bulk CSV test lead #993 from referral channel.
+Nadia,Akter,CTO,Delta Retail 67,lead.0994.nadia@example.com,+8801711000993,CONTACTED,COLD_CALL,98,24000.00,Sample bulk CSV test lead #994 from cold call channel.
+Tariq,Akter,Procurement Lead,Vertex Cloud 67,lead.0995.tariq@example.com,+8801711000994,QUALIFIED,EVENT,4,24500.00,Sample bulk CSV test lead #995 from event channel.
+Farhana,Akter,Founder,Horizon Labs 67,lead.0996.farhana@example.com,+8801711000995,UNQUALIFIED,OTHER,11,25000.00,Sample bulk CSV test lead #996 from other channel.
+Rashed,Akter,Marketing Manager,Summit Health 67,lead.0997.rashed@example.com,+8801711000996,NEW,WEBSITE,18,25500.00,Sample bulk CSV test lead #997 from website channel.
+Sadia,Akter,IT Director,Beacon Finance 67,lead.0998.sadia@example.com,+8801711000997,CONTACTED,FACEBOOK,25,26000.00,Sample bulk CSV test lead #998 from facebook channel.
+Imran,Akter,Product Lead,Orion Digital 67,lead.0999.imran@example.com,+8801711000998,QUALIFIED,REFERRAL,32,26500.00,Sample bulk CSV test lead #999 from referral channel.
+Maliha,Akter,Business Analyst,Pulse Commerce 67,lead.1000.maliha@example.com,+8801711000999,UNQUALIFIED,COLD_CALL,39,27000.00,Sample bulk CSV test lead #1000 from cold call channel.

@@ -3,7 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Pencil, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import {
@@ -19,6 +20,7 @@ import {
   ErrorFallback,
   Input,
   ModalDialog,
+  Pagination,
   SkeletonTable,
   Textarea,
 } from "../../../components/ui";
@@ -64,24 +66,52 @@ const emptyValues: CompanyFormValues = {
   notes: "",
 };
 
+function parsePositiveInt(value: string | null, fallback: number, max = 100): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  return Math.min(max, Math.trunc(parsed));
+}
+
 export default function CompaniesPage() {
+  return (
+    <Suspense fallback={<SkeletonTable rows={5} columns={4} />}>
+      <CompaniesPageContent />
+    </Suspense>
+  );
+}
+
+function CompaniesPageContent() {
+  const router = useRouter();
+  const params = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
   const canRead = user ? hasPermission(user.role, Permission.COMPANIES_READ) : false;
   const canWrite = user ? hasPermission(user.role, Permission.COMPANIES_WRITE) : false;
   const canDelete = user ? hasPermission(user.role, Permission.COMPANIES_DELETE) : false;
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  const [page, setPage] = useState(() => parsePositiveInt(params.get("page"), 1, 100_000));
+  const [pageSize, setPageSize] = useState(() => parsePositiveInt(params.get("pageSize"), 20, 100));
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CompanyRow | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CompanyRow | null>(null);
   const [deleteErrorMsg, setDeleteErrorMsg] = useState<string | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search.trim()) next.set("search", search.trim());
+    if (page > 1) next.set("page", String(page));
+    if (pageSize !== 20) next.set("pageSize", String(pageSize));
+    const nextQuery = next.toString();
+    if (nextQuery !== params.toString()) {
+      router.replace(nextQuery ? `/companies?${nextQuery}` : "/companies");
+    }
+  }, [search, page, pageSize, params, router]);
+
   const { data, loading, error, refetch } = useCompaniesQuery({
     variables: {
       filter: { search: search.trim() || undefined },
-      pagination: { page, pageSize: 20 },
+      pagination: { page, pageSize },
     },
     skip: !canRead,
   });
@@ -99,6 +129,12 @@ export default function CompaniesPage() {
 
   const companies = data?.companies.items ?? [];
   const pageInfo = data?.companies;
+
+  useEffect(() => {
+    if (pageInfo && pageInfo.totalPages > 0 && page > pageInfo.totalPages) {
+      setPage(pageInfo.totalPages);
+    }
+  }, [pageInfo, page]);
 
   const openCreate = () => {
     setEditing(null);
@@ -317,30 +353,20 @@ export default function CompaniesPage() {
               </table>
             </div>
           )}
-          {pageInfo && pageInfo.totalPages > 1 ? (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                Page {pageInfo.page} of {pageInfo.totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((value) => value - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= pageInfo.totalPages}
-                  onClick={() => setPage((value) => value + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+          {pageInfo ? (
+            <Pagination
+              page={pageInfo.page}
+              pageSize={pageInfo.pageSize}
+              totalCount={pageInfo.totalCount}
+              totalPages={pageInfo.totalPages}
+              itemLabel="companies"
+              loading={loading}
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+            />
           ) : null}
         </CardContent>
       </Card>

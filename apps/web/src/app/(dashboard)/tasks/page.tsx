@@ -2,7 +2,8 @@
 
 import { AlertCircle, CheckCircle2, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
   TaskBucket,
   TaskPriority,
@@ -24,8 +25,10 @@ import {
   CardContent,
   ConfirmDialog,
   EmptyState,
+  ErrorFallback,
   Input,
   ModalDialog,
+  Pagination,
   SelectField,
   SkeletonTable,
   Textarea,
@@ -45,12 +48,36 @@ const PRIORITY_VARIANT: Record<TaskPriority, "neutral" | "primary" | "warning" |
   URGENT: "destructive",
 };
 
+function parsePositiveInt(value: string | null, fallback: number, max = 100): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  return Math.min(max, Math.trunc(parsed));
+}
+
 export default function TasksPage() {
+  return (
+    <Suspense fallback={<SkeletonTable rows={4} columns={4} />}>
+      <TasksPageContent />
+    </Suspense>
+  );
+}
+
+function TasksPageContent() {
+  const router = useRouter();
+  const params = useSearchParams();
   const { user } = useAuth();
   const { showToast } = useToast();
 
-  const [bucket, setBucket] = useState<TaskBucket>(TaskBucket.DueToday);
-  const [search, setSearch] = useState("");
+  const initialBucketParam = params.get("bucket") as TaskBucket | null;
+  const initialBucket =
+    initialBucketParam && BUCKETS.some((b) => b.id === initialBucketParam)
+      ? initialBucketParam
+      : TaskBucket.DueToday;
+
+  const [bucket, setBucket] = useState<TaskBucket>(initialBucket);
+  const [search, setSearch] = useState(params.get("search") ?? "");
+  const [page, setPage] = useState(() => parsePositiveInt(params.get("page"), 1, 100_000));
+  const [pageSize, setPageSize] = useState(() => parsePositiveInt(params.get("pageSize"), 20, 100));
   const [createOpen, setCreateOpen] = useState(false);
   const [completeTarget, setCompleteTarget] = useState<Phase5TaskFieldsFragment | null>(null);
   const [completionNote, setCompletionNote] = useState("");
@@ -66,18 +93,32 @@ export default function TasksPage() {
   });
   const [assigneeId, setAssigneeId] = useState("");
 
+  const canRead = Boolean(user && hasPermission(user.role, Permission.TASKS_READ));
   const canWrite = Boolean(user && hasPermission(user.role, Permission.TASKS_WRITE));
   const canDelete = Boolean(user && hasPermission(user.role, Permission.TASKS_DELETE));
   const canReadUsers = Boolean(user && hasPermission(user.role, Permission.USERS_READ));
 
-  const { data, loading, refetch } = useTasksQuery({
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (bucket !== TaskBucket.DueToday) next.set("bucket", bucket);
+    if (search.trim()) next.set("search", search.trim());
+    if (page > 1) next.set("page", String(page));
+    if (pageSize !== 20) next.set("pageSize", String(pageSize));
+    const nextQuery = next.toString();
+    if (nextQuery !== params.toString()) {
+      router.replace(nextQuery ? `/tasks?${nextQuery}` : "/tasks");
+    }
+  }, [bucket, search, page, pageSize, params, router]);
+
+  const { data, loading, error, refetch } = useTasksQuery({
     variables: {
       filter: {
         bucket,
         search: search.trim() || undefined,
       },
-      pagination: { page: 1, pageSize: 50 },
+      pagination: { page, pageSize },
     },
+    skip: !canRead,
     fetchPolicy: "cache-and-network",
   });
 
@@ -91,9 +132,16 @@ export default function TasksPage() {
   const [softDeleteTask, { loading: deleting }] = useSoftDeleteTaskMutation();
 
   const tasks = data?.tasks.items ?? [];
+  const pageInfo = data?.tasks;
   const activeUsers = (usersData?.organizationUsers.items ?? []).filter(
     (u) => u.status === "ACTIVE",
   );
+
+  useEffect(() => {
+    if (pageInfo && pageInfo.totalPages > 0 && page > pageInfo.totalPages) {
+      setPage(pageInfo.totalPages);
+    }
+  }, [pageInfo, page]);
 
   const handleCreateTask = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,6 +214,19 @@ export default function TasksPage() {
     }
   };
 
+  if (!canRead) {
+    return <ErrorFallback title="Task access unavailable" message="Your role cannot view tasks." />;
+  }
+  if (error && !data) {
+    return (
+      <ErrorFallback
+        title="Unable to load tasks"
+        message={error.message}
+        onRetry={() => void refetch()}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -173,6 +234,7 @@ export default function TasksPage() {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Follow-Up Tasks</h1>
           <p className="text-sm text-muted-foreground">
             Stay ahead of scheduled calls, demos, and callbacks with automated reminders.
+            {pageInfo ? ` (${pageInfo.totalCount} total)` : ""}
           </p>
         </div>
 
@@ -194,7 +256,10 @@ export default function TasksPage() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setBucket(item.id)}
+                onClick={() => {
+                  setBucket(item.id);
+                  setPage(1);
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   active
                     ? isOverdueTab
@@ -218,7 +283,10 @@ export default function TasksPage() {
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search tasks…"
             aria-label="Search tasks"
             className="h-9 w-full rounded-md border border-input bg-card pl-9 pr-3 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
@@ -321,6 +389,22 @@ export default function TasksPage() {
           })}
         </div>
       )}
+
+      {pageInfo ? (
+        <Pagination
+          page={pageInfo.page}
+          pageSize={pageInfo.pageSize}
+          totalCount={pageInfo.totalCount}
+          totalPages={pageInfo.totalPages}
+          itemLabel="tasks"
+          loading={loading}
+          onPageChange={setPage}
+          onPageSizeChange={(nextSize) => {
+            setPageSize(nextSize);
+            setPage(1);
+          }}
+        />
+      ) : null}
 
       <ModalDialog open={createOpen} onOpenChange={setCreateOpen} title="Schedule Follow-Up Task">
         <form onSubmit={(e) => void handleCreateTask(e)} className="space-y-4">

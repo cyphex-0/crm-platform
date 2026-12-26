@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowDownToLine, ArrowUpFromLine, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ScoreBreakdownPopover } from "../../../components/scoring/score-breakdown-popover";
@@ -23,6 +23,7 @@ import {
   ErrorFallback,
   Input,
   ModalDialog,
+  Pagination,
   SelectField,
   SlideOverDrawer,
   SkeletonTable,
@@ -176,7 +177,21 @@ async function csvFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return (await response.json()) as T;
 }
 
+function parsePositiveInt(value: string | null, fallback: number, max = 100): number {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
+  return Math.min(max, Math.trunc(parsed));
+}
+
 export default function LeadsPage() {
+  return (
+    <Suspense fallback={<SkeletonTable rows={6} columns={7} />}>
+      <LeadsPageContent />
+    </Suspense>
+  );
+}
+
+function LeadsPageContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { user } = useAuth();
@@ -201,7 +216,8 @@ export default function LeadsPage() {
   const [createdBefore, setCreatedBefore] = useState(params.get("createdBefore") ?? "");
   const [minScore, setMinScore] = useState(params.get("minScore") ?? "");
   const [maxScore, setMaxScore] = useState(params.get("maxScore") ?? "");
-  const [page, setPage] = useState(Number(params.get("page") ?? "1") || 1);
+  const [page, setPage] = useState(() => parsePositiveInt(params.get("page"), 1, 100_000));
+  const [pageSize, setPageSize] = useState(() => parsePositiveInt(params.get("pageSize"), 20, 100));
   const [selected, setSelected] = useState<string[]>([]);
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<LeadRow | null>(null);
@@ -222,6 +238,9 @@ export default function LeadsPage() {
   const [parseResult, setParseResult] = useState<ParseResult | null>(null);
   const [jobStatusFilter, setJobStatusFilter] = useState<CsvImportRowStatus | "">("");
   const [jobPage, setJobPage] = useState(1);
+  const [defaultDuplicateResolution, setDefaultDuplicateResolution] = useState<"SKIP" | "MERGE">(
+    "SKIP",
+  );
   const [commitSummary, setCommitSummary] = useState<CommitResult | null>(null);
   const [rowResolutions, setRowResolutions] = useState<Record<number, CsvImportResolution>>({});
   const [importing, setImporting] = useState(false);
@@ -237,6 +256,7 @@ export default function LeadsPage() {
     if (minScore) next.set("minScore", minScore);
     if (maxScore) next.set("maxScore", maxScore);
     if (page > 1) next.set("page", String(page));
+    if (pageSize !== 20) next.set("pageSize", String(pageSize));
     const nextQuery = next.toString();
     if (nextQuery !== params.toString()) {
       router.replace(nextQuery ? `/leads?${nextQuery}` : "/leads");
@@ -251,6 +271,7 @@ export default function LeadsPage() {
     minScore,
     maxScore,
     page,
+    pageSize,
     params,
     router,
   ]);
@@ -286,7 +307,7 @@ export default function LeadsPage() {
   };
 
   const { data, loading, error, refetch } = useLeadsQuery({
-    variables: { filter, pagination: { page, pageSize: 20 } },
+    variables: { filter, pagination: { page, pageSize } },
     skip: !canRead,
   });
   const { data: usersData } = useOrganizationUsersQuery({
@@ -309,6 +330,12 @@ export default function LeadsPage() {
   const rows = data?.leads.items ?? [];
   const pageInfo = data?.leads;
   const users = usersData?.organizationUsers.items ?? [];
+
+  useEffect(() => {
+    if (pageInfo && pageInfo.totalPages > 0 && page > pageInfo.totalPages) {
+      setPage(pageInfo.totalPages);
+    }
+  }, [pageInfo, page]);
 
   const openCreate = () => {
     setEditing(null);
@@ -489,23 +516,25 @@ export default function LeadsPage() {
           ? "firstName"
           : normalized.includes("lastname")
             ? "lastName"
-            : normalized.includes("company")
-              ? "companyName"
-              : normalized === "email"
-                ? "email"
-                : normalized.includes("phone")
-                  ? "phone"
-                  : normalized === "status"
-                    ? "status"
-                    : normalized === "source"
-                      ? "source"
-                      : normalized === "score"
-                        ? "score"
-                        : normalized.includes("value")
-                          ? "estimatedValue"
-                          : normalized === "notes"
-                            ? "notes"
-                            : "";
+            : normalized.includes("jobtitle") || normalized === "title"
+              ? "jobTitle"
+              : normalized.includes("company")
+                ? "companyName"
+                : normalized === "email"
+                  ? "email"
+                  : normalized.includes("phone")
+                    ? "phone"
+                    : normalized === "status"
+                      ? "status"
+                      : normalized === "source"
+                        ? "source"
+                        : normalized === "score"
+                          ? "score"
+                          : normalized.includes("value")
+                            ? "estimatedValue"
+                            : normalized === "notes"
+                              ? "notes"
+                              : "";
         initialMapping[header] = field;
       });
       setMapping(initialMapping);
@@ -541,6 +570,7 @@ export default function LeadsPage() {
       setParseResult(result);
       setJobStatusFilter("");
       setJobPage(1);
+      setDefaultDuplicateResolution("SKIP");
       setRowResolutions({});
       setImportStep(3);
     } catch (parseError) {
@@ -578,8 +608,11 @@ export default function LeadsPage() {
         if (!resolutionMap.has(row.rowNumber)) {
           resolutionMap.set(
             row.rowNumber,
-            row.resolution ??
-              (row.matchType === "NONE" ? CsvImportResolution.Insert : CsvImportResolution.Skip),
+            row.matchType === "NONE"
+              ? (row.resolution ?? CsvImportResolution.Insert)
+              : defaultDuplicateResolution === "MERGE"
+                ? CsvImportResolution.Merge
+                : (row.resolution ?? CsvImportResolution.Skip),
           );
         }
       }
@@ -591,7 +624,10 @@ export default function LeadsPage() {
         `/api/v1/leads/import/${parseResult.jobId}/commit`,
         {
           method: "POST",
-          body: JSON.stringify({ resolutions }),
+          body: JSON.stringify({
+            defaultDuplicateResolution,
+            resolutions,
+          }),
           headers: { "Content-Type": "application/json" },
         },
       );
@@ -1026,30 +1062,20 @@ export default function LeadsPage() {
               </table>
             </div>
           )}
-          {pageInfo && pageInfo.totalPages > 1 ? (
-            <div className="flex items-center justify-between text-sm text-muted-foreground">
-              <span>
-                Page {pageInfo.page} of {pageInfo.totalPages}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  disabled={page >= pageInfo.totalPages}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Next
-                </Button>
-              </div>
-            </div>
+          {pageInfo ? (
+            <Pagination
+              page={pageInfo.page}
+              pageSize={pageInfo.pageSize}
+              totalCount={pageInfo.totalCount}
+              totalPages={pageInfo.totalPages}
+              itemLabel="leads"
+              loading={loading}
+              onPageChange={setPage}
+              onPageSizeChange={(nextSize) => {
+                setPageSize(nextSize);
+                setPage(1);
+              }}
+            />
           ) : null}
         </CardContent>
       </Card>
@@ -1254,6 +1280,7 @@ export default function LeadsPage() {
             setInspect(null);
             setParseResult(null);
             setCommitSummary(null);
+            setDefaultDuplicateResolution("SKIP");
             setRowResolutions({});
           }
         }}
@@ -1300,6 +1327,7 @@ export default function LeadsPage() {
                       {[
                         "firstName",
                         "lastName",
+                        "jobTitle",
                         "companyName",
                         "email",
                         "phone",
@@ -1367,21 +1395,44 @@ export default function LeadsPage() {
                   </div>
                 ))}
               </div>
-              <SelectField
-                aria-label="Filter staged rows"
-                value={jobStatusFilter}
-                onChange={(event) => {
-                  setJobStatusFilter(event.target.value as CsvImportRowStatus | "");
-                  setJobPage(1);
-                }}
-              >
-                <option value="">All row statuses</option>
-                {Object.values(CsvImportRowStatus).map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </SelectField>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label htmlFor="csv-status-filter" className="text-xs font-medium">
+                    Filter staged rows
+                  </label>
+                  <SelectField
+                    id="csv-status-filter"
+                    aria-label="Filter staged rows"
+                    value={jobStatusFilter}
+                    onChange={(event) => {
+                      setJobStatusFilter(event.target.value as CsvImportRowStatus | "");
+                      setJobPage(1);
+                    }}
+                  >
+                    <option value="">All row statuses</option>
+                    {Object.values(CsvImportRowStatus).map((status) => (
+                      <option key={status} value={status}>
+                        {status}
+                      </option>
+                    ))}
+                  </SelectField>
+                </div>
+                <div className="space-y-1">
+                  <label htmlFor="csv-duplicate-default" className="text-xs font-medium">
+                    Default action for matched duplicates
+                  </label>
+                  <SelectField
+                    id="csv-duplicate-default"
+                    value={defaultDuplicateResolution}
+                    onChange={(event) =>
+                      setDefaultDuplicateResolution(event.target.value as "SKIP" | "MERGE")
+                    }
+                  >
+                    <option value="SKIP">Skip matched duplicates</option>
+                    <option value="MERGE">Merge into existing records</option>
+                  </SelectField>
+                </div>
+              </div>
               {jobLoading ? (
                 <p className="text-sm text-muted-foreground">Loading staged rows…</p>
               ) : (
@@ -1423,10 +1474,11 @@ export default function LeadsPage() {
                                 disabled={isInvalid}
                                 value={
                                   rowResolutions[row.rowNumber] ??
-                                  row.resolution ??
                                   (row.matchType === "NONE"
-                                    ? CsvImportResolution.Insert
-                                    : CsvImportResolution.Skip)
+                                    ? (row.resolution ?? CsvImportResolution.Insert)
+                                    : defaultDuplicateResolution === "MERGE"
+                                      ? CsvImportResolution.Merge
+                                      : (row.resolution ?? CsvImportResolution.Skip))
                                 }
                                 onChange={(event) =>
                                   setRowResolutions((current) => ({
@@ -1449,30 +1501,17 @@ export default function LeadsPage() {
                   </table>
                 </div>
               )}
-              <div className="flex items-center justify-between text-sm text-muted-foreground">
-                <span>
-                  Page {jobData?.csvImportJob.page ?? jobPage} of{" "}
-                  {jobData?.csvImportJob.totalPages ?? 0}
-                </span>
-                <div className="flex gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={jobPage <= 1}
-                    onClick={() => setJobPage((current) => Math.max(1, current - 1))}
-                  >
-                    Previous
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    disabled={jobPage >= (jobData?.csvImportJob.totalPages ?? 0)}
-                    onClick={() => setJobPage((current) => current + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
+              {jobData?.csvImportJob ? (
+                <Pagination
+                  page={jobData.csvImportJob.page}
+                  pageSize={jobData.csvImportJob.pageSize}
+                  totalCount={jobData.csvImportJob.totalRowCount}
+                  totalPages={jobData.csvImportJob.totalPages}
+                  itemLabel="staged rows"
+                  loading={jobLoading}
+                  onPageChange={setJobPage}
+                />
+              ) : null}
               <div className="flex justify-between">
                 <Button variant="secondary" onClick={() => setImportStep(2)}>
                   Back

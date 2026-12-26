@@ -86,8 +86,8 @@ const envSchema = z
           .filter((mime) => mime.length > 0),
       ),
     MAX_LOGO_BYTES: z.coerce.number().int().positive().default(2097152),
-    MAX_CSV_IMPORT_BYTES: z.coerce.number().int().positive().default(5242880),
-    MAX_CSV_IMPORT_ROWS: z.coerce.number().int().positive().default(10000),
+    MAX_CSV_IMPORT_BYTES: z.coerce.number().int().positive().default(20971520),
+    MAX_CSV_IMPORT_ROWS: z.coerce.number().int().positive().default(25000),
 
     EMAIL_PROVIDER: z.enum(["resend", "smtp"]).default("smtp"),
     RESEND_API_KEY: optionalNonEmptyString,
