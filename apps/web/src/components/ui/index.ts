@@ -7,5 +7,6 @@ export * from "./empty-state";
 export * from "./error-fallback";
 export * from "./input";
 export * from "./modal";
+export * from "./pagination";
 export * from "./skeleton-table";
 export * from "./utils";

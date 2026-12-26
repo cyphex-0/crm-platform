@@ -58,7 +58,13 @@ export const checkLeadDuplicateSchema = z.object({
   phone: normalizedPhoneSchema,
 });
 
-export const importLeadRowSchema = createLeadSchema;
+export const importLeadRowSchema = leadIdentitySchema.extend({
+  status: z.enum(["NEW", "CONTACTED", "QUALIFIED", "UNQUALIFIED"]).optional().default("NEW"),
+  source: z.enum(LEAD_SOURCES).optional().default("OTHER"),
+  dedupPolicy: leadDedupPolicySchema.optional().default("SKIP"),
+  autoAssign: z.boolean().optional().default(false),
+  routingRuleId: uuidSchema.nullish(),
+});
 
 export const updateLeadSchema = leadIdentitySchema
   .partial()
@@ -108,6 +114,7 @@ export const csvImportParseSchema = z.object({
 });
 
 export const csvImportCommitSchema = z.object({
+  defaultDuplicateResolution: z.enum(["SKIP", "MERGE"]).optional().default("SKIP"),
   resolutions: z
     .array(
       z.object({
@@ -115,7 +122,7 @@ export const csvImportCommitSchema = z.object({
         resolution: z.enum(["INSERT", "SKIP", "MERGE"]),
       }),
     )
-    .max(10_000)
+    .max(50_000)
     .default([]),
 });
 

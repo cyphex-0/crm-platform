@@ -141,28 +141,40 @@ export class AuditLogService {
   ) {}
 
   async record(tx: DbExecutor, entry: RecordAuditEntry): Promise<AuditLog> {
+    const data = this.buildAuditCreateData(entry);
+    return tx.auditLog.create({ data });
+  }
+
+  async recordMany(tx: DbExecutor, entries: RecordAuditEntry[]): Promise<void> {
+    if (entries.length === 0) {
+      return;
+    }
+    await tx.auditLog.createMany({
+      data: entries.map((entry) => this.buildAuditCreateData(entry)),
+    });
+  }
+
+  private buildAuditCreateData(entry: RecordAuditEntry): Prisma.AuditLogCreateManyInput {
     const sanitizedBefore = sanitizeAuditPayload(entry.beforeJson);
     const sanitizedAfter = sanitizeAuditPayload(entry.afterJson);
     const changedFields = computeChangedFields(sanitizedBefore, sanitizedAfter);
 
-    return tx.auditLog.create({
-      data: {
-        organizationId: entry.organizationId,
-        actorId: entry.actorId ?? null,
-        actorRole: entry.actorRole ?? null,
-        action: entry.action,
-        entityType: entry.entityType,
-        entityId: entry.entityId,
-        beforeJson:
-          sanitizedBefore !== null ? (sanitizedBefore as Prisma.InputJsonValue) : Prisma.JsonNull,
-        afterJson:
-          sanitizedAfter !== null ? (sanitizedAfter as Prisma.InputJsonValue) : Prisma.JsonNull,
-        changedFieldsJson: changedFields as Prisma.InputJsonValue,
-        ipAddress: entry.ipAddress ? entry.ipAddress.slice(0, 64) : null,
-        userAgent: entry.userAgent ? entry.userAgent.slice(0, 512) : null,
-        requestId: entry.requestId ? entry.requestId.slice(0, 128) : null,
-      },
-    });
+    return {
+      organizationId: entry.organizationId,
+      actorId: entry.actorId ?? null,
+      actorRole: entry.actorRole ?? null,
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityId,
+      beforeJson:
+        sanitizedBefore !== null ? (sanitizedBefore as Prisma.InputJsonValue) : Prisma.JsonNull,
+      afterJson:
+        sanitizedAfter !== null ? (sanitizedAfter as Prisma.InputJsonValue) : Prisma.JsonNull,
+      changedFieldsJson: changedFields as Prisma.InputJsonValue,
+      ipAddress: entry.ipAddress ? entry.ipAddress.slice(0, 64) : null,
+      userAgent: entry.userAgent ? entry.userAgent.slice(0, 512) : null,
+      requestId: entry.requestId ? entry.requestId.slice(0, 128) : null,
+    };
   }
 
   async listAuditLogs(

@@ -135,6 +135,7 @@ function normalizeCsvRow(row: Record<string, unknown>): Record<string, unknown> 
     delete normalized[metadataField];
   }
   for (const nullableField of [
+    "jobTitle",
     "companyName",
     "email",
     "phone",
@@ -143,6 +144,22 @@ function normalizeCsvRow(row: Record<string, unknown>): Record<string, unknown> 
     "ownerId",
   ]) {
     if (normalized[nullableField] === "") normalized[nullableField] = null;
+  }
+  if (typeof normalized.status === "string") {
+    const trimmed = normalized.status.trim();
+    if (trimmed === "") {
+      delete normalized.status;
+    } else {
+      normalized.status = trimmed.toUpperCase().replace(/\s+/g, "_");
+    }
+  }
+  if (typeof normalized.source === "string") {
+    const trimmed = normalized.source.trim();
+    if (trimmed === "") {
+      delete normalized.source;
+    } else {
+      normalized.source = trimmed.toUpperCase().replace(/\s+/g, "_");
+    }
   }
   if (typeof normalized.score === "string") {
     if (normalized.score.trim() === "") {
@@ -565,8 +582,16 @@ export function createLeadCsvController(
     async commitCsv(req: Request, res: Response, next: NextFunction): Promise<void> {
       try {
         const { id: jobId } = getLeadByIdSchema.parse({ id: req.params["jobId"] });
-        const { resolutions } = csvImportCommitSchema.parse(req.body ?? {});
-        const result = await importService.commit(req.auth!, jobId, resolutions, requestMeta(req));
+        const { resolutions, defaultDuplicateResolution } = csvImportCommitSchema.parse(
+          req.body ?? {},
+        );
+        const result = await importService.commit(
+          req.auth!,
+          jobId,
+          resolutions,
+          requestMeta(req),
+          defaultDuplicateResolution,
+        );
         res.status(200).json(result);
       } catch (error) {
         next(error);

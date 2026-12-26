@@ -44,8 +44,8 @@ services:
       MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-bizpilot_minio}
       MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-bizpilot_minio_secret}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "9108:9000"
+      - "9109:9001"
     volumes:
       - bizpilot_minio_data:/data
     healthcheck:
@@ -96,6 +96,111 @@ services:
       timeout: 5s
       retries: 10
       start_period: 5s
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    container_name: bizpilot-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      RUN_MODE: all
+      PORT: 4000
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:4000}
+      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:-http://localhost:3000}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-bizpilot}:${POSTGRES_PASSWORD:-bizpilot}@postgres:5432/${POSTGRES_DB:-bizpilot}?schema=public
+      DATABASE_POOL_MAX: ${DATABASE_POOL_MAX:-20}
+      SLOW_QUERY_THRESHOLD_MS: ${SLOW_QUERY_THRESHOLD_MS:-250}
+      REDIS_REQUIRED: "false"
+      REDIS_URL: redis://redis:6379
+      REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-bizpilot:}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace_with_dev_access_secret_min_32_bytes_long}
+      JWT_ACCESS_TTL_SECONDS: ${JWT_ACCESS_TTL_SECONDS:-900}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace_with_dev_refresh_secret_min_32_bytes_long}
+      REFRESH_TOKEN_TTL_DAYS: ${REFRESH_TOKEN_TTL_DAYS:-30}
+      WEBHOOK_ENCRYPTION_KEY: ${WEBHOOK_ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-localhost}
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: ${COOKIE_SAME_SITE:-lax}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-}
+      S3_ENDPOINT: http://minio:9000
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:-bizpilot-assets}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-bizpilot_minio}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-bizpilot_minio_secret}
+      S3_FORCE_PATH_STYLE: "true"
+      MAX_CSV_IMPORT_BYTES: ${MAX_CSV_IMPORT_BYTES:-20971520}
+      MAX_CSV_IMPORT_ROWS: ${MAX_CSV_IMPORT_ROWS:-25000}
+      EMAIL_PROVIDER: smtp
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_SECURE: "false"
+      EMAIL_FROM_NAME: ${EMAIL_FROM_NAME:-BizPilot CRM}
+      EMAIL_FROM_ADDRESS: ${EMAIL_FROM_ADDRESS:-no-reply@bizpilot.local}
+      GRAPHQL_INTROSPECTION_ENABLED: ${GRAPHQL_INTROSPECTION_ENABLED:-true}
+      CRON_ENABLED: ${CRON_ENABLED:-true}
+      METRICS_BEARER_TOKEN: ${METRICS_BEARER_TOKEN:-replace_with_dev_metrics_token_min_32_bytes}
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-http://localhost:4000}
+    container_name: bizpilot-web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+    ports:
+      - "3000:3000"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
 volumes:
   bizpilot_postgres_data:
