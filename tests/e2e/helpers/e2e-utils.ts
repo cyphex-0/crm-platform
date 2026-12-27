@@ -18,7 +18,7 @@ export function uniqueId(prefix: string): string {
 export async function loginViaUi(page: Page, email: string, password = DEMO_PASSWORD) {
   await page.goto("/login");
   await page.getByRole("textbox", { name: /Email/i }).fill(email);
-  await page.getByLabel(/Password/i).fill(password);
+  await page.getByRole("textbox", { name: /Password/i }).fill(password);
   await page.getByRole("button", { name: /Sign in/i }).click();
   await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
 }

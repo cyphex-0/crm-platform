@@ -5,7 +5,7 @@ const DEMO_PASSWORD = process.env.SEED_DEMO_PASSWORD ?? "BizPilot@2026";
 async function loginAs(page: Page, email: string) {
   await page.goto("/login");
   await page.getByRole("textbox", { name: /Email/i }).fill(email);
-  await page.getByLabel(/Password/i).fill(DEMO_PASSWORD);
+  await page.getByRole("textbox", { name: /Password/i }).fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: /Sign in/i }).click();
   await page.waitForURL(/\/dashboard/);
 }
