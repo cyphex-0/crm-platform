@@ -1873,6 +1873,7 @@ type SendSalesEmailResult {
   emailMessageId: UUID
   trackingToken: String
   trackedLinksCount: Int!
+  deliveryError: String
 }
 
 type AiRecommendedAction {

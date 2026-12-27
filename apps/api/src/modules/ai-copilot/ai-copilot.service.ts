@@ -59,10 +59,11 @@ export interface DraftSalesEmailResult {
 export interface SendSalesEmailResult {
   activityId: string;
   outboxId: string;
-  status: "QUEUED";
+  status: "SENT" | "QUEUED" | "FAILED";
   emailMessageId: string | null;
   trackingToken: string | null;
   trackedLinksCount: number;
+  deliveryError: string | null;
 }
 
 export interface SummarizeInteractionsResult {
@@ -551,13 +552,58 @@ export class AiCopilotService {
       );
     }
 
+    const delivery = await this.outboxService.deliverById(txResult.outboxId);
+    let status: "SENT" | "QUEUED" | "FAILED" = "QUEUED";
+    let deliveryError: string | null = null;
+
+    if (delivery.status === "SENT") {
+      status = "SENT";
+      await this.prisma.activity
+        .updateMany({
+          where: { id: txResult.activityId, organizationId: actor.organizationId },
+          data: { outcome: "Email Sent" },
+        })
+        .catch(() => undefined);
+    } else if (delivery.status === "DEAD_LETTER" || delivery.status === "PENDING") {
+      status = delivery.status === "DEAD_LETTER" ? "FAILED" : "QUEUED";
+      deliveryError = delivery.errorMessage ?? null;
+      if (delivery.status === "DEAD_LETTER") {
+        await this.prisma.activity
+          .updateMany({
+            where: { id: txResult.activityId, organizationId: actor.organizationId },
+            data: { outcome: "Delivery Failed" },
+          })
+          .catch(() => undefined);
+      }
+    } else if (delivery.status === "SKIPPED") {
+      const latestOutbox = await this.prisma.emailOutbox
+        .findUnique({
+          where: { id: txResult.outboxId },
+          select: { status: true, lastError: true },
+        })
+        .catch(() => null);
+      if (latestOutbox?.status === "SENT") {
+        status = "SENT";
+        await this.prisma.activity
+          .updateMany({
+            where: { id: txResult.activityId, organizationId: actor.organizationId },
+            data: { outcome: "Email Sent" },
+          })
+          .catch(() => undefined);
+      } else if (latestOutbox?.status === "DEAD_LETTER") {
+        status = "FAILED";
+        deliveryError = latestOutbox.lastError ?? null;
+      }
+    }
+
     return {
       activityId: txResult.activityId,
       outboxId: txResult.outboxId,
-      status: "QUEUED",
+      status,
       emailMessageId: txResult.emailMessageId,
       trackingToken: txResult.trackingToken,
       trackedLinksCount: txResult.trackedLinksCount,
+      deliveryError,
     };
   }
 
