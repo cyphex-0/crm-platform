@@ -79,10 +79,10 @@ export function CollabRenewalDemo() {
       <div className="relative flex flex-wrap items-center justify-between gap-2 rounded border border-border bg-card px-3 py-2 text-xs">
         <div className="flex items-center gap-2">
           <div className="flex -space-x-1.5" aria-label="Two teammates viewing deal">
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-card bg-primary text-[10px] font-semibold text-primary-foreground">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-card bg-primary text-xs font-semibold text-primary-foreground">
               NR
             </span>
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-card bg-success text-[10px] font-semibold text-white">
+            <span className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-card bg-success text-xs font-semibold text-primary-foreground">
               TH
             </span>
           </div>

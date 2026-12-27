@@ -62,6 +62,18 @@ export function ForecastChart() {
         <line x1="16" y1="64" x2="276" y2="64" stroke="hsl(var(--border))" strokeDasharray="3 3" />
         <line x1="16" y1="104" x2="276" y2="104" stroke="hsl(var(--border))" />
 
+        {/* Active stage vertical marker */}
+        {activePoint ? (
+          <line
+            x1={activePoint.x}
+            y1={activePoint.y}
+            x2={activePoint.x}
+            y2="104"
+            stroke="hsl(var(--primary) / 0.35)"
+            strokeDasharray="2 2"
+          />
+        ) : null}
+
         {/* Gradient area */}
         <path d={AREA_PATH} fill="url(#forecastAreaGrad)" />
 
@@ -81,6 +93,14 @@ export function ForecastChart() {
           const isActive = idx === activeIndex;
           return (
             <g key={pt.stage}>
+              {isActive ? (
+                <circle
+                  cx={pt.x}
+                  cy={pt.y}
+                  r={8}
+                  fill={idx === 5 ? "hsl(var(--success) / 0.2)" : "hsl(var(--primary) / 0.2)"}
+                />
+              ) : null}
               <circle
                 cx={pt.x}
                 cy={pt.y}
@@ -95,7 +115,7 @@ export function ForecastChart() {
       </svg>
 
       {/* Keyboard-accessible stage markers */}
-      <div className="mt-1 grid grid-cols-6 gap-1">
+      <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
         {STAGE_POINTS.map((pt, idx) => {
           const isActive = idx === activeIndex;
           return (
@@ -107,10 +127,10 @@ export function ForecastChart() {
               onClick={() => setActiveIndex(idx)}
               aria-label={`${pt.stage}: ${pt.probability}% win probability`}
               aria-pressed={isActive}
-              className={`rounded px-1 py-1 text-center text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              className={`rounded border px-1.5 py-1.5 text-center text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 isActive
-                  ? "bg-primary/10 text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  ? "border-primary bg-primary font-semibold text-primary-foreground shadow-sm"
+                  : "border-border bg-card font-medium text-muted-foreground hover:border-primary/40 hover:bg-muted hover:text-foreground"
               }`}
             >
               {pt.short}

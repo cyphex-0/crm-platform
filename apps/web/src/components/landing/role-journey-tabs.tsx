@@ -102,16 +102,24 @@ export function RoleJourneyTabs({ roles }: { roles: readonly RoleJourneyItem[] }
               <p translate="no" className="text-sm font-medium text-muted-foreground">
                 {active.email}
               </p>
-              <Link
-                href="/login"
-                className="group inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-              >
-                <span>Test as {active.role}</span>
-                <ArrowRight
-                  className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
-                  aria-hidden="true"
-                />
-              </Link>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
+                  href="/login"
+                  className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-md border border-border bg-background px-4 text-sm font-medium text-foreground transition-colors hover:border-primary/35 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  Open Quick Test Login
+                </Link>
+                <Link
+                  href="/login"
+                  className="group inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                >
+                  <span>Test as {active.role}</span>
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              </div>
             </div>
           </div>
 

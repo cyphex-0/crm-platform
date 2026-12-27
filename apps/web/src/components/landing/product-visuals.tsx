@@ -184,7 +184,7 @@ export function QuotationPreviewMock() {
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-border text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                <tr className="border-b border-border text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <th scope="col" className="pb-2 pr-3">
                     Catalog Item
                   </th>
@@ -201,7 +201,7 @@ export function QuotationPreviewMock() {
                   <tr key={row.sku}>
                     <td className="py-2.5 pr-3">
                       <p className="font-medium text-foreground">{row.item}</p>
-                      <p className="text-[11px] text-muted-foreground" translate="no">
+                      <p className="text-xs text-muted-foreground" translate="no">
                         {row.sku}
                       </p>
                     </td>

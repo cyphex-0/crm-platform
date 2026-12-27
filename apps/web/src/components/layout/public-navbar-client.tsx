@@ -251,7 +251,7 @@ export function PublicNavbarAuthActions({
       <div className={containerClass}>
         <Link
           href="/dashboard"
-          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+          className="inline-flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:border-primary/35 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
         >
           <span>Open Dashboard</span>
           <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -441,7 +441,7 @@ export function PublicNavbarMobileMenu({
               <Link
                 href="/dashboard"
                 onClick={closeMenu}
-                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
+                className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-md border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm transition-colors hover:border-primary/35 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1"
               >
                 <span>Open Dashboard</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

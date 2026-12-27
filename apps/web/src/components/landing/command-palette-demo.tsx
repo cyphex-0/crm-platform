@@ -90,9 +90,9 @@ export function CommandPaletteDemo() {
           <Search className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
           <span translate="no">{query}</span>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>Last activity: {activityLabel}</span>
-          <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-sans text-[10px]">
+          <kbd className="rounded border border-border bg-card px-1.5 py-0.5 font-sans text-xs">
             Ctrl+K
           </kbd>
         </div>
@@ -118,7 +118,7 @@ export function CommandPaletteDemo() {
                 <Icon className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 <span>{item.label}</span>
               </span>
-              <span className="text-[11px]">{item.type}</span>
+              <span className="text-xs">{item.type}</span>
             </li>
           );
         })}

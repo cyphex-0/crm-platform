@@ -284,53 +284,57 @@ export default function HomePage() {
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
             <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-              <div className="min-w-0 space-y-5 lg:col-span-5">
-                <h2
-                  id="why-bizpilot-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
-                >
-                  Why BizPilot exists
-                </h2>
-                <p className="max-w-[52ch] text-base leading-relaxed text-muted-foreground">
-                  Small and medium enterprises, agencies, and real estate teams—especially in
-                  emerging markets—are caught between two broken options:
-                </p>
-                <dl className="space-y-4 pt-1">
-                  <div className="rounded-lg border border-border bg-card p-5">
-                    <dt className="text-base font-semibold text-foreground">
-                      Enterprise CRMs (Salesforce, HubSpot, Pipedrive)
-                    </dt>
-                    <dd className="mt-1.5 text-base leading-relaxed text-muted-foreground">
-                      Prohibitively expensive per seat, bloated with unused modules, and slow to
-                      configure for lean sales teams.
-                    </dd>
-                  </div>
-                  <div className="rounded-lg border border-border bg-card p-5">
-                    <dt className="text-base font-semibold text-foreground">
-                      Manual tools (Spreadsheets, WhatsApp, sticky notes)
-                    </dt>
-                    <dd className="mt-1.5 text-base leading-relaxed text-muted-foreground">
-                      Collapse once a team grows beyond two salespeople—causing lost leads,
-                      forgotten follow-ups, and zero revenue visibility.
-                    </dd>
-                  </div>
-                </dl>
-                <div className="rounded-lg border border-primary/25 bg-primary/5 p-5">
-                  <h3 className="text-base font-semibold text-foreground">
-                    How BizPilot bridges the gap
-                  </h3>
-                  <p className="mt-1.5 text-base leading-relaxed text-muted-foreground">
-                    BizPilot combines a visual sales pipeline with automated lead routing,
-                    structured follow-ups, branded PDF quoting, deterministic risk detection, and
-                    practical AI assistance—giving growing teams sales discipline without enterprise
-                    cost or complexity.
+              <div className="min-w-0 space-y-6 lg:col-span-5">
+                <div className="space-y-3">
+                  <h2
+                    id="why-bizpilot-heading"
+                    className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
+                  >
+                    Why BizPilot exists
+                  </h2>
+                  <p className="max-w-[52ch] text-base leading-relaxed text-muted-foreground [text-wrap:pretty]">
+                    Small and medium enterprises, agencies, and real estate teams—especially in
+                    emerging markets—are caught between two broken options:
                   </p>
+                </div>
+
+                <div className="space-y-5">
+                  <div className="rounded-lg border border-border bg-card p-6">
+                    <h3 className="text-base font-semibold text-foreground">
+                      Enterprise CRMs (Salesforce, HubSpot, Pipedrive)
+                    </h3>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-muted-foreground">
+                      <li>Prohibitively expensive per-seat pricing for growing teams</li>
+                      <li>Bloated with unused modules and complex setup steps</li>
+                      <li>Slow to configure and maintain for lean sales teams</li>
+                    </ul>
+                  </div>
+                  <div className="rounded-lg border border-border bg-card p-6">
+                    <h3 className="text-base font-semibold text-foreground">
+                      Manual tools (Spreadsheets, WhatsApp, sticky notes)
+                    </h3>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-muted-foreground">
+                      <li>Break down once a team grows beyond two salespeople</li>
+                      <li>Cause lost leads and forgotten customer follow-ups</li>
+                      <li>Provide zero pipeline tracking or revenue visibility</li>
+                    </ul>
+                  </div>
+                  <div className="rounded-lg border border-primary/25 bg-primary/5 p-6">
+                    <h3 className="text-base font-semibold text-foreground">
+                      How BizPilot bridges the gap
+                    </h3>
+                    <ul className="mt-3 list-disc space-y-2 pl-5 text-base leading-relaxed text-muted-foreground">
+                      <li>Visual pipeline with automated lead routing and follow-ups</li>
+                      <li>Branded PDF quoting and deterministic deal risk alerts</li>
+                      <li>Practical AI assistance without enterprise cost or bloat</li>
+                    </ul>
+                  </div>
                 </div>
               </div>
 
               <div className="min-w-0 lg:col-span-7">
                 <div className="surface-card overflow-hidden rounded-lg border border-border bg-card">
-                  <div className="border-b border-border bg-muted/35 px-5 py-4">
+                  <div className="border-b border-border bg-muted/35 px-6 py-4">
                     <h3 className="text-base font-semibold text-foreground">
                       Core sales bottlenecks solved in one workspace
                     </h3>
@@ -339,16 +343,18 @@ export default function HomePage() {
                     {PROBLEMS_SOLVED.map((row) => (
                       <li
                         key={row.problem}
-                        className="grid gap-2 px-5 py-4 sm:grid-cols-12 sm:gap-4"
+                        className="grid gap-3 px-6 py-6 sm:grid-cols-12 sm:gap-6"
                       >
                         <div className="min-w-0 sm:col-span-4">
                           <p className="text-base font-semibold text-foreground">{row.problem}</p>
                         </div>
-                        <div className="min-w-0 space-y-1 sm:col-span-8">
+                        <div className="min-w-0 space-y-2 sm:col-span-8">
                           <p className="text-base leading-relaxed text-muted-foreground">
                             {row.solution}
                           </p>
-                          <p className="text-sm font-medium text-primary">{row.value}</p>
+                          <p className="text-sm font-medium leading-relaxed text-primary">
+                            {row.value}
+                          </p>
                         </div>
                       </li>
                     ))}
@@ -414,28 +420,17 @@ export default function HomePage() {
           className="scroll-mt-20 border-b border-border bg-background"
         >
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24">
-            <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
-              <div className="min-w-0 space-y-2 lg:col-span-8">
-                <h2
-                  id="roles-heading"
-                  className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
-                >
-                  Clear role boundaries and end-to-end journeys
-                </h2>
-                <p className="max-w-[62ch] text-base leading-relaxed text-muted-foreground">
-                  BizPilot enforces operational boundaries across Admin, Sales Manager, and Sales
-                  Representative roles—ready to evaluate live in the seeded demo workspace.
-                </p>
-              </div>
-              <div className="flex lg:col-span-4 lg:justify-end">
-                <Link
-                  href="/login"
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-                >
-                  <span>Open Quick Test Login</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
+            <div className="max-w-3xl space-y-2">
+              <h2
+                id="roles-heading"
+                className="font-display text-2xl font-semibold tracking-[-0.01em] text-foreground [text-wrap:balance] sm:text-3xl"
+              >
+                Clear role boundaries and end-to-end journeys
+              </h2>
+              <p className="max-w-[62ch] text-base leading-relaxed text-muted-foreground">
+                BizPilot enforces operational boundaries across Admin, Sales Manager, and Sales
+                Representative roles—ready to evaluate live in the seeded demo workspace.
+              </p>
             </div>
 
             <RoleJourneyTabs roles={ROLE_JOURNEYS} />
@@ -979,7 +974,7 @@ export default function HomePage() {
         <section
           id="security"
           aria-labelledby="security-heading"
-          className="security-dark-grid grain-overlay scroll-mt-20 bg-slate-950 text-slate-50"
+          className="security-dark-grid grain-overlay scroll-mt-20 bg-slate-950 text-white"
         >
           {/* 112px gradient transition from light Section 11 into dark Section 12 */}
           <div
@@ -1071,7 +1066,7 @@ export default function HomePage() {
       </main>
 
       {/* Dark Footer continuing Section 12 with Closing CTA band */}
-      <footer className="border-t border-white/10 bg-slate-950 text-slate-200">
+      <footer className="border-t border-white/10 bg-slate-950 text-white">
         <div className="border-b border-white/10 bg-[radial-gradient(60%_80%_at_50%_0%,hsl(var(--primary)/0.16),transparent_75%)]">
           <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 py-12 sm:px-6 lg:flex-row lg:items-center">
             <div className="min-w-0 space-y-2">
@@ -1146,7 +1141,7 @@ export default function HomePage() {
               </Link>
               <Link
                 href="/register"
-                className="w-fit rounded-sm font-medium text-sky-400 transition-colors hover:text-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
+                className="w-fit rounded-sm font-medium text-sky-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
               >
                 Create workspace
               </Link>
