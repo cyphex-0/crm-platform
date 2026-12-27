@@ -3,7 +3,11 @@ import { disconnectPrisma } from "@bizpilot/database";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TRACKING_PIXEL_GIF } from "../modules/email-engagement/email-tracking.service.js";
-import { createLiveTestHarness, type LiveTestHarness } from "./phase1-helpers.js";
+import {
+  createLiveTestHarness,
+  waitForMailpitMessage,
+  type LiveTestHarness,
+} from "./phase1-helpers.js";
 
 async function registerOrganization(harness: LiveTestHarness, label: string) {
   const suffix = randomUUID().slice(0, 8);
@@ -160,6 +164,7 @@ describe("Phase 8A: Email Templates & Open/Click Engagement Tracking", () => {
         emailMessageId: string | null;
         trackingToken: string | null;
         trackedLinksCount: number;
+        deliveryError: string | null;
       };
     }>(
       harness,
@@ -172,6 +177,7 @@ describe("Phase 8A: Email Templates & Open/Click Engagement Tracking", () => {
           emailMessageId
           trackingToken
           trackedLinksCount
+          deliveryError
         }
       }`,
       {
@@ -191,7 +197,8 @@ describe("Phase 8A: Email Templates & Open/Click Engagement Tracking", () => {
 
     expect(sendRes.errors).toBeUndefined();
     const sent = sendRes.data!.sendSalesEmail;
-    expect(sent.status).toBe("QUEUED");
+    expect(sent.status).toBe("SENT");
+    expect(sent.deliveryError).toBeNull();
     expect(sent.emailMessageId).toBeTruthy();
     expect(sent.trackingToken).toBeTruthy();
     expect(sent.trackedLinksCount).toBe(1);
@@ -199,9 +206,17 @@ describe("Phase 8A: Email Templates & Open/Click Engagement Tracking", () => {
     const outbox = await harness.prisma.emailOutbox.findUniqueOrThrow({
       where: { id: sent.outboxId },
     });
+    expect(outbox.status).toBe("SENT");
     expect(outbox.emailMessageId).toBe(sent.emailMessageId);
     expect(outbox.htmlBody).toContain(`/api/v1/track/open/${sent.trackingToken}.gif`);
     expect(outbox.htmlBody).toContain(`/api/v1/track/click/`);
+
+    const deliveredMail = await waitForMailpitMessage(
+      "rashed@abc-garments.example",
+      "Proposal for ABC Garments",
+    );
+    expect(deliveredMail.HTML).toContain(`/api/v1/track/open/${sent.trackingToken}.gif`);
+    expect(deliveredMail.HTML).toContain(`/api/v1/track/click/`);
 
     const trackedLink = await harness.prisma.trackedLink.findFirstOrThrow({
       where: { emailMessageId: sent.emailMessageId! },

@@ -81,6 +81,7 @@ export const phase8aTypeDefs = /* GraphQL */ `
     emailMessageId: UUID
     trackingToken: String
     trackedLinksCount: Int!
+    deliveryError: String
   }
 
   extend type Activity {

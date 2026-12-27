@@ -238,7 +238,7 @@ export class EmailTrackingService {
     const pixelMarkup =
       input.trackOpens === false
         ? ""
-        : `<img src="${this.apiBaseUrl}/api/v1/track/open/${trackingToken}.gif" width="1" height="1" alt="" style="display:none;border:0;" />`;
+        : `<img src="${this.apiBaseUrl}/api/v1/track/open/${trackingToken}.gif" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0;" />`;
 
     return {
       emailMessageId: emailMessage.id,

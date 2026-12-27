@@ -16,7 +16,11 @@ import type {
 } from "../infrastructure/ai/llm.interface.js";
 import { createLogger } from "../infrastructure/logger.js";
 import { z } from "zod";
-import { createLiveTestHarness, type LiveTestHarness } from "./phase1-helpers.js";
+import {
+  createLiveTestHarness,
+  waitForMailpitMessage,
+  type LiveTestHarness,
+} from "./phase1-helpers.js";
 
 async function registerOrganization(harness: LiveTestHarness, label: string) {
   const suffix = randomUUID().slice(0, 8);
@@ -342,14 +346,19 @@ describe("Phase 7: AI Gateway & Copilot Features", () => {
     expect(mockLlm.lastUserPrompt).toContain("<untrusted_crm_history>");
     expect(mockLlm.lastUserPrompt.match(/<\/untrusted_crm_history>/g)).toHaveLength(1);
 
-    // Send email -> queues outbox + logs EMAIL activity + clears Deal risk
+    // Send email -> delivers immediately via outbox + logs EMAIL activity + clears Deal risk
     const sendRes = await graphqlRequest<{
-      sendSalesEmail: { activityId: string; outboxId: string; status: string };
+      sendSalesEmail: {
+        activityId: string;
+        outboxId: string;
+        status: string;
+        deliveryError: string | null;
+      };
     }>(
       harness,
       org.token,
       `mutation Send($input: SendSalesEmailInput!) {
-        sendSalesEmail(input: $input) { activityId outboxId status }
+        sendSalesEmail(input: $input) { activityId outboxId status deliveryError }
       }`,
       {
         input: {
@@ -363,9 +372,10 @@ describe("Phase 7: AI Gateway & Copilot Features", () => {
       },
     );
     expect(sendRes.errors).toBeUndefined();
-    expect(sendRes.data!.sendSalesEmail.status).toBe("QUEUED");
+    expect(sendRes.data!.sendSalesEmail.status).toBe("SENT");
+    expect(sendRes.data!.sendSalesEmail.deliveryError).toBeNull();
 
-    const [outboxRow, emailAct, updatedDeal] = await Promise.all([
+    const [outboxRow, emailAct, updatedDeal, mailpitMsg] = await Promise.all([
       harness.prisma.emailOutbox.findUniqueOrThrow({
         where: { id: sendRes.data!.sendSalesEmail.outboxId },
       }),
@@ -373,10 +383,13 @@ describe("Phase 7: AI Gateway & Copilot Features", () => {
         where: { id: sendRes.data!.sendSalesEmail.activityId },
       }),
       harness.prisma.deal.findUniqueOrThrow({ where: { id: deal.id } }),
+      waitForMailpitMessage("tariq@acme.example", "Checking in on Acme Cloud Deal"),
     ]);
-    expect(outboxRow.status).toBe("PENDING");
+    expect(outboxRow.status).toBe("SENT");
     expect(outboxRow.toEmail).toBe("tariq@acme.example");
+    expect(mailpitMsg.Text).toContain("following up on our cloud deployment proposal");
     expect(emailAct.type).toBe("EMAIL");
+    expect(emailAct.outcome).toBe("Email Sent");
     expect(emailAct.dealId).toBe(deal.id);
     expect(updatedDeal.isAtRisk).toBe(false);
     expect(updatedDeal.riskAlertSentAt).toBeNull();
@@ -492,5 +505,71 @@ describe("Phase 7: AI Gateway & Copilot Features", () => {
     );
     expect(taskRes.errors).toBeUndefined();
     expect(taskRes.data!.createTaskFromAiAction.dealId).toBe(deal.id);
+  });
+
+  it("keeps outbox item PENDING with deliveryError surfaced when immediate provider dispatch fails", async () => {
+    const failingHarness = await createLiveTestHarness({
+      emailProvider: {
+        async send() {
+          throw new ExternalServiceError("Sender address is not verified", { provider: "brevo" });
+        },
+      },
+    });
+    try {
+      const org = await registerOrganization(failingHarness, "Failing Mail Org");
+      const stage = await failingHarness.prisma.pipelineStage.findFirstOrThrow({
+        where: { organizationId: org.id, isClosed: false },
+      });
+      const deal = await failingHarness.prisma.deal.create({
+        data: {
+          organizationId: org.id,
+          title: "Blocked Email Deal",
+          value: "10000.00",
+          amount: "10000.00",
+          currency: "USD",
+          stageId: stage.id,
+          ownerId: org.userId,
+        },
+      });
+
+      const sendRes = await graphqlRequest<{
+        sendSalesEmail: {
+          activityId: string;
+          outboxId: string;
+          status: string;
+          deliveryError: string | null;
+        };
+      }>(
+        failingHarness,
+        org.token,
+        `mutation Send($input: SendSalesEmailInput!) {
+          sendSalesEmail(input: $input) { activityId outboxId status deliveryError }
+        }`,
+        {
+          input: {
+            entityType: "DEAL",
+            entityId: deal.id,
+            toEmail: "prospect@example.com",
+            subject: "Proposal Follow-Up",
+            bodyText: "Checking in on the proposal.",
+          },
+        },
+      );
+
+      expect(sendRes.errors).toBeUndefined();
+      expect(sendRes.data!.sendSalesEmail.status).toBe("QUEUED");
+      expect(sendRes.data!.sendSalesEmail.deliveryError).toContain(
+        "Sender address is not verified",
+      );
+
+      const outboxRow = await failingHarness.prisma.emailOutbox.findUniqueOrThrow({
+        where: { id: sendRes.data!.sendSalesEmail.outboxId },
+      });
+      expect(outboxRow.status).toBe("PENDING");
+      expect(outboxRow.attempts).toBe(1);
+      expect(outboxRow.lastError).toContain("Sender address is not verified");
+    } finally {
+      await failingHarness.close();
+    }
   });
 });

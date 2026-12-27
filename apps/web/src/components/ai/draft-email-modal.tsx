@@ -2,7 +2,7 @@
 
 import { ApolloError } from "@apollo/client";
 import { AlertCircle, FileText, Link2, Mail, Send, Sparkles } from "lucide-react";
-import { createContext, useContext, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   AiSummaryEntityType,
   EmailDraftIntent,
@@ -369,7 +369,7 @@ function DraftActions() {
       </Button>
       <Button type="button" disabled={!canSend || sending} onClick={() => void onSend()}>
         <Send className="h-3.5 w-3.5" aria-hidden="true" />
-        <span>{sending ? "Queueing…" : "Send & Track"}</span>
+        <span>{sending ? "Sending…" : "Send & Track"}</span>
       </Button>
     </div>
   );
@@ -425,6 +425,12 @@ export function DraftEmailModal({
   });
   const [draftEmail, { loading: generating }] = useDraftSalesEmailMutation();
   const [sendEmail, { loading: sending }] = useSendSalesEmailMutation();
+
+  useEffect(() => {
+    if (open && !toEmail && defaultToEmail) {
+      setToEmail(defaultToEmail);
+    }
+  }, [open, toEmail, defaultToEmail]);
 
   const onSelectTemplate = async (nextId: string) => {
     setTemplateId(nextId);
@@ -490,7 +496,7 @@ export function DraftEmailModal({
   const onSend = async () => {
     setErrorState(null);
     try {
-      await sendEmail({
+      const res = await sendEmail({
         variables: {
           input: {
             entityType,
@@ -506,11 +512,22 @@ export function DraftEmailModal({
           },
         },
       });
-      showToast({
-        title: "Email queued & tracked",
-        description: "Dispatched via email outbox with engagement tracking and logged on timeline.",
-        variant: "success",
-      });
+      const result = res.data?.sendSalesEmail;
+      if (result?.status === "SENT") {
+        showToast({
+          title: "Email sent & tracked",
+          description: "Delivered to recipient with engagement tracking and logged on timeline.",
+          variant: "success",
+        });
+      } else {
+        showToast({
+          title: "Email logged, delivery failed",
+          description:
+            result?.deliveryError ??
+            "Could not deliver email immediately; verify your email provider configuration.",
+          variant: "error",
+        });
+      }
       setSubject("");
       setBodyText("");
       setBodyHtml(null);

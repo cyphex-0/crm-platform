@@ -58,6 +58,7 @@ mutation SendSalesEmail($input: SendSalesEmailInput!) {
     emailMessageId
     trackingToken
     trackedLinksCount
+    deliveryError
   }
 }
 

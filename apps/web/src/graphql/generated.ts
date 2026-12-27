@@ -2383,6 +2383,7 @@ export type SendSalesEmailInput = {
 export type SendSalesEmailResult = {
   __typename?: 'SendSalesEmailResult';
   activityId: Scalars['UUID']['output'];
+  deliveryError?: Maybe<Scalars['String']['output']>;
   emailMessageId?: Maybe<Scalars['UUID']['output']>;
   outboxId: Scalars['UUID']['output'];
   status: Scalars['String']['output'];
@@ -3643,7 +3644,7 @@ export type SendSalesEmailMutationVariables = Exact<{
 }>;
 
 
-export type SendSalesEmailMutation = { __typename?: 'Mutation', sendSalesEmail: { __typename?: 'SendSalesEmailResult', activityId: string, outboxId: string, status: string, emailMessageId?: string | null, trackingToken?: string | null, trackedLinksCount: number } };
+export type SendSalesEmailMutation = { __typename?: 'Mutation', sendSalesEmail: { __typename?: 'SendSalesEmailResult', activityId: string, outboxId: string, status: string, emailMessageId?: string | null, trackingToken?: string | null, trackedLinksCount: number, deliveryError?: string | null } };
 
 export type SummarizeInteractionsMutationVariables = Exact<{
   entityType: AiSummaryEntityType;
@@ -8843,6 +8844,7 @@ export const SendSalesEmailDocument = gql`
     emailMessageId
     trackingToken
     trackedLinksCount
+    deliveryError
   }
 }
     `;
