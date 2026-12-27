@@ -286,7 +286,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
-              <nav className="flex-1 space-y-1 p-3">
+              <nav className="flex-1 space-y-1 overflow-y-auto p-3">
                 {visibleNavItems.map((item) => {
                   const Icon = item.icon;
                   const isActive = item.exact
@@ -309,23 +309,52 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                   );
                 })}
               </nav>
+              <div className="space-y-3 border-t border-border p-3">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {activeUser.fullName}
+                    </p>
+                    <p className="truncate text-xs text-muted-foreground">{activeUser.email}</p>
+                  </div>
+                  <Badge
+                    variant={activeUser.role === "ADMIN" ? "primary" : "neutral"}
+                    className="shrink-0"
+                  >
+                    {activeUser.role}
+                  </Badge>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    void handleLogout();
+                  }}
+                  aria-label="Log out"
+                  className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Log out</span>
+                </Button>
+              </div>
             </aside>
           </div>
         ) : null}
 
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-border bg-card px-4 sm:px-6">
-            <div className="flex min-w-0 items-center gap-3">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-border bg-card px-3 sm:gap-4 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
               <button
                 type="button"
                 aria-label="Open navigation menu"
                 onClick={() => setMobileNavOpen(true)}
-                className="rounded-md p-2 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary lg:hidden"
+                className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-2 lg:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
-              <div className="flex min-w-0 items-center gap-2.5 lg:hidden">
+              <div className="flex min-w-0 items-center gap-2 lg:hidden">
                 <OrgLogoImage
                   organizationName={orgName}
                   hasLogo={Boolean(org?.hasLogo)}
@@ -342,7 +371,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               </div>
             </div>
 
-            <div className="flex min-w-0 items-center gap-3">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
               <GlobalSearchTrigger />
               <NotificationBell />
               <div className="hidden min-w-0 text-right sm:block">
@@ -351,7 +380,10 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </p>
                 <p className="truncate text-xs text-muted-foreground">{activeUser.email}</p>
               </div>
-              <Badge variant={activeUser.role === "ADMIN" ? "primary" : "neutral"}>
+              <Badge
+                variant={activeUser.role === "ADMIN" ? "primary" : "neutral"}
+                className="hidden sm:inline-flex"
+              >
                 {activeUser.role}
               </Badge>
               <Button
@@ -359,9 +391,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 size="sm"
                 onClick={() => void handleLogout()}
                 aria-label="Log out"
+                title="Log out"
+                className="shrink-0 whitespace-nowrap px-2 text-destructive hover:bg-destructive/10 hover:text-destructive sm:px-3"
               >
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Log out</span>
+                <LogOut className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Log out</span>
               </Button>
             </div>
           </header>
